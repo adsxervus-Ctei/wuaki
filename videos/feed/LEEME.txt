@@ -1,1 +1,0 @@
-Aquí el servidor (WuakiV6.gs) publica los videos aprobados. No borres esta carpeta.
