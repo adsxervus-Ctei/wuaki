@@ -1,0 +1,14 @@
+WUAKI · PRUEBA DE LA PALETA MONOCROMO (app)
+
+Qué es: la misma app Wuaki 6.8, pintada en Monocromo (grafito y lima).
+En apariencia oscura, el botón activo, la casilla de escanear y los campos
+donde se escribe llevan un borde oliva, como en la paleta Oliva.
+
+Dónde subirla: en una carpeta APARTE del repositorio "shop", por ejemplo
+    shop/muaka-mono/
+NUNCA encima de la carpeta "muaka", que es la app que usan los negocios.
+
+Importante: esta prueba usa el mismo servidor real (Apps Script y Sheets).
+Lo que se escriba en ella queda en los datos reales.
+
+Cuando la apruebes, se sube el index.html de esta carpeta a "muaka".
