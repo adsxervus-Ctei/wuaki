@@ -3345,7 +3345,7 @@ function api(action, payload, token) {
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
 }
 function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
-var LISTO = false, BASE = '', MQ_VER = '1797633723', SNAP_T = null;
+var LISTO = false, BASE = '', MQ_VER = '1797635261', SNAP_T = null;
 function snapDb() {
   var h = {}; Object.keys(LIBRO._hojas).forEach(function (k) { h[k] = LIBRO._hojas[k]._datos; });
   return JSON.stringify({ v: MQ_VER, h: h, pr: PROPS, d: DATOS.mqSnap() });

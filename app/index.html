@@ -12681,8 +12681,26 @@ body.wk13-hdc #hd .acct:hover{background:rgba(255,255,255,.12)}
 .mq5-cuenta .r{display:flex;justify-content:space-between;gap:8px}.mq5-cuenta .t{font-size:24px;font-weight:900;border-top:2px solid #14181b;padding-top:8px;margin-top:4px}
 .mq5-cfg label{display:block;font-weight:800;font-size:13px;margin:12px 0 6px}.mq5-cfg .row{display:flex;gap:8px;flex-wrap:wrap}.mq5-cfg input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--line,#dde2e0);border-radius:10px;font:600 15px var(--font)}
 /* ---- panel del negocio (mesas en juego / QR) ---- */
+/* menú lateral: en ventanas bajas no se aplasta (el ≡ se montaba sobre la lupa); se compacta y, si aún no cabe, se desplaza */
+@media(min-width:900px){
+.wk6-side>*{flex-shrink:0}
+.wk6-side{overflow-y:auto;overflow-x:hidden;scrollbar-width:none;overscroll-behavior:contain}
+.wk6-side::-webkit-scrollbar{display:none}
+}
+@media(min-width:900px) and (max-height:760px){
+.wk6-side{gap:6px!important;padding-top:12px!important;padding-bottom:12px!important}
+.wk6-sn{margin-top:0}
+.wk6-sn a{padding-top:8px;padding-bottom:8px;font-size:15px}
+body.wk6-mini .wk6-sn a{padding:8px 0}
+.wk6-sf{padding-top:8px}
+}
+@media(min-width:900px) and (max-height:620px){
+.wk6-sn a{padding-top:6px;padding-bottom:6px}
+body.wk6-mini .wk6-sn a{padding:6px 0}
+}
 body .stories-top{display:none!important}
-@media(min-width:900px){#mqOwner{left:auto!important;right:16px;bottom:84px!important;align-items:flex-end!important}}
+@media(min-width:900px){#mqOwner{left:auto!important;right:20px;bottom:140px!important;align-items:flex-end!important}
+body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6-lat:not(.wk6-feed) .store-band{--edge:calc((100vw - var(--w6-side)) / 2 - 50% - var(--sbw,0px) / 2)}}
 .mq5-cat{position:relative}.mq5-arr{display:none;position:absolute;top:50%;transform:translateY(-70%);z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#dde2e0);background:#fff;box-shadow:var(--sh);font:900 20px var(--font);cursor:pointer}.mq5-arr.l{left:-8px}.mq5-arr.r{right:-8px}@media(hover:hover) and (min-width:700px){.mq5-arr{display:block}}
 #mqOwner{position:fixed;left:12px;bottom:84px;z-index:25;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
 #mqOwner .pill{background:var(--pri);color:#fff;border:0;border-radius:99px;padding:10px 14px;font:800 13px var(--font);box-shadow:var(--sh-2);cursor:pointer;display:flex;gap:8px;align-items:center}
