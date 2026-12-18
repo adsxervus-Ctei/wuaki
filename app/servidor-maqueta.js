@@ -3041,6 +3041,8 @@ const USUARIOS = {
   'tok-admin': { id: 'u1', rol: 'admin', nombre: 'Equipo Wuaki', email: 'admin@wuaki.co', telefono: '3000000001' },
   'tok-cli': { id: 'u4', rol: 'cliente', nombre: 'Ana Cliente', email: 'ana@correo.co', telefono: '3000000004' },
   'tok-domi': { id: 'u6', rol: 'repartidor', nombre: 'Carlos Domi', email: 'carlos@domi.co', telefono: '3000000006' },
+  'tok-domi2': { id: 'u7', rol: 'repartidor', nombre: 'Luis Mejía', email: 'luis@domi.co', telefono: '3000000007' },
+  'tok-domi3': { id: 'u8', rol: 'repartidor', nombre: 'Yeison Pérez', email: 'yeison@domi.co', telefono: '3000000008' },
   // Droguería con dos sedes: cada sede tiene su propio administrador (hasta que exista el selector de sucursal)
   'tok-esp-centro': { id: 'u20', rol: 'vendedor', cargo: 'dueno', tienda_id: 't20', nombre: 'Marlene Ortiz', email: 'centro@laesperanza.demo', telefono: '3000000020' },
   'tok-esp-flores': { id: 'u21', rol: 'vendedor', cargo: 'dueno', tienda_id: 't21', nombre: 'Andrés Pérez', email: 'flores@laesperanza.demo', telefono: '3000000021' },
@@ -3058,17 +3060,40 @@ const USUARIOS = {
 };
 const IMG = n => 'https://img.wuaka.test/' + n + '.webp';
 const TIENDAS = [
-  { id: 't20', nombre: 'Droguería La Esperanza · Sede Centro', rubro: 'Farmacia', portada: IMG('botiquin'), descripcion: 'Sede principal. Medicamentos de venta libre, cuidado personal y equipos de salud.', direccion: 'Calle Real # 4-12, Hatillo de Loba', horario: 'Abierto hasta las 9 p. m.', rating: 4.8, rating_n: 31, tiempo_prep: 10 },
+  { id: 't20', nombre: 'Droguería La Esperanza · Sede Centro', rubro: 'Farmacia', portada: IMG('botiquin'), descripcion: 'Sede principal. Medicamentos de venta libre, cuidado personal y equipos de salud.', direccion: 'Calle Real # 4-12, Barranco de Loba', horario: 'Abierto hasta las 9 p. m.', rating: 4.8, rating_n: 31, tiempo_prep: 10 },
   { id: 't21', nombre: 'Droguería La Esperanza · Sede Las Flores', rubro: 'Farmacia', portada: IMG('tensiometro'), descripcion: 'Segunda sede, con su propio inventario y su propio administrador.', direccion: 'Barrio Las Flores, Cra. 2 # 9-30', horario: 'Abierto hasta las 8 p. m.', rating: 4.7, rating_n: 14, tiempo_prep: 10 },
-  { id: 't22', nombre: 'MotoRepuestos y Taller El Pistón', rubro: 'Ferretería', portada: IMG('llanta-moto'), descripcion: 'Repuestos para moto y taller: mantenimiento, cambio de aceite, frenos y kit de arrastre.', direccion: 'Salida a Barranco de Loba, km 1', horario: 'Abierto hasta las 6 p. m.', rating: 4.6, rating_n: 22, tiempo_prep: 45 },
+  { id: 't22', nombre: 'MotoRepuestos y Taller El Pistón', rubro: 'Ferretería', portada: IMG('llanta-moto'), descripcion: 'Repuestos para moto y taller: mantenimiento, cambio de aceite, frenos y kit de arrastre.', direccion: 'Calle Principal, San Martín de Loba', horario: 'Abierto hasta las 6 p. m.', rating: 4.6, rating_n: 22, tiempo_prep: 45 },
   { id: 't23', nombre: 'Tienda Donde Chepe', rubro: 'Comercio', portada: IMG('huevos'), descripcion: 'La tienda del barrio: granos, huevos, pan del día y lo de la casa.', direccion: 'Barrio Abajo, Calle 6 # 3-18', horario: 'Abierto hasta las 10 p. m.', rating: 4.9, rating_n: 57, tiempo_prep: 15 },
   { id: 't24', nombre: 'Billares Donde Kno', rubro: 'Billares', portada: IMG('mesa-pool'), descripcion: '6 mesas: 4 de pool y 2 de tres bandas. Tinto y gaseosa en la mesa.', direccion: 'Plaza principal, local 3', horario: 'Abierto hasta la medianoche', rating: 4.5, rating_n: 18, tiempo_prep: 5 },
   { id: 't25', nombre: 'Comidas Rápidas La Esquina del Sabor', rubro: 'Gastronomía', portada: IMG('hamburguesa'), descripcion: 'Hamburguesas, perros, salchipapas y jugos naturales. Domicilio y para llevar.', direccion: 'Esquina del parque, Hatillo de Loba', horario: 'Abierto de 5 p. m. a 11 p. m.', rating: 4.8, rating_n: 64, tiempo_prep: 25 },
-  { id: 't26', nombre: 'La Estación · Coctelería y bebidas frías', rubro: 'Gastronomía', portada: IMG('postre-vaso'), descripcion: 'Malteadas, batidos, frappés y postres en vaso.', direccion: 'Calle del Comercio # 5-40', horario: 'Abierto hasta las 10 p. m.', rating: 4.9, rating_n: 40, tiempo_prep: 12 },
-  { id: 't27', nombre: 'Súper Fruver La Cosecha', rubro: 'Comercio', portada: IMG('canasta-frutas'), descripcion: 'Frutas y verduras frescas de la región, todos los días.', direccion: 'Mercado municipal, puesto 12', horario: 'Abierto hasta las 7 p. m.', rating: 4.7, rating_n: 29, tiempo_prep: 20 },
-  { id: 't28', nombre: 'Restaurante Rancho Costeño', rubro: 'Gastronomía', portada: IMG('mojarra-frita'), descripcion: 'Comida costeña al fogón: mojarra frita, sancocho y carne asada. Mesas al aire libre.', direccion: 'Calle del Puerto, Hatillo de Loba', horario: 'Abierto de 11 a. m. a 9 p. m.', rating: 4.9, rating_n: 48, tiempo_prep: 30 },
+  { id: 't26', nombre: 'La Estación · Coctelería y bebidas frías', rubro: 'Gastronomía', portada: IMG('postre-vaso'), descripcion: 'Malteadas, batidos, frappés y postres en vaso.', direccion: 'Calle del Comercio # 5-40, San Martín de Loba', horario: 'Abierto hasta las 10 p. m.', rating: 4.9, rating_n: 40, tiempo_prep: 12 },
+  { id: 't27', nombre: 'Súper Fruver La Cosecha', rubro: 'Comercio', portada: IMG('canasta-frutas'), descripcion: 'Frutas y verduras frescas de la región, todos los días.', direccion: 'Mercado municipal, puesto 12, Hatillo de Loba', horario: 'Abierto hasta las 7 p. m.', rating: 4.7, rating_n: 29, tiempo_prep: 20 },
+  { id: 't28', nombre: 'Restaurante Rancho Costeño', rubro: 'Gastronomía', portada: IMG('mojarra-frita'), descripcion: 'Comida costeña al fogón: mojarra frita, sancocho y carne asada. Mesas al aire libre.', direccion: 'Calle del Puerto, San Martín de Loba', horario: 'Abierto de 11 a. m. a 9 p. m.', rating: 4.9, rating_n: 48, tiempo_prep: 30 },
   { id: 't29', nombre: 'Vibes Mobile · Celulares y accesorios', rubro: 'Comercio', portada: IMG('tecnico-microscopio'), descripcion: 'Tu amigo experto en tecnología. Venta y reparación de celulares, accesorios y soporte técnico. Soluciones reales, sin engaños: buena vibra, honestidad y confianza.', direccion: 'Calle del Comercio # 6-15, Hatillo de Loba', horario: 'Abierto hasta las 8 p. m.', rating: 4.8, rating_n: 36, tiempo_prep: 20 }
 ].map(t => Object.assign({ abierta: true, logo: '', municipio_id: 'm1', estado: 'publicada', demo: true }, t, { logo: IMG('logo-' + {"t20": "esperanza", "t21": "esperanza", "t22": "piston", "t23": "chepe", "t24": "dondekno", "t25": "esquina", "t26": "estacion", "t27": "cosecha", "t28": "rancho", "t29": "vibes"}[t.id]) }));
+const MUN_DE = { t20: 'm1', t21: 'm1', t23: 'm1', t24: 'm1', t22: 'm2', t26: 'm2', t28: 'm2', t29: 'm2', t25: 'm3', t27: 'm3' };
+TIENDAS.forEach(t => { t.municipio_id = MUN_DE[t.id] || t.municipio_id; });
+const MUNS = [{ id: 'm1', nombre: 'Barranco de Loba' }, { id: 'm2', nombre: 'San Martín de Loba' }, { id: 'm3', nombre: 'Hatillo de Loba' }];
+const LOCS = [
+  { id: 'l1', nombre: 'Barranco de Loba', municipio_id: 'm1', centro: '8.9486,-74.1053', radio_km: 8, activo: true },
+  { id: 'l2', nombre: 'San Martín de Loba', municipio_id: 'm2', centro: '8.9386,-73.9567', radio_km: 8, activo: true },
+  { id: 'l3', nombre: 'Chimí', municipio_id: 'm2', centro: '8.9100,-73.9900', radio_km: 5, activo: true },
+  { id: 'l4', nombre: 'Hatillo de Loba', municipio_id: 'm3', centro: '9.0489,-74.0814', radio_km: 8, activo: true }
+];
+const munDeTienda = id => { const t = TIENDAS.find(x => x.id === id); return t ? t.municipio_id : ''; };
+// búsqueda: sin tildes, sin plurales, con sinónimos del pueblo
+const quitaTildes = x => String(x || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+const PARADAS = ['de', 'la', 'el', 'los', 'las', 'con', 'para', 'y', 'en', 'un', 'una', 'por', 'del'];
+const SINONIMOS = { hamburguesa: ['hamburgues', 'burger', 'hamburges'], medicina: ['medicament', 'drogueria', 'farmacia', 'pastilla', 'tableta', 'botiquin', 'salud'], celular: ['celular', 'telefono', 'movil', 'smartphone', 'forro', 'cargador', 'pantalla'], billar: ['billar', 'pool', 'carambola', 'mesa'], gaseosa: ['gaseosa', 'bebida', 'refresco'], helado: ['helado', 'malteada', 'postre', 'batido'], pescado: ['pescado', 'mojarra', 'bocachico'], moto: ['moto', 'llanta', 'repuesto', 'aceite', 'taller'] };
+const raiz = w => w.length > 4 ? w.replace(/(es|s)$/, '') : w;
+function gruposQ(q) {
+  return quitaTildes(q).split(/[^a-z0-9ñ]+/).filter(w => w && !PARADAS.includes(w)).map(w => {
+    const r = raiz(w); const g = [r];
+    Object.keys(SINONIMOS).forEach(k => { if (raiz(k) === r || SINONIMOS[k].some(x => x === r || r.startsWith(x))) g.push(raiz(k), ...SINONIMOS[k]); });
+    return g;
+  });
+}
+function coincide(texto, grupos) { const t = quitaTildes(texto); return grupos.every(g => g.some(x => t.includes(x))); }
 // [id, nombre, precio, precio_antes, foto, tienda, categoría, vendidos, existencias, descripción]
 const PRODUCTOS = [
   ['p201', 'Termómetro digital', 18000, 22000, 'termometro-digital', 't20', 'c5', 35, 9, 'Lectura en 60 segundos, punta flexible.'],
@@ -3093,6 +3118,13 @@ const PRODUCTOS = [
   ['p252', 'Perro caliente sencillo', 7000, 0, 'perro-caliente', 't25', 'c2', 73, 0, 'Salchicha, salsas y papita triturada.'],
   ['p253', 'Salchipapa personal', 12000, 0, 'salchipapa', 't25', 'c2', 59, 0, 'Papa a la francesa con salchicha y salsas.'],
   ['p254', 'Jugo natural en agua', 4000, 0, 'jugo-natural', 't25', 'c3', 44, 0, 'Naranja, mango, maracuyá o guayaba.'],
+  ['p255', 'Hamburguesa doble con papas', 22000, 0, 'hamburguesa', 't25', 'c2', 40, 0, 'Doble carne, doble queso, lechuga, tomate y papas a la francesa.'],
+  ['p256', 'Perro especial con tocineta', 11000, 0, 'perro-caliente', 't25', 'c2', 50, 0, 'Salchicha, tocineta, queso, salsas y papita triturada.'],
+  ['p257', 'Salchipapa familiar', 24000, 0, 'salchipapa', 't25', 'c2', 30, 0, 'Para compartir entre 3 o 4: papa, salchicha, maíz tierno y salsas.'],
+  ['p258', 'Tacos de res (3 unidades)', 18000, 0, 'tacos-res', 't25', 'c2', 35, 0, 'Tortilla de maíz, carne de res a la plancha, cebolla, cilantro y limón.'],
+  ['p259', 'Empanadas con ají (3 unidades)', 6000, 0, 'empanadas', 't25', 'c13', 60, 0, 'Crujientes, rellenas de carne y papa. Con ají casero.'],
+  ['p25a', 'Empanadas con ají (6 unidades)', 11000, 12000, 'empanadas', 't25', 'c13', 60, 0, 'La media docena, con ají casero.'],
+  ['p25b', 'Jugo natural en leche', 5500, 0, 'jugo-natural', 't25', 'c3', 44, 0, 'Mango, guayaba, mora o maracuyá, licuado en leche.'],
   ['p261', 'Malteada de fresa', 11000, 0, 'malteada-fresa', 't26', 'c9', 52, 0, 'Con helado, crema batida y fresa.'],
   ['p262', 'Batido de mango', 7000, 0, 'batido-mango', 't26', 'c9', 38, 0, 'En leche o en agua.'],
   ['p263', 'Postre de banano en vaso', 8500, 9500, 'postre-vaso', 't26', 'c9', 27, 12, 'Capas de crema, galleta y banano.'],
@@ -3105,6 +3137,8 @@ const PRODUCTOS = [
   ['p282', 'Sancocho de gallina (plato)', 18000, 0, 'sancocho', 't28', 'c10', 54, 0, 'Con yuca, ñame, mazorca y arroz aparte. Los fines de semana.'],
   ['p283', 'Carne asada con arroz', 24000, 26000, 'carne-asada', 't28', 'c10', 39, 0, 'Al carbón, con arroz, ensalada y patacón.'],
   ['p284', 'Limonada natural', 4500, 0, 'limonada', 't28', 'c3', 66, 0, 'De limón, de coco o cerezada.'],
+  ['p285', 'Pollo asado con arroz, fríjol y patacón', 22000, 0, 'pollo-asado', 't28', 'c10', 45, 0, 'Presa de pollo asada al carbón, arroz con fríjol y patacón.'],
+  ['p286', 'Limonada de coco', 6500, 0, 'limonada', 't28', 'c3', 40, 0, 'Limón con crema de coco, bien fría.'],
   ['p291', 'Celular gama media 128 GB', 649000, 699000, 'celular', 't29', 'c11', 14, 6, 'Libre para cualquier operador. Doble SIM, cámara de 50 MP y batería de 5.000 mAh. Garantía de un año.'],
   ['p292', 'Audífonos inalámbricos', 89000, 0, 'audifonos', 't29', 'c11', 41, 18, 'Bluetooth 5.3 y estuche de carga. Hasta 24 horas de batería.'],
   ['p293', 'Cargador rápido con cable USB-C', 35000, 42000, 'cargador', 't29', 'c11', 63, 30, 'Carga rápida de 25 W. Sirve para la mayoría de celulares.'],
@@ -3112,11 +3146,11 @@ const PRODUCTOS = [
   ['p295', 'Cambio de pantalla (servicio)', 120000, 0, 'reparacion', 't29', 'c12', 22, 0, 'Precio desde. Depende del modelo. Repuesto de calidad y garantía de 3 meses.'],
   ['p296', 'Diagnóstico técnico (servicio)', 10000, 0, 'tecnico-microscopio', 't29', 'c12', 57, 0, 'Revisamos tu celular y te decimos qué tiene. Si lo reparas aquí, el diagnóstico es gratis.']
 ].map(x => { const t = TIENDAS.find(y => y.id === x[5]); return { id: x[0], nombre: x[1], precio: x[2], precio_antes: x[3], imagen: IMG(x[4]), tienda_id: x[5], tienda_id__n: t.nombre, tienda_logo: t.logo, categoria_id: x[6], vendidos: x[7], stock: x[8], controla_stock: x[8] > 0, tienda_abierta: true, descripcion: x[9], activo: true }; });
-const CATS = [{ id: 'c1', imagen: IMG('arroz-mini'), nombre: 'Mercado', icono: 'bag' }, { id: 'c2', imagen: IMG('hamburguesa-mini'), nombre: 'Comidas rápidas', icono: 'bag' }, { id: 'c3', imagen: IMG('limonada-mini'), nombre: 'Bebidas', icono: 'bag' }, { id: 'c5', imagen: IMG('botiquin-mini'), nombre: 'Salud y cuidado', icono: 'bag' }, { id: 'c6', imagen: IMG('llanta-moto-mini'), nombre: 'Motos y taller', icono: 'bag' }, { id: 'c7', imagen: IMG('mesa-pool-real-mini'), nombre: 'Billar', icono: 'bag' }, { id: 'c8', imagen: IMG('canasta-frutas-mini'), nombre: 'Frutas y verduras', icono: 'bag' }, { id: 'c9', imagen: IMG('malteada-fresa-mini'), nombre: 'Postres y bebidas frías', icono: 'bag' }, { id: 'c10', imagen: IMG('mojarra-frita-mini'), nombre: 'Comida costeña', icono: 'bag' }, { id: 'c11', imagen: IMG('celular-mini'), nombre: 'Celulares y accesorios', icono: 'bag' }, { id: 'c12', imagen: IMG('reparacion-mini'), nombre: 'Soporte técnico', icono: 'bag' }];
+const CATS = [{ id: 'c1', imagen: IMG('arroz-mini'), nombre: 'Mercado', icono: 'bag' }, { id: 'c2', imagen: IMG('hamburguesa-mini'), nombre: 'Comidas rápidas', icono: 'bag' }, { id: 'c3', imagen: IMG('limonada-mini'), nombre: 'Bebidas', icono: 'bag' }, { id: 'c13', imagen: IMG('empanadas-mini'), nombre: 'Para picar', icono: 'bag' }, { id: 'c5', imagen: IMG('botiquin-mini'), nombre: 'Salud y cuidado', icono: 'bag' }, { id: 'c6', imagen: IMG('llanta-moto-mini'), nombre: 'Motos y taller', icono: 'bag' }, { id: 'c7', imagen: IMG('mesa-pool-real-mini'), nombre: 'Billar', icono: 'bag' }, { id: 'c8', imagen: IMG('canasta-frutas-mini'), nombre: 'Frutas y verduras', icono: 'bag' }, { id: 'c9', imagen: IMG('malteada-fresa-mini'), nombre: 'Postres y bebidas frías', icono: 'bag' }, { id: 'c10', imagen: IMG('mojarra-frita-mini'), nombre: 'Comida costeña', icono: 'bag' }, { id: 'c11', imagen: IMG('celular-mini'), nombre: 'Celulares y accesorios', icono: 'bag' }, { id: 'c12', imagen: IMG('reparacion-mini'), nombre: 'Soporte técnico', icono: 'bag' }];
 const PEDIDOS = [
   { id: 'pd1', codigo: 'A-101', tienda_id: 't23', tienda_nombre: 'Tienda Donde Chepe', estado: 'entregado', total: 25000, subtotal: 22000, descuento: 0, envio: 3000, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana', items: '[]' },
   { id: 'pd2', codigo: 'A-102', tienda_id: 't23', tienda_nombre: 'Tienda Donde Chepe', estado: 'entregado', total: 13000, subtotal: 13000, descuento: 1000, envio: 0, metodo_pago: 'Transferencia (Nequi/Daviplata)', creado: ahora(), cliente_nombre: 'Luis', items: '[]' },
-  { id: 'pd3', codigo: 'R-201', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'en_camino', total: 39000, subtotal: 36000, descuento: 0, envio: 3000, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana Cliente', cliente_id: 'u4', cliente_tel: '3000000004', items: '[["p251","Hamburguesa con papas",16000,2,""]]', tipo_entrega: 'domicilio', direccion: 'Calle 5 # 3-20', repartidor_id: 'u6', repartidor_nombre: 'Carlos Domi', vehiculo: 'moto', historial: '[]', upd: Date.now() },
+  { id: 'pd3', mq_cod: '4321', codigo: 'R-201', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'en_camino', total: 39000, subtotal: 36000, descuento: 0, envio: 3000, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana Cliente', cliente_id: 'u4', cliente_tel: '3000000004', items: '[["p251","Hamburguesa con papas",16000,2,""]]', tipo_entrega: 'domicilio', direccion: 'Calle 5 # 3-20', repartidor_id: 'u6', repartidor_nombre: 'Carlos Domi', vehiculo: 'moto', historial: '[]', upd: Date.now() },
   { id: 'pd4', codigo: 'R-150', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'entregado', total: 18000, subtotal: 18000, descuento: 0, envio: 0, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana Cliente', cliente_id: 'u4', items: '[]', tipo_entrega: 'recoger', historial: '[]', upd: Date.now() - 5 * 86400000 },
   { id: 'pd5', codigo: 'R-202', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'preparando', total: 5000, subtotal: 5000, descuento: 0, envio: 0, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Luis Cliente', cliente_id: 'u10', items: '[]', tipo_entrega: 'recoger', historial: '[]', upd: Date.now() }
 ];
@@ -3125,7 +3159,7 @@ const verPedido = (o, u) => !!u && (u.rol === 'admin' || o.cliente_id === u.id |
 const CFG = {
   APP_NOMBRE: 'Wuaki', APP_ESLOGAN: 'Lo que conecta al Zode de Loba', MONEDA: 'COP', LOCALE: 'es-CO', WHATSAPP_SOPORTE: '3001234567', EMAIL_SOPORTE: 'prod.axv@gail.com',
   RUBROS: 'Comercio,Gastronomía,Cantinas,Discotecas,Almacén,Ferretería,Hoteles,Carnicería,Farmacia,Depósitos,Gastro bar',
-  BANNER_1: 'Todo nuestro comercio en un solo lugar | Tiendas, droguerías, restaurantes, billares, talleres y más del Zode de Loba. | Explorar negocios | #/tiendas | https://img.wuaka.test/portada-pueblo.webp | #0d3b40 |  | ', BANNER_2: 'Malteadas y batidos | La Estación: malteada de fresa, batido de mango y frappé. | Ver la carta | #/t/t26 | https://img.wuaka.test/malteada-fresa.webp | #4a1530 |  | ', BANNER_3: 'Hamburguesa con papas | La Esquina del Sabor: hoy a $16.000. | Pídela ya | #/t/t25 | https://img.wuaka.test/hamburguesa.webp | #3a1d0f |  | ', PROMO_1: 'Mercado a domicilio | Tiendas y fruvers del pueblo | Ver tiendas | #/tiendas | https://img.wuaka.test/canasta-frutas.webp | #1e5a32', PROMO_2: '¿Tienes un negocio? | Vende en línea y lleva tu caja en el celular | Registrar mi negocio | #/vender | https://img.wuaka.test/negocio-caja.webp | #14181b',
+  BANNER_1: 'Todo nuestro comercio en la palma de tu mano | Tiendas, droguerías, restaurantes, billares, talleres y más del Zode de Loba. | Explorar negocios | #/tiendas | https://img.wuaka.test/portada-pueblo.webp | #0d3b40 |  | ', BANNER_2: 'Malteadas y batidos | La Estación: malteada de fresa, batido de mango y frappé. | Ver la carta | #/t/t26 | https://img.wuaka.test/malteada-fresa.webp | #4a1530 |  | ', BANNER_3: 'Hamburguesa con papas | La Esquina del Sabor: hoy a $16.000. | Pídela ya | #/t/t25 | https://img.wuaka.test/hamburguesa.webp | #3a1d0f |  | ', PROMO_1: 'Mercado a domicilio | Tiendas y fruvers del pueblo | Ver tiendas | #/tiendas | https://img.wuaka.test/canasta-frutas.webp | #1e5a32', PROMO_2: '¿Tienes un negocio? | Vende en línea y lleva tu caja en el celular | Registrar mi negocio | #/vender | https://img.wuaka.test/negocio-caja.webp | #14181b',
   METODOS_PAGO: 'Efectivo contra entrega,Transferencia (Nequi/Daviplata),Datáfono', REGISTRO_ABIERTO: 'SI', SOLICITUD_TIENDA: 'SI', TERMINOS_URL: '', PAGINA_TAM: '24', SYNC_SEGUNDOS: '600', ENVIO_GRATIS_DESDE: '0', FEED_ACTIVO: 'SI'
 };
 const META = { Usuarios: { fields: [] }, Tiendas: { fields: [{ k: 'rubro', l: 'Rubro', t: 'sel', opts: ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar'] }], title: 'nombre', can: { l: 1, c: 1, u: 1, d: 1 } }, Productos: { fields: [{ k: 'nombre', l: 'Nombre', t: 'text' }, { k: 'precio', l: 'Precio', t: 'money' }, { k: 'stock', l: 'Existencias', t: 'num' }, { k: 'activo', l: 'Activo', t: 'bool' }], title: 'nombre', can: { l: 1, c: 1, u: 1, d: 1 } }, Pedidos: { fields: [], can: {} } };
@@ -3136,16 +3170,130 @@ META.Tiendas.fields = META.Tiendas.fields.concat([{ k: 'nombre', l: 'Nombre', t:
 // Un estado con video guardado en Google Drive (como lo guarda el servidor al subir un video).
 const ESTADOS = [{ id: 'e1', tienda_id: 't25', tienda_id__n: 'Comidas Rápidas La Esquina del Sabor', tipo: 'video', media: 'https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUvWxYz0123456', portada: 'https://img.wuaka.test/salchipapa.webp', descripcion: 'Salchipapa + jugo natural a $14.000 este fin de semana.', cta: 'ninguno', producto_id: '', creado: new Date().toISOString(), aprobado: new Date().toISOString() }];
 const ULTIMO = {};
+/* ===== Fase B · estado y acciones de la maqueta (mq.*) ===== */
+var MQ = { partidas: [], solis: [], seq: 300 };
+var TOK_DUENO = { t24: 'tok-billar', t25: 'tok-esquina', t28: 'tok-rancho', t26: 'tok-friorico' };
+var CONFIANZA = { default: ['u6'] };
+function crearPedidos(p, user) {
+  var por = {};
+  (p.items || []).forEach(function (i) { var pr = PRODUCTOS.find(function (x) { return x.id === i.id; }); if (!pr) return; (por[pr.tienda_id] = por[pr.tienda_id] || []).push([pr.id, pr.nombre, pr.precio, Number(i.c) || 1, pr.imagen]); });
+  var out = [];
+  Object.keys(por).forEach(function (tid) {
+    var t = TIENDAS.find(function (x) { return x.id === tid; }) || {}; var items = por[tid];
+    var sub = items.reduce(function (a, i) { return a + i[2] * i[3]; }, 0);
+    var mesa = /^Mesa\s*(\d+)/i.exec(p.nota || ''); var dom = p.tipo_entrega === 'domicilio';
+    var envio = dom ? 3000 : 0; var n = ++MQ.seq; var cod = String(1000 + (n * 7919) % 9000);
+    var ped = { id: 'pd' + n, codigo: (t.rubro === 'restaurante' || /Rancho|Esquina|Estaci/.test(t.nombre || '') ? 'R-' : 'A-') + n, tienda_id: tid, tienda_nombre: t.nombre || '', estado: 'pendiente', total: sub + envio, subtotal: sub, descuento: 0, envio: envio, metodo_pago: p.metodo_pago || 'Efectivo contra entrega', creado: ahora(), cliente_nombre: user ? user.nombre : '', cliente_id: user ? user.id : '', items: JSON.stringify(items), tipo_entrega: mesa ? 'mesa' : (p.tipo_entrega || 'recoger'), zona_id: p.zona_id, direccion: p.direccion || '', nota: p.nota || '', telefono: p.telefono || '', mesa: mesa ? mesa[1] : '', mq_cod: cod, historial: JSON.stringify([['pendiente', ahora(), user ? user.nombre : '']]), upd: Date.now() };
+    PEDIDOS.push(ped); out.push({ id: ped.id, codigo: ped.codigo, tienda_id: tid, tienda_nombre: ped.tienda_nombre, total: ped.total, mesa: ped.mesa, nota_recibida: p.nota || '' });
+  });
+  return out;
+}
+function mqErr(m) { return { ok: false, error: m }; }
+function mqDueno(tid) { return TOK_DUENO[tid] || ''; }
+function mqRec(tid, rid) { var d = llamar('wk.tablero.pub', { tienda_id: tid }, ''); var r = d.ok ? (d.data.recursos || []).filter(function (x) { return x.id === rid; })[0] : null; return r || null; }
+function mqCuenta(pa) {
+  var rec = mqRec(pa.tienda_id, pa.recurso_id) || {}; var min = Math.max(1, Math.round((Date.now() - pa.ini) / 60000)) + (pa.min_extra || 0);
+  var vt = wkValorTiempo_(rec.tarifa, rec.unidad, min); var cons = (pa.consumo || []).reduce(function (a, i) { return a + i.p * i.c; }, 0);
+  return { mesa: pa.mesa, tiempo_min: min, valor_tiempo: vt, consumo: cons, items: pa.consumo || [], total: Math.round(vt + cons) };
+}
+function mqPartidaOut(pa) { var o = JSON.parse(JSON.stringify(pa)); o.cuenta_ver = pa.cuenta_enviada ? pa.cuenta_enviada : null; o.min = Math.max(0, Math.round((Date.now() - pa.ini) / 60000)) + (pa.min_extra || 0); return o; }
+function mqSimular(s) {
+  var dt = Date.now() - s.creado; var pid = function (id) { return s.ofertas.some(function (o) { return o.domi_id === id; }); };
+  if (s.estado !== 'buscando') return;
+  if (dt > 7000 && !pid('u7')) s.ofertas.push({ id: 'of' + (++MQ.seq), domi_id: 'u7', nombre: 'Luis Mejía', vehiculo: 'Moto', rating: 4.8, entregas: 212, eta: 4, valor: s.oferta + 500, tipo: 'contra' });
+  if (dt > 13000 && !pid('u8')) s.ofertas.push({ id: 'of' + (++MQ.seq), domi_id: 'u8', nombre: 'Yeison Pérez', vehiculo: 'Moto', rating: 4.6, entregas: 96, eta: 7, valor: s.oferta, tipo: 'acepta' });
+}
+function mqApi(action, p, user) {
+  var ok = function (d) { return { ok: true, data: d }; };
+  switch (action) {
+    case 'mq.partida.iniciar': {
+      if (!user) return mqErr('Ingresa para iniciar una partida.');
+      var rec = mqRec(p.tienda_id, p.recurso_id); if (!rec) return mqErr('Esa mesa no existe.'); if (rec.estado !== 'libre') return mqErr('Esa mesa ya no está libre. Escoge otra.');
+      var ab = llamar('wk.cuenta.abrir', { tienda_id: p.tienda_id, recurso_id: p.recurso_id }, mqDueno(p.tienda_id)); if (!ab.ok) return mqErr(ab.error || 'No se pudo abrir la mesa.');
+      var cid = ab.data.cuenta.id; var f = wkFilas_('WK_Cuentas').filter(function (x) { return x.id === cid; })[0];
+      if (f) { var ini = Date.now() - 38 * 60000; f.apertura_ms = ini; f.apertura = Utilities.formatDate(new Date(ini), WK_ZONA, "yyyy-MM-dd'T'HH:mm:ss"); f.cliente = user.nombre; wkActualizar_('WK_Cuentas', f._fila, f); }
+      var js = (p.jugadores || []).slice(0, 4).map(function (n, i) { return { n: String(n || ('Jugador ' + (i + 1))).slice(0, 18), g: 0, eq: p.modo === '2v2' ? (i < 2 ? 'A' : 'B') : '' }; });
+      var pa = { id: 'pa' + (++MQ.seq), tienda_id: p.tienda_id, recurso_id: p.recurso_id, mesa: rec.nombre, detalle: rec.detalle, cuenta_id: cid, cliente_id: user.id, juego: p.juego || 'bola8', modo: p.modo || '1v1', jugadores: js, apuesta: p.apuesta || '', a_cuantas: Number(p.a_cuantas) || 5, ini: Date.now() - 38 * 60000, min_extra: 0, consumo: [], estado: 'jugando', cuenta_pedida: false, cuenta_enviada: null, destino: '' };
+      MQ.partidas.push(pa); return ok(mqPartidaOut(pa));
+    }
+    case 'mq.partida.get': { var g = MQ.partidas.filter(function (x) { return x.id === p.id; })[0]; return g ? ok(mqPartidaOut(g)) : mqErr('Esa partida ya terminó.'); }
+    case 'mq.partida.mia': { if (!user) return ok(null); var m = MQ.partidas.filter(function (x) { return x.cliente_id === user.id && x.estado !== 'cerrada'; }).pop(); return ok(m ? mqPartidaOut(m) : null); }
+    case 'mq.partida.punto': { var a = MQ.partidas.filter(function (x) { return x.id === p.id; })[0]; if (!a) return mqErr('No existe.'); var j = a.jugadores[p.idx]; if (!j) return mqErr('No existe.'); j.g = Math.max(0, j.g + (p.d > 0 ? 1 : -1)); return ok(mqPartidaOut(a)); }
+    case 'mq.partida.consumo': {
+      var c = MQ.partidas.filter(function (x) { return x.id === p.id; })[0]; if (!c) return mqErr('No existe.');
+      var it = c.consumo.filter(function (x) { return x.id === p.item.id; })[0]; if (it) it.c += 1; else c.consumo.push({ id: p.item.id, n: p.item.n, p: p.item.p, c: 1, e: 'pedido' });
+      llamar('wk.cuenta.items', { tienda_id: c.tienda_id, id: c.cuenta_id, items: c.consumo }, mqDueno(c.tienda_id)); return ok(mqPartidaOut(c));
+    }
+    case 'mq.partida.pedir': { var q = MQ.partidas.filter(function (x) { return x.id === p.id; })[0]; if (!q) return mqErr('No existe.'); q.cuenta_pedida = true; q.pedida_en = Date.now(); return ok(mqPartidaOut(q)); }
+    case 'mq.partida.cola': {
+      if (!user || !(user.rol === 'vendedor' || user.rol === 'admin')) return ok([]);
+      return ok(MQ.partidas.filter(function (x) { return x.estado !== 'cerrada' && (user.rol === 'admin' || x.tienda_id === user.tienda_id); }).map(function (x) { var o = mqPartidaOut(x); o.cuenta_prev = mqCuenta(x); return o; }));
+    }
+    case 'mq.partida.enviar': {
+      var e = MQ.partidas.filter(function (x) { return x.id === p.id; })[0]; if (!e) return mqErr('No existe.');
+      e.cuenta_enviada = mqCuenta(e); e.destino = p.destino === 'mesera' ? 'mesera' : 'pantalla'; return ok(mqPartidaOut(e));
+    }
+    case 'mq.partida.cobrar': {
+      var z = MQ.partidas.filter(function (x) { return x.id === p.id; })[0]; if (!z) return mqErr('No existe.');
+      llamar('wk.cuenta.items', { tienda_id: z.tienda_id, id: z.cuenta_id, items: z.consumo, cliente: (z.jugadores[0] || {}).n }, mqDueno(z.tienda_id));
+      var r = llamar('wk.cuenta.cerrar', { tienda_id: z.tienda_id, id: z.cuenta_id, metodo: p.metodo || 'efectivo' }, mqDueno(z.tienda_id)); if (!r.ok) return mqErr(r.error || 'No se pudo cerrar.');
+      z.estado = 'cerrada'; z.cobrada = r.data.cuenta; return ok(mqPartidaOut(z));
+    }
+    case 'mq.domi.pedir': {
+      if (!user || !(user.rol === 'vendedor' || user.rol === 'admin')) return mqErr('Solo el negocio pide domiciliario.');
+      var pd = PEDIDOS.filter(function (x) { return x.id === p.pedido_id; })[0]; if (!pd) return mqErr('No existe el pedido.');
+      MQ.solis = MQ.solis.filter(function (x) { return x.pedido_id !== pd.id; });
+      var s = { id: 'sd' + (++MQ.seq), pedido_id: pd.id, codigo: pd.codigo, tienda_id: pd.tienda_id, tienda_nombre: pd.tienda_nombre, cliente: pd.cliente_nombre, direccion: pd.direccion || 'Barrio Centro, frente al parque', km: 1.2, oferta: Math.max(1500, Number(p.oferta) || 3000), confianza: !!p.confianza, todos: !p.confianza, estado: 'buscando', creado: Date.now(), ofertas: [], total: pd.total, items: JSON.parse(pd.items || '[]').length };
+      MQ.solis.push(s); return ok(s);
+    }
+    case 'mq.domi.sol': { var ss = MQ.solis.filter(function (x) { return x.pedido_id === p.pedido_id; })[0]; if (!ss) return ok(null); mqSimular(ss); return ok(ss); }
+    case 'mq.domi.todos': { var s2 = MQ.solis.filter(function (x) { return x.id === p.id; })[0]; if (s2) s2.todos = true; return ok(s2 || null); }
+    case 'mq.domi.disponibles': {
+      if (!user || user.rol !== 'repartidor') return ok([]);
+      return ok(MQ.solis.filter(function (x) { return x.estado === 'buscando' && (x.todos || (Date.now() - x.creado > 18000) || (CONFIANZA.default.indexOf(user.id) >= 0)); }).map(function (x) { var o = JSON.parse(JSON.stringify(x)); o.mia = x.ofertas.filter(function (y) { return y.domi_id === user.id; })[0] || null; o.de_confianza = x.confianza && CONFIANZA.default.indexOf(user.id) >= 0; return o; }));
+    }
+    case 'mq.domi.responder': {
+      var sr = MQ.solis.filter(function (x) { return x.id === p.id; })[0]; if (!sr || sr.estado !== 'buscando') return mqErr('Ese domicilio ya fue asignado.');
+      sr.ofertas = sr.ofertas.filter(function (y) { return y.domi_id !== user.id; });
+      if (p.accion === 'rechazar') return ok(sr);
+      sr.ofertas.push({ id: 'of' + (++MQ.seq), domi_id: user.id, nombre: user.nombre, vehiculo: 'Moto', rating: 4.9, entregas: 340, eta: 3, valor: p.accion === 'aceptar' ? sr.oferta : Math.max(1000, Number(p.valor) || sr.oferta), tipo: p.accion === 'aceptar' ? 'acepta' : 'contra' }); return ok(sr);
+    }
+    case 'mq.domi.elegir': {
+      var se = MQ.solis.filter(function (x) { return x.id === p.id; })[0]; if (!se) return mqErr('No existe.'); var of = se.ofertas.filter(function (y) { return y.id === p.oferta_id; })[0]; if (!of) return mqErr('Esa oferta ya no está.');
+      var pe = PEDIDOS.filter(function (x) { return x.id === se.pedido_id; })[0]; se.estado = 'asignada'; se.elegido = of;
+      if (pe) { pe.repartidor_id = of.domi_id; pe.repartidor_nombre = of.nombre; pe.envio = of.valor; pe.total = pe.subtotal + of.valor; pe.tipo_entrega = 'domicilio'; var h = JSON.parse(pe.historial || '[]'); h.push(['asignado', ahora(), 'Domiciliario: ' + of.nombre]); pe.historial = JSON.stringify(h); }
+      return ok(se);
+    }
+    case 'mq.domi.mias': {
+      if (!user || user.rol !== 'repartidor') return ok({ activas: [], hechas: [], gana_hoy: 0, n_hoy: 0 });
+      var mine = PEDIDOS.filter(function (x) { return x.repartidor_id === user.id; });
+      var hist = mine.filter(function (x) { return x.estado === 'entregado'; });
+      var base = user.id === 'u6' ? 18500 : 0;
+      return ok({ activas: mine.filter(function (x) { return x.estado !== 'entregado' && x.estado !== 'cancelado'; }), hechas: hist, gana_hoy: base + hist.reduce(function (a, x) { return a + (x.envio || 0); }, 0), n_hoy: (user.id === 'u6' ? 5 : 0) + hist.length });
+    }
+    case 'mq.domi.avanzar': {
+      var px = PEDIDOS.filter(function (x) { return x.id === p.id && x.repartidor_id === (user && user.id); })[0]; if (!px) return mqErr('No es tu entrega.');
+      if (p.a === 'entregado' && String(p.codigo || '') !== px.mq_cod) return mqErr('El código no coincide. Pídeselo al cliente.');
+      var hh = JSON.parse(px.historial || '[]'); hh.push([p.a, ahora(), user.nombre]); px.historial = JSON.stringify(hh); px.estado = p.a; px.upd = Date.now(); return ok(px);
+    }
+  }
+  return mqErr('Acción no soportada en la maqueta: ' + action);
+}
+function mqSnap() { return JSON.stringify({ P: PEDIDOS, MQ: MQ }); }
+function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; } catch (e) { } }
+
 function datosApp(action, p, user) {
+  if (/^mq\./.test(action)) return mqApi(action, p, user);
   const ok = data => ({ ok: true, data });
   switch (action) {
-    case 'boot': return ok({ cfg: CFG, meta: META, cats: tabla(['id', 'nombre', 'icono', 'imagen'], CATS), zonas: tabla(['id', 'nombre'], [{ id: 'z1', nombre: 'Centro' }]), muns: tabla(['id', 'nombre'], [{ id: 'm1', nombre: 'Barranco de Loba' }]), locs: tabla(['id', 'nombre', 'municipio_id'], []), sop: [], user: user ? Object.assign({ municipio_id: 'm1' }, user) : null, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v: {} });
+    case 'boot': return ok({ cfg: CFG, meta: META, cats: tabla(['id', 'nombre', 'icono', 'imagen'], CATS), zonas: tabla(['id', 'nombre'], [{ id: 'z1', nombre: 'Centro' }]), muns: tabla(['id', 'nombre'], MUNS), locs: tabla(['id', 'nombre', 'municipio_id', 'centro', 'radio_km', 'activo'], LOCS), sop: [], user: user ? Object.assign({ municipio_id: (user.tienda_id ? munDeTienda(user.tienda_id) : '') || 'm1' }, user) : null, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v: {} });
     case 'list': {
       const f = p.f || {};
-      if (p.e === 'Tiendas') return ok(tabla(['id', 'nombre', 'rubro', 'abierta', 'logo', 'portada', 'municipio_id', 'rating', 'rating_n'], TIENDAS.filter(t => !f.rubro || t.rubro === f.rubro)));
+      if (p.e === 'Tiendas') { const gq = p.q ? gruposQ(p.q) : null; return ok(tabla(['id', 'nombre', 'rubro', 'abierta', 'logo', 'portada', 'municipio_id', 'rating', 'rating_n', 'descripcion', 'direccion', 'horario'], TIENDAS.filter(t => (!f.rubro || t.rubro === f.rubro) && (!f._mun || t.municipio_id === f._mun) && (!gq || !gq.length || coincide(t.nombre + ' ' + t.rubro + ' ' + (t.descripcion || ''), gq))))); }
       if (p.e === 'Productos') {
         const propio = user && user.rol === 'vendedor' && (p.g || (Number(p.n) === 1 && !Object.keys(f).filter(k => k !== '_mun').length)) && user.tienda_id ? user.tienda_id : '';
-        let l = PRODUCTOS.filter(x => (!propio || x.tienda_id === propio) && (!f.tienda_id || x.tienda_id === f.tienda_id) && (!f.categoria_id || x.categoria_id === f.categoria_id) && (!f.precio_antes__gte || Number(x.precio_antes) >= f.precio_antes__gte));
+        const gq = p.q ? gruposQ(p.q) : null;
+        let l = PRODUCTOS.filter(x => (!propio || x.tienda_id === propio) && (!f.tienda_id || x.tienda_id === f.tienda_id) && (!f.categoria_id || x.categoria_id === f.categoria_id) && (!f.precio_antes__gte || Number(x.precio_antes) >= f.precio_antes__gte) && (propio || f.tienda_id || !f._mun || munDeTienda(x.tienda_id) === f._mun) && (!gq || !gq.length || coincide(x.nombre + ' ' + (x.descripcion || '') + ' ' + ((CATS.find(c => c.id === x.categoria_id) || {}).nombre || '') + ' ' + x.tienda_id__n, gq)));
         if (p.s === 'vendidos') l = l.slice().sort((a, b) => b.vendidos - a.vendidos);
         const tot = l.length; if (p.n) l = l.slice(0, p.n);
         const t = tabla(['id', 'nombre', 'precio', 'precio_antes', 'imagen', 'tienda_id', 'tienda_id__n', 'tienda_logo', 'categoria_id', 'stock', 'controla_stock', 'vendidos', 'tienda_abierta'], l); t.t = tot; return ok(t);
@@ -3168,7 +3316,12 @@ function datosApp(action, p, user) {
     }
     case 'registro': { const tok = 'tok-nuevo-' + Date.now(); const u = { id: 'u9', rol: 'cliente', nombre: p.nombre, email: p.email, telefono: p.telefono }; USUARIOS[tok] = u; ULTIMO.registro = p; return ok({ tok, user: u }); }
     case 'login': return ok({ tok: 'tok-cli', user: USUARIOS['tok-cli'] });
-    case 'checkout': { ULTIMO.checkout = p; const id = 'pd' + (9 + PEDIDOS.length); const ped = { id, codigo: 'A-9' + PEDIDOS.length, tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'pendiente', total: 18000, subtotal: 18000, descuento: 0, envio: 3000, metodo_pago: p.metodo_pago, creado: ahora(), cliente_nombre: user ? user.nombre : '', cliente_id: user ? user.id : '', items: '[]', tipo_entrega: p.tipo_entrega, zona_id: p.zona_id, nota: p.nota }; PEDIDOS.push(ped); return ok({ pedidos: [{ id, codigo: ped.codigo, tienda_id: 't25', nota_recibida: p.nota }] }); }
+    case 'checkout': { ULTIMO.checkout = p; const out = crearPedidos(p, user); return ok({ pedidos: out }); }
+    case 'estado': {
+      const x = PEDIDOS.find(y => y.id === p.id); if (!x || !verPedido(x, user)) return { ok: false, error: 'No tienes acceso a este pedido.' };
+      const h = JSON.parse(x.historial || '[]'); h.push([p.estado, ahora(), user ? user.nombre : '']); x.historial = JSON.stringify(h); x.estado = p.estado; x.upd = Date.now();
+      if (p.motivo) x.motivo = p.motivo; return ok(Object.assign({}, x));
+    }
     case 'tomar': { const x = PEDIDOS.find(y => y.id === p.id); if (!x || !user || user.rol !== 'repartidor') return { ok: false, error: 'No se pudo tomar' }; x.repartidor_id = user.id; x.repartidor_nombre = user.nombre; ULTIMO.tomar = p; return ok(Object.assign({}, x)); }
     case 'viajeros': return ok({ local: true, list: [] });
     case 'registroDomi': return ok({ id: 'r1' });
@@ -3183,7 +3336,7 @@ function datosApp(action, p, user) {
     default: return ok({});
   }
 }
-return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS };
+return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS, mqSnap: mqSnap, mqRest: mqRest };
 
 })();
 var USUARIOS = DATOS.USUARIOS;
@@ -3192,7 +3345,17 @@ function api(action, payload, token) {
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
 }
 function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
-var LISTO = false, BASE = '';
+var LISTO = false, BASE = '', MQ_VER = '1797633723', SNAP_T = null;
+function snapDb() {
+  var h = {}; Object.keys(LIBRO._hojas).forEach(function (k) { h[k] = LIBRO._hojas[k]._datos; });
+  return JSON.stringify({ v: MQ_VER, h: h, pr: PROPS, d: DATOS.mqSnap() });
+}
+function restDb(t) {
+  try { var o = JSON.parse(t); if (!o || o.v !== MQ_VER) return false;
+    Object.keys(o.h).forEach(function (k) { var hj = LIBRO.getSheetByName(k) || LIBRO.insertSheet(k); hj._datos.length = 0; o.h[k].forEach(function (f) { hj._datos.push(f); }); });
+    Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {}; return true; } catch (e) { console.warn('restDb', e); return false; }
+}
+var LECTURA = /^(list|get|boot|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.domi\.(sol|disponibles|mias))$/;
 function iniciar() {
   try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
   try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }
@@ -3218,10 +3381,11 @@ function iniciar() {
 }
 self.onmessage = function (ev) {
   var m = ev.data || {};
-  if (m.tipo === 'init') { BASE = m.base || ''; if (!LISTO) iniciar(); self.postMessage({ tipo: 'listo' }); return; }
+  if (m.tipo === 'init') { BASE = m.base || ''; if (!LISTO) { iniciar(); if (m.db) restDb(m.db); } self.postMessage({ tipo: 'listo' }); return; }
   var txt;
   try { txt = JSON.stringify(api(m.a, m.p || {}, m.t || '')); }
   catch (e) { txt = JSON.stringify({ ok: false, error: (e && e.message) || 'Error en la maqueta', code: (e && e.code) || 'ERR' }); }
   txt = txt.split('https://img.wuaka.test/').join(BASE + 'img/');
+  if (!LECTURA.test(m.a || '') && !SNAP_T) SNAP_T = setTimeout(function () { SNAP_T = null; try { self.postMessage({ tipo: 'snap', txt: snapDb() }); } catch (e) { } }, 30);
   self.postMessage({ id: m.id, txt: txt });
 };

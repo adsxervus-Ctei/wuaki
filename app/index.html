@@ -84,14 +84,16 @@ body:has(#splash:not(.out)) .mq-btn{top:calc(env(safe-area-inset-top) + 14px);bo
 <script>
 /* ===== Wuaki · MAQUETA NAVEGABLE =====
    El servidor es de mentiras y corre en este navegador (servidor-maqueta.js). No hay conexión con el servidor real. */
+/* en la maqueta el menú lateral vuelve a abrirse (y a esconderse) en cada carga: la app real lo hace una vez por visita */
+try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side'); } catch (e) { }
 (function () {
   const API = 'https://script.google.com/';
   const BASE = location.href.replace(/[#?].*$/, '').replace(/[^/]*$/, '');
   let w = null, listo = false, n = 0; const esperan = {}, cola = [];
   try { w = new Worker('servidor-maqueta.js'); } catch (e) { console.error('Maqueta: no se pudo iniciar el servidor de mentiras', e); }
   if (w) {
-    w.onmessage = ev => { const m = ev.data || {}; if (m.tipo === 'listo') { listo = true; cola.splice(0).forEach(x => w.postMessage(x)); return; } const f = esperan[m.id]; if (f) { delete esperan[m.id]; f(m.txt); } };
-    w.postMessage({ tipo: 'init', base: BASE });
+    w.onmessage = ev => { const m = ev.data || {}; if (m.tipo === 'snap') { try { localStorage.setItem('mq_db', m.txt); } catch (e) { } return; } if (m.tipo === 'listo') { listo = true; cola.splice(0).forEach(x => w.postMessage(x)); return; } const f = esperan[m.id]; if (f) { delete esperan[m.id]; f(m.txt); } };
+    let db = null; try { db = localStorage.getItem('mq_db'); } catch (e) { } w.postMessage({ tipo: 'init', base: BASE, db: db });
   }
   // lo que no funciona sin señal y lo que sí se guarda para subir después (simulación del bombillo)
   const SOLO_LINEA = /^(checkout|registro|upload|pautaSave|wk\.domi\.|wk\.video\.subir|wk\.sol\.crear|wk\.chat\.enviar|wk\.ref\.usar|wk\.pqr\.crear)/;
@@ -119,7 +121,7 @@ body:has(#splash:not(.out)) .mq-btn{top:calc(env(safe-area-inset-top) + 14px);bo
   /* ---------- frases de inicio para comparar ---------- */
   const FRASES = [
     ['Los negocios de tu pueblo, en tu celular.', '', 'La de ahora'],
-    ['Todo nuestro comercio en un solo lugar.', '<span class="wk12-rot"><b class="wk12-par">Droguerías y restaurantes</b></span> <span class="wk12-del">del Zode de Loba</span>', 'Escogida (v1.3)'],
+    ['Todo nuestro comercio en la palma de tu mano.', '<span class="wk14-rot"><span class="wk14-roll"><i>Droguerías y restaurantes</i></span></span><span class="wk12-del">del Zode de Loba</span>', 'Escogida (v1.4)'],
     ['Compra, pide y reserva en tu pueblo, desde el celular.', '', ''],
     ['Tiendas, restaurantes, talleres y más: tu pueblo en tu celular.', '', ''],
     ['Tu pueblo entero, a un toque.', '', '']
@@ -133,6 +135,7 @@ body:has(#splash:not(.out)) .mq-btn{top:calc(env(safe-area-inset-top) + 14px);bo
   const P = [
     ['', 'Visitante', 'Sin iniciar sesión', '#/'],
     ['tok-cli', 'Ana', 'Cliente', '#/tiendas'],
+    ['tok-domi', 'Carlos', 'Domiciliario', '#/entregas'],
     ['tok-esp-dueno', 'Gloria', 'Dueña de la droguería · 2 sedes', '#/panel'],
     ['tok-esp-caja', 'Sofía', 'Cajera · Sede Centro', '#/wk-tablero'],
     ['tok-esp-flores', 'Andrés', 'Adm. Sede Las Flores', '#/panel'],
@@ -170,16 +173,18 @@ body:has(#splash:not(.out)) .mq-btn{top:calc(env(safe-area-inset-top) + 14px);bo
     const pAct = esGloria(t) ? 'tok-esp-dueno' : t;
     document.body.insertAdjacentHTML('beforeend', `<div class="mq-fondo" data-mq-cerrar></div><div class="mq-hoja" role="dialog" aria-label="Maqueta">
       <h3><b>W</b> Maqueta de prueba<button class="mq-x" data-mq-cerrar aria-label="Cerrar">×</button></h3>
-      <p class="mq-n">Datos de ejemplo. Nada se guarda en el servidor real. Al cambiar de persona o recargar, la maqueta vuelve a empezar.</p>
+      <p class="mq-n">Datos de ejemplo. Nada se guarda en el servidor real. Lo que hagas (pedidos, partidas, domicilios) se queda en este navegador para que puedas cambiar de persona y seguir el recorrido.</p>
       <h4>Entrar como</h4>
       <div class="mq-ps">${P.map((p, i) => `<button class="mq-p ${p[0] === pAct || (!p[0] && !t) ? 'on' : ''}" data-mq-p="${i}"><b>${p[1]}</b><small>${p[2]}</small></button>`).join('')}</div>
       ${staff ? `<h4>Conexión (el bombillo)</h4>
       <div class="mq-fila"><button class="mq-b ${R.estado === 'ok' ? 'on' : ''}" data-mq-red="ok"><i style="background:#22C55E"></i>En línea</button><button class="mq-b ${R.estado === 'ines' ? 'on' : ''}" data-mq-red="ines"><i style="background:#F59E0B"></i>Volvió la señal</button><button class="mq-b ${R.estado === 'sin' ? 'on' : ''}" data-mq-red="sin"><i style="background:#EF4444"></i>Sin señal</button></div>
       <p class="mq-n" style="margin-top:8px">Sin señal puedes seguir vendiendo en la caja: cada venta queda "por subir". Con "Volvió la señal" se suben y el bombillo pasa a verde.</p>
       <div class="mq-fila"><button class="mq-b" data-mq-inst>¿Cómo usar este equipo?</button>${esGloria(t) ? '<button class="mq-b" data-mq-sede>Cambiar de sede</button>' : ''}</div>` : ''}
+      <h4>Datos de la prueba</h4>
+      <div class="mq-fila"><button class="mq-b" data-mq-reset>Borrar pedidos y partidas de prueba</button></div>
       <h4>Pantalla de inicio</h4>
       <div class="mq-fila" style="margin-top:10px"><button class="mq-b on" data-mq-inicio>Ver la pantalla de inicio</button></div>
-      <p class="mq-pie">Wuaki 6.9 + prototipos (mesas con foto, menú del panel, bombillo y sedes) · Maqueta 1.3, diciembre de 2026</p></div>`);
+      <p class="mq-pie">Wuaki 6.9 + prototipos (mesas con foto, menú del panel, bombillo y sedes) · Maqueta 1.5 (Fase B), diciembre de 2026</p></div>`);
   }
   function cerrarHoja() { document.querySelectorAll('.mq-fondo,.mq-hoja').forEach(x => x.remove()); }
   document.addEventListener('click', e => {
@@ -196,6 +201,7 @@ body:has(#splash:not(.out)) .mq-btn{top:calc(env(safe-area-inset-top) + 14px);bo
       else R.red(v, R.pend || 0);
       return;
     }
+    if (e.target.closest('[data-mq-reset]')) { try { localStorage.removeItem('mq_db'); } catch (er) { } cerrarHoja(); location.reload(); return; }
     if (e.target.closest('[data-mq-inst]')) { cerrarHoja(); window.WK10 && WK10.instalar(); return; }
     if (e.target.closest('[data-mq-sede]')) { cerrarHoja(); window.WK10 && WK10.sedes('Gloria'); return; }
     if (e.target.closest('[data-mq-inicio]')) { cerrarHoja(); const v = document.getElementById('splash'); if (v) v.remove(); if (typeof splashOn === 'function') { splashOn(); const sp = document.getElementById('splash'); if (sp) sp.classList.remove('out'); } return; }
@@ -3802,12 +3808,12 @@ function navItems() {
   if (r === 'vendedor') {
     const c = cargo();
     if (c === 'vendedor') return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['g/Productos', 'bag', 'Productos'], ['mi-carnet', 'id', 'Mi carnet'], ['-'], ['', 'home', 'Marketplace'], ['compras', 'cart', 'Mis compras'], ['cuenta', 'user', 'Mi cuenta']];
-    return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['g/Productos', 'bag', 'Productos'], ['mi-tienda', 'store', 'Mi tienda'], ['mis-estados', 'film', 'Mis estados'], ['g/Cupones', 'percent', 'Cupones'], ['equipo', 'users', 'Mi equipo'], ['asistencia', 'clock', 'Asistencia'], ['soporte', 'tool', 'Soporte'], ...(c === 'dueno' ? [['g/Cuotas', 'card', 'Mensualidades']] : []), ['-'], ['', 'home', 'Marketplace'], ['compras', 'cart', 'Mis compras'], ['cuenta', 'user', 'Mi cuenta']];
+    return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['g/Productos', 'bag', 'Productos'], ['mi-tienda', 'store', 'Mi tienda'], ['g/Cupones', 'percent', 'Cupones'], ['equipo', 'users', 'Mi equipo'], ['asistencia', 'clock', 'Asistencia'], ['soporte', 'tool', 'Soporte'], ...(c === 'dueno' ? [['g/Cuotas', 'card', 'Mensualidades']] : []), ['-'], ['', 'home', 'Marketplace'], ['compras', 'cart', 'Mis compras'], ['cuenta', 'user', 'Mi cuenta']];
   }
   if (r === 'repartidor') return [['entregas', 'moto', 'Entregas'], ['panel', 'chart', 'Panel'], ['mi-carnet', 'id', 'Mi carnet'], ['-'], ['', 'home', 'Marketplace'], ['compras', 'cart', 'Mis compras'], ['cuenta', 'user', 'Mi cuenta']];
   if (r === 'soporte') return [['panel', 'chart', 'Panel'], ['soporte', 'tool', 'Solicitudes'], ['negocios', 'store', 'Mis negocios'], ['g/Productos', 'bag', 'Inventario'], ['mi-carnet', 'id', 'Mi carnet'], ['-'], ['', 'home', 'Marketplace'], ['cuenta', 'user', 'Mi cuenta']];
-  if (r === 'gestor') return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['solicitudes', 'inbox', 'Solicitudes'], ['estados', 'film', 'Estados'], ['g/Tiendas', 'store', 'Tiendas'], ['g/Productos', 'bag', 'Productos'], ['g/Usuarios', 'users', 'Usuarios'], ['equipo', 'id', 'Equipos'], ['soporte', 'tool', 'Soporte técnico'], ['asistencia', 'clock', 'Asistencia'], ['g/Categorias', 'layers', 'Categorías'], ['g/Municipios', 'map', 'Municipios'], ['g/Localidades', 'pin', 'Pueblos'], ['g/Zonas', 'map', 'Zonas'], ['ayuda', 'play', 'Ayuda'], ['-'], ['', 'home', 'Marketplace'], ['cuenta', 'user', 'Mi cuenta']];
-  return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['solicitudes', 'inbox', 'Solicitudes'], ['estados', 'film', 'Estados'], ['pautas', 'image', 'Pautas'], ['g/Tiendas', 'store', 'Tiendas'], ['g/Productos', 'bag', 'Productos'], ['g/Usuarios', 'users', 'Usuarios'], ['equipo', 'id', 'Equipos y soporte'], ['soporte', 'tool', 'Soporte técnico'], ['asistencia', 'clock', 'Asistencia'], ['g/Categorias', 'layers', 'Categorías'], ['g/Municipios', 'map', 'Municipios'], ['g/Localidades', 'pin', 'Pueblos'], ['g/Zonas', 'map', 'Zonas'], ['g/Cupones', 'percent', 'Cupones'], ['g/Cuotas', 'card', 'Mensualidades'], ['g/Auditoria', 'file', 'Auditoría'], ['config', 'sliders', 'Configuración'], ['-'], ['', 'home', 'Marketplace'], ['cuenta', 'user', 'Mi cuenta']];
+  if (r === 'gestor') return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['solicitudes', 'inbox', 'Solicitudes'], ['g/Tiendas', 'store', 'Tiendas'], ['g/Productos', 'bag', 'Productos'], ['g/Usuarios', 'users', 'Usuarios'], ['equipo', 'id', 'Equipos'], ['soporte', 'tool', 'Soporte técnico'], ['asistencia', 'clock', 'Asistencia'], ['g/Categorias', 'layers', 'Categorías'], ['g/Municipios', 'map', 'Municipios'], ['g/Localidades', 'pin', 'Pueblos'], ['g/Zonas', 'map', 'Zonas'], ['ayuda', 'play', 'Ayuda'], ['-'], ['', 'home', 'Marketplace'], ['cuenta', 'user', 'Mi cuenta']];
+  return [['panel', 'chart', 'Panel'], ['pedidos', 'package', 'Pedidos'], ['solicitudes', 'inbox', 'Solicitudes'], ['pautas', 'image', 'Pautas'], ['g/Tiendas', 'store', 'Tiendas'], ['g/Productos', 'bag', 'Productos'], ['g/Usuarios', 'users', 'Usuarios'], ['equipo', 'id', 'Equipos y soporte'], ['soporte', 'tool', 'Soporte técnico'], ['asistencia', 'clock', 'Asistencia'], ['g/Categorias', 'layers', 'Categorías'], ['g/Municipios', 'map', 'Municipios'], ['g/Localidades', 'pin', 'Pueblos'], ['g/Zonas', 'map', 'Zonas'], ['g/Cupones', 'percent', 'Cupones'], ['g/Cuotas', 'card', 'Mensualidades'], ['g/Auditoria', 'file', 'Auditoría'], ['config', 'sliders', 'Configuración'], ['-'], ['', 'home', 'Marketplace'], ['cuenta', 'user', 'Mi cuenta']];
 }
 const cfgList = k => String(S.cfg[k] || '').split(',').map(s => s.trim()).filter(Boolean);
 const pedidosRuta = () => staffish() ? 'compras' : 'pedidos';
@@ -3931,7 +3937,7 @@ const ROUTES = [
   [/^p\/([\w-]+)$/, (m, id) => { if (!guard()) return; if (isStaff()) vPedidos(m); else if (role() === 'repartidor') vEntregas(m); else vCompras(m, true); setTimeout(() => openPedido(id), 80); }],
   [/^producto\/([\w-]+)$/, (m, id) => irProducto(m, id, false)], [/^comprar\/([\w-]+)$/, (m, id) => irProducto(m, id, true)],
   [/^equipo$/, m => vEquipo(m)], [/^equipo\/([\w-]+)$/, (m, id) => vEquipo(m, id)], [/^mi-carnet$/, vMiCarnet], [/^asistencia$/, vAsistencia], [/^soporte$/, vSoporte],
-  [/^mis-estados$/, vMisEstados], [/^estados$/, vEstadosAdmin], [/^negocios$/, vNegocios], [/^negocio\/([\w-]+)$/, (m, id) => vMiTienda(m, id)]
+  [/^(?:mis-)?estados$/, () => { location.replace('#/'); }], [/^negocios$/, vNegocios], [/^negocio\/([\w-]+)$/, (m, id) => vMiTienda(m, id)]
 ];
 function route() {
   const h = decodeURIComponent(location.hash.replace(/^#\/?/, ''));
@@ -5454,7 +5460,7 @@ function abrirNotif(r) {
   else if (/^USR-/.test(ref) && esAdm()) { location.hash = '#/g/Usuarios'; setTimeout(() => openForm('Usuarios', ref), 400); }
   else if (/^TND-/.test(ref)) { if (esAdm()) openSolicitud(ref); else if (/aprobada|equipo/i.test(r.titulo || '')) reboot('bienvenida'); else location.hash = role() === 'vendedor' ? '#/panel' : '#/vender'; }
   else if (/^PRD-/.test(ref)) location.hash = staffish() ? '#/g/Productos' : '#/';
-  else if (/^EST-/.test(ref)) location.hash = esAdm() ? '#/estados' : '#/mis-estados';
+  else if (/^EST-/.test(ref)) location.hash = '#/';
   else if (/^TKT-/.test(ref)) location.hash = '#/soporte';
 }
 
@@ -5857,7 +5863,7 @@ const VOZ = window.SpeechRecognition || window.webkitSpeechRecognition;
 const esBrave = () => !!(navigator.brave && typeof navigator.brave.isBrave === 'function');
 function vozBuscar(btn) {
   const input = $('#q');
-  if (!VOZ || esBrave()) {
+  if (!VOZ) {
     return popup({ type: 'info', icon: 'alert', stay: 0, title: 'Búsqueda por voz no disponible aquí',
       msg: (esBrave() ? 'El navegador Brave bloquea el reconocimiento de voz. ' : 'Este navegador no trae reconocimiento de voz. ') + 'Ábrela en Google Chrome, Edge o Safari, o usa el micrófono de tu teclado (en Windows: tecla Windows + H).' });
   }
@@ -5866,7 +5872,7 @@ function vozBuscar(btn) {
   rec.lang = 'es-CO'; rec.interimResults = true; rec.maxAlternatives = 1;
   btn.classList.add('on'); input.placeholder = 'Te escucho… di lo que buscas';
   rec.onresult = e => { const t = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); input.value = t; if (e.results[e.results.length - 1].isFinal) { input.dispatchEvent(new Event('input')); $('#topSearch').requestSubmit(); } };
-  rec.onerror = e => { const m = { 'not-allowed': 'Permite el micrófono para este sitio (candado junto a la dirección).', 'no-speech': 'No te escuché. Intenta de nuevo, más cerca del micrófono.', network: 'El reconocimiento de voz necesita internet y no está disponible en este navegador. Usa Chrome, Edge o Safari.', 'audio-capture': 'No encontramos un micrófono en este equipo.' }[e.error]; if (m) popup({ type: 'err', title: 'Micrófono', msg: m }); };
+  rec.onerror = e => { const m = { 'not-allowed': 'Permite el micrófono para este sitio (candado junto a la dirección).', 'no-speech': 'No te escuché. Intenta de nuevo, más cerca del micrófono.', network: (esBrave() ? 'Brave bloquea el reconocimiento de voz de Google. Activa "Usar servicios de Google para reconocimiento de voz" en brave://settings/privacy o usa Chrome, Edge o Safari.' : 'El reconocimiento de voz necesita internet y no está disponible en este navegador. Usa Chrome, Edge o Safari.'), 'service-not-allowed': 'Este navegador no permite el reconocimiento de voz. Usa Chrome, Edge o Safari.', 'language-not-supported': 'Tu navegador no entiende el idioma pedido. Usa Chrome, Edge o Safari.', 'audio-capture': 'No encontramos un micrófono en este equipo.' }[e.error]; if (m) popup({ type: 'err', title: 'Micrófono', msg: m }); };
   rec.onend = () => { btn.classList.remove('on'); input.placeholder = 'Buscar productos…'; };
   try { rec.start(); } catch (e) { btn.classList.remove('on'); }
 }
@@ -6410,7 +6416,7 @@ async function vEquipo(main, tidParam) {
   const plat = S.eqT === 'sop' || S.eqT === 'gestor';
   main.innerHTML = pageH('users', esSuper() ? 'Equipos y administración' : adm ? 'Equipos de los negocios' : sop ? 'Equipo del negocio' : 'Mi equipo', (esAdm() ? `<button class="btn" data-act="car-diseno">${ic('id', 'sm')} Diseño del carnet</button>` : '') + (!sop ? `<button class="btn pri" data-act="eq-new">${ic('plus', 'sm')} Agregar persona</button>` : ''))
     + (adm ? `<div class="chips" style="margin-bottom:12px"><button class="chip ${!plat ? 'on' : ''}" data-act="eq-tab" data-v="">Equipo de un negocio</button>${esSuper() ? `<button class="chip ${S.eqT === 'gestor' ? 'on' : ''}" data-act="eq-tab" data-v="gestor">${ic('shield', 'sm')} Administradores</button><button class="chip ${S.eqT === 'sop' ? 'on' : ''}" data-act="eq-tab" data-v="sop">${ic('tool', 'sm')} Personal de soporte</button>` : ''}</div>
-      ${S.eqT === 'gestor' ? `<div class="banner b-info" style="margin-bottom:12px">${ic('shield')} <div>Los administradores atienden la operación diaria: solicitudes de tienda, estados, pedidos, tiendas, productos, usuarios (no administradores), categorías, municipios, zonas, soporte y asistencia. No ven Configuración, Pautas, Mensualidades, Cupones ni Auditoría, y no pueden borrar.</div></div>` : ''}
+      ${S.eqT === 'gestor' ? `<div class="banner b-info" style="margin-bottom:12px">${ic('shield')} <div>Los administradores atienden la operación diaria: solicitudes de tienda, pedidos, tiendas, productos, usuarios (no administradores), categorías, municipios, zonas, soporte y asistencia. No ven Configuración, Pautas, Mensualidades, Cupones ni Auditoría, y no pueden borrar.</div></div>` : ''}
       <div class="fld ${plat ? 'hide' : ''}" id="eqTf" style="max-width:420px;margin-bottom:12px"><label>Negocio</label><div class="refpick" data-ref="Tiendas"><input type="search" class="rp-q" placeholder="Buscar negocio…"><select id="eqT"><option value="">Selecciona…</option>${S.eqT && !plat && S.eqN ? `<option value="${esc(S.eqT)}" selected>${esc(S.eqN)}</option>` : ''}</select></div></div>` : '')
     + `<p class="mut" style="margin-top:-4px">${sop ? 'Como soporte puedes ver el equipo y restablecer contraseñas.' : 'Cada persona entra con su propio usuario. Desde aquí le generas la contraseña, su carnet con código QR y la quitas cuando ya no trabaje contigo.'}</p><div id="eqBox"><div class="skel" style="height:200px"></div></div>`;
   if (adm) { hydrateForm($('#eqTf'), () => { }); $('#eqT').onchange = e => { S.eqT = e.target.value; S.eqN = e.target.selectedOptions[0] ? e.target.selectedOptions[0].textContent : ''; pintaEquipo(); }; }
@@ -7053,7 +7059,7 @@ if (splashDebe()) splashOn();
 /* ---------- guías y videos por rol ---------- */
 const GUIAS = {
   inicio: { t: 'Bienvenido a ' , v: 'VIDEO_INICIO', ic: 'home', d: 'Así funciona la plataforma, en un minuto.',
-    s: [['pin', 'Elige tu municipio', 'Verás las tiendas y los domiciliarios de tu pueblo.'], ['store', 'Explora tiendas y ofertas', 'Busca productos, mira los estados de las tiendas y guarda tus favoritos.'], ['cart', 'Pide en pocos toques', 'Agrega al carrito, elige domicilio o recoger y confirma.'], ['user', 'Crea tu cuenta gratis', 'Para seguir tus pedidos en vivo y recibir avisos.', 'cuenta']] },
+    s: [['pin', 'Elige tu municipio', 'Verás las tiendas y los domiciliarios de tu pueblo.'], ['store', 'Explora tiendas y ofertas', 'Busca productos, mira los videos de las tiendas y guarda tus favoritos.'], ['cart', 'Pide en pocos toques', 'Agrega al carrito, elige domicilio o recoger y confirma.'], ['user', 'Crea tu cuenta gratis', 'Para seguir tus pedidos en vivo y recibir avisos.', 'cuenta']] },
   cliente: { t: '¡Tu cuenta está lista!', v: 'VIDEO_CLIENTE', ic: 'user', d: 'Ya puedes comprar. Y si tienes un negocio, ábrelo aquí mismo.',
     s: [['mail', 'Confirma tu correo', 'Te enviamos un código de 6 dígitos. Lo necesitas para comprar y para pedir tu tienda.'], ['bag', 'Compra y sigue tu pedido', 'Te avisamos cada cambio: confirmado, en camino y entregado.', 'pedidos'], ['bell', 'Activa las notificaciones', 'Así te enteras al instante, aunque la app esté cerrada.', 'cuenta'], ['store', '¿Tienes un negocio?', 'Pide tu tienda: la revisamos y te avisamos cuando esté aprobada.', 'vender']] },
   dueno: { t: '¡Tu tienda fue aprobada!', v: 'VIDEO_DUENO', ic: 'store', d: 'Configúrala en 6 pasos y empieza a vender.', s: [] },
@@ -7064,7 +7070,7 @@ const GUIAS = {
   soporte: { t: 'Bienvenido al soporte técnico', v: 'VIDEO_SOPORTE', ic: 'tool', d: 'Ayudas a los negocios que tienes asignados.',
     s: [['inbox', 'Atiende las solicitudes', 'Cada negocio te escribe desde su cuenta; respóndele y cierra el caso.', 'soporte'], ['store', 'Tus negocios', 'Revisa el equipo y la configuración de cada uno.', 'negocios'], ['bag', 'Inventario', 'Ayuda a cargar y ordenar los productos.', 'g/Productos']] },
   admin: { t: 'Administración de la plataforma', v: 'VIDEO_ADMIN', ic: 'shield', d: 'Tu día a día como administrador.',
-    s: [['inbox', 'Revisa las solicitudes de tienda', 'Apruébalas o recházalas con el motivo. El dueño recibe el aviso.', 'solicitudes'], ['film', 'Aprueba los estados', 'Las tiendas publican estados de 24 horas que tú revisas.', 'estados'], ['package', 'Vigila los pedidos', 'Puedes ver todos y reasignar domiciliarios.', 'pedidos'], ['users', 'Equipos', 'Ayuda a las tiendas con su personal.', 'equipo']] }
+    s: [['inbox', 'Revisa las solicitudes de tienda', 'Apruébalas o recházalas con el motivo. El dueño recibe el aviso.', 'solicitudes'], ['package', 'Vigila los pedidos', 'Puedes ver todos y reasignar domiciliarios.', 'pedidos'], ['users', 'Equipos', 'Ayuda a las tiendas con su personal.', 'equipo']] }
 };
 function guiaKey() {
   const r = role(); if (r === 'anon') return 'inicio'; if (r === 'cliente') return 'cliente';
@@ -7133,7 +7139,7 @@ async function vBienvenida(main) {
   ];
   const ok = P.filter(x => x[0]).length; const pct = Math.round(ok * 100 / P.length);
   $('#gChk').innerHTML = P.map((x, i) => `<li class="${x[0] ? 'done' : ''}"><span class="aj-i">${ic(x[0] ? 'check' : x[1], 'sm')}</span><div class="grow"><b>${i + 1}. ${esc(x[2])}</b><small>${esc(x[3])}</small>${x[0] ? '' : `<a class="btn sm pri" href="#/${x[4]}">${ic('chevr', 'sm')} Hacerlo ahora</a>`}</div></li>`).join('')
-    + `<li><span class="aj-i">${ic('film', 'sm')}</span><div class="grow"><b>Extra · Publica un estado</b><small>Fotos o videos cortos de 24 horas que salen en la portada.</small><a class="btn sm" href="#/mis-estados">${ic('chevr', 'sm')} Ir</a></div></li>`;
+    + '';
   const r = $('#gRing'); if (r) { r.style.setProperty('--p', pct); r.innerHTML = `<span>${pct}%</span>`; }
 }
 function vAyuda(main) {
@@ -7660,9 +7666,9 @@ function elegirFuente(modo) {
 /** Herramientas rápidas en Mi cuenta (llenan el espacio en tablet y computador). */
 function herramientasHtml(u) {
   const r = u.rol; let t = [];
-  if (r === 'admin' || r === 'gestor') t = [['solicitudes', 'inbox', 'Solicitudes', 'sol'], ['g/Usuarios', 'users', 'Usuarios', 'usr'], ['negocios', 'store', 'Negocios', 'neg'], ['equipo', 'id', 'Equipos'], ['pautas', 'film', 'Pautas'], ['estados', 'play', 'Estados'], ['g/Cuotas', 'card', 'Mensualidades'], ['g/Auditoria', 'file', 'Auditoría'], ['config', 'sliders', 'Configuración'], ['asistencia', 'clock', 'Asistencia']];
+  if (r === 'admin' || r === 'gestor') t = [['solicitudes', 'inbox', 'Solicitudes', 'sol'], ['g/Usuarios', 'users', 'Usuarios', 'usr'], ['negocios', 'store', 'Negocios', 'neg'], ['equipo', 'id', 'Equipos'], ['pautas', 'film', 'Pautas'], ['g/Cuotas', 'card', 'Mensualidades'], ['g/Auditoria', 'file', 'Auditoría'], ['config', 'sliders', 'Configuración'], ['asistencia', 'clock', 'Asistencia']];
   else if (r === 'soporte') t = [['soporte', 'tool', 'Solicitudes'], ['negocios', 'store', 'Mis negocios'], ['g/Productos', 'bag', 'Inventario'], ['mi-carnet', 'id', 'Mi carnet']];
-  else if (r === 'vendedor') t = [['pedidos', 'package', 'Pedidos'], ['g/Productos', 'bag', 'Productos'], ['mi-tienda', 'store', 'Mi negocio'], ['equipo', 'users', 'Mi equipo'], ['mis-estados', 'play', 'Estados'], ['mi-carnet', 'id', 'Mi carnet']];
+  else if (r === 'vendedor') t = [['pedidos', 'package', 'Pedidos'], ['g/Productos', 'bag', 'Productos'], ['mi-tienda', 'store', 'Mi negocio'], ['equipo', 'users', 'Mi equipo'], ['mi-carnet', 'id', 'Mi carnet']];
   else if (r === 'repartidor') t = [['entregas', 'moto', 'Entregas'], ['panel', 'chart', 'Mi panel'], ['mi-carnet', 'id', 'Mi carnet']];
   else return '';
   const app = S.cfg.APP_NOMBRE || 'Wuaki'; const base = location.href.split('#')[0];
@@ -7786,7 +7792,7 @@ const CFG_GRUPOS = [
   ['pedidos', 'package', 'Pedidos y domicilios', 'Pagos, envío gratis, límites y cancelación', /^(METODOS_PAGO|ENVIO_GRATIS|MAX_ITEMS|AUTO_CANCELAR|CORREO_PEDIDOS|STOCK_BAJO|RUBROS)/],
   ['cobros', 'card', 'Mensualidades y comisión', 'Valor de la mensualidad y cobro automático', /^(MENSUALIDAD_|GENERAR_CUOTAS|COMISION_)/],
   ['avisos', 'bell', 'Notificaciones', 'Firebase, avisos masivos y sincronización', /^(FIREBASE_|PUSH_|SYNC_)/],
-  ['estados', 'play', 'Estados y videos', 'Duración, cantidad y peso de los estados', /^(ESTADOS_|VIDEO_MAX)/],
+  ['estados', 'play', 'Videos', 'Duración y peso de los videos', /^(VIDEO_MAX)/],
   ['tutoriales', 'video', 'Videos tutoriales', 'Videos de ayuda por cada rol', /^VIDEO_(INICIO|CLIENTE|DUENO|EQUIPO|DOMICILIARIO|SOPORTE|ADMIN)$/],
   ['region', 'map', 'Región y formato', 'Moneda, idioma, zona horaria y mapa', /^(MONEDA|LOCALE|ZONA_HORARIA|MAPA_CENTRO|PAGINA_TAM)/],
   ['sistema', 'tool', 'Sistema', 'Carpetas y ajustes técnicos', /.*/]
@@ -10501,8 +10507,8 @@ const WK_LEGAL = (() => {
       const sin = items.filter(i => i[0] !== '');
       return [['', 'home', 'Inicio'], ['feed', 'play', 'Descubre']].concat(sin);
     }
-    if (r === 'vendedor' && jefe()) { const i = items.findIndex(x => x[0] === 'mis-estados'); items.splice(i >= 0 ? i + 1 : items.length, 0, ['wk-videos', 'video', 'Videos de productos'], ['wk-aliados', 'moto', 'Domiciliarios aliados']); }
-    if (r === 'admin' || r === 'gestor') { const i = items.findIndex(x => x[0] === 'estados'); items.splice(i >= 0 ? i + 1 : items.length, 0, ['wk-videos-rev', 'video', 'Videos de productos']); }
+    if (r === 'vendedor' && jefe()) { const i = items.findIndex(x => x[0] === 'mi-tienda'); items.splice(i >= 0 ? i + 1 : items.length, 0, ['wk-videos', 'video', 'Videos de productos'], ['wk-aliados', 'moto', 'Domiciliarios aliados']); }
+    if (r === 'admin' || r === 'gestor') { const i = items.findIndex(x => x[0] === 'solicitudes'); items.splice(i >= 0 ? i + 1 : items.length, 0, ['wk-videos-rev', 'video', 'Videos de productos']); }
     return items;
   };
   const _renderShell6 = renderShell;
@@ -11143,7 +11149,6 @@ const WK_LEGAL = (() => {
         { r: 'feed', el: () => vis('#wk6Side a[data-r="ayuda"]', '#bnav a[data-r="cuenta"]'), x: '¡Ajá!', t: 'Repite las guías', d: 'En "Ayuda y guías" (menú) o en Mi cuenta vuelves a ver esta y las demás guías cuando quieras.' }] },
       explorar: { t: 'Explorar la vitrina', x: '¡Bip!', r: '', pasos: [
         { r: '', el: () => $('#topSearch') || $('#q'), x: '¡Bip!', t: 'Busca lo que necesitas', d: 'Escribe el producto o el negocio. Ej.: "pollo", "arroz", "droguería".' },
-        { r: '', si: () => !document.body.classList.contains('wk6-sin-estados'), el: () => vis('.stories-top:not(.hide)'), x: '¡Plop!', t: 'Estados de 24 horas', d: 'Las novedades del día de cada negocio. Los nuevos tienen el círculo de color.' },
         { r: '', el: () => $('#band'), x: '¡Zas!', t: 'Promociones', d: 'Las pautas de los negocios. Las pagadas dicen que son publicidad.' },
         { r: '', el: () => $('#depU:not(:empty)') || $('.atajos'), x: '¡Tin!', t: 'Categorías', d: 'Comidas, mercado, droguería, ropa y más.' },
         { r: '', el: () => $('.biz'), x: '¡Ding!', t: '¿Tienes negocio o moto?', d: 'Registra tu negocio o hazte domiciliario aliado.' }] },
@@ -11185,7 +11190,7 @@ const WK_LEGAL = (() => {
     }
     return { iniciar, lista, G };
   })();
-  V6.guias = Guias;
+  V6.guias = Guias; window.WK_GUIAS = Guias;
   // Final de las guías de V6: mensaje general (el de la app es para el dueño que publica su tienda)
   const _tourIr6 = tourIr;
   tourIr = async function (i) {
@@ -11953,7 +11958,7 @@ const WK_LEGAL = (() => {
     if (esAdmin()) editorPlanes($('#w68Adm', main), main);
   }
   function editorPlanes(box, main) {
-    const campos = [['PLAN_VITRINA_PRECIO', 'Precio plan Vitrina', 'Ej: $19.900 / mes'], ['PLAN_NEGOCIO_PRECIO', 'Precio plan Negocio', 'Ej: $42.900 / mes'], ['PLAN_FACTURA_PRECIO', 'Precio plan Negocio + Factura', 'Ej: $62.900 / mes'], ['PLANES_PRUEBA_DIAS', 'Días de prueba gratis', '15'], ['PLANES_NOTA', 'Nota bajo el título', 'Sin cobro automático al terminar la prueba.'], ['CONTACTO_WHATSAPP', 'WhatsApp para ventas', 'Ej: 3001234567']];
+    const campos = [['PLAN_VITRINA_PRECIO', 'Precio plan Vitrina', 'Ej: $24.900 / mes'], ['PLAN_NEGOCIO_PRECIO', 'Precio plan Negocio', 'Ej: $42.900 / mes'], ['PLAN_FACTURA_PRECIO', 'Precio plan Negocio + Factura', 'Ej: $62.900 / mes'], ['PLANES_PRUEBA_DIAS', 'Días de prueba gratis', '15'], ['PLANES_NOTA', 'Nota bajo el título', 'Sin cobro automático al terminar la prueba.'], ['CONTACTO_WHATSAPP', 'WhatsApp para ventas', 'Ej: 3001234567']];
     box.innerHTML = `<form class="card pad wk-form w68-edit" id="w68Ep"><h3 class="full" style="margin:0">${ic('sliders', 'sm')} Editar planes (solo administración)</h3><p class="full mut" style="margin:0">Vacío = "Pregunta por el precio". Escribe el precio como quieres que se lea.</p>
       ${campos.map(c => `<div class="fld"><label for="w68_${c[0]}">${c[1]}</label><input id="w68_${c[0]}" data-k="${c[0]}" maxlength="${c[0] === 'PLANES_NOTA' ? 160 : 60}" value="${esc((S.wk && S.wk.cfg && S.wk.cfg[c[0]]) || '')}" placeholder="${esc(c[2])}"></div>`).join('')}
       <div class="ffoot full"><button class="btn pri" type="submit">${ic('check', 'sm')} Guardar</button></div></form>`;
@@ -12420,6 +12425,694 @@ html.wk-oscuro .wk13-mi:hover,html.wk-oscuro .wk13-tile .wk13-f,html.wk-oscuro .
   }
   addEventListener('hashchange', () => setTimeout(colorCabecera, 60));
   setInterval(colorCabecera, 1500);
+})();
+</script>
+
+<style id="wk14css">
+/* ===== Wuaki · Maqueta 1.4 (Fase A): se conserva el diseño; solo cambian las secciones pedidas ===== */
+
+/* 1. frase de la bienvenida: ventana con rodillo vertical (sin cajas ni saltos) */
+.wk14-rot{display:block;height:1.4em;overflow:hidden;margin:2px 0 0;-webkit-mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%);mask-image:linear-gradient(180deg,transparent 0,#000 18%,#000 82%,transparent 100%)}
+.wk14-roll{display:block;transition:transform .6s cubic-bezier(.65,0,.2,1);will-change:transform}
+.wk14-roll.sin{transition:none}
+.wk14-roll i{display:block;height:1.4em;line-height:1.4em;font-style:normal;font-weight:800;color:#C6F432;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+@media (prefers-reduced-motion:reduce){.wk14-roll{transition:none}}
+
+/* 2. inicio: se quita la franja «Explora por categoría» y el slider se funde con lo que sigue */
+.wk13-strip{display:none!important}
+#band.band{padding-bottom:58px;-webkit-mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 64px),transparent 100%);mask-image:linear-gradient(180deg,#000 0,#000 calc(100% - 64px),transparent 100%)}
+#band+.wrapw .atajos{margin-top:-6px;position:relative}
+
+/* 3. «Para ti» */
+.wk14-pt{margin:6px 0 8px}
+.wk14-pt .sec-h{margin:20px 0 6px}
+.wk14-pt .sec-h h2 small{font-weight:500}
+.wk14-pt .railw{margin:0 0 2px}
+.wk14-pt .rail{padding-bottom:8px}
+.wk14-mas{display:flex;justify-content:center;margin:10px 0 26px}
+.wk14-mas .btn{min-width:200px}
+body.wk14-q #depU{display:none}
+
+/* 4. búsqueda: negocios + productos, y mensaje cuando no hay nada */
+#wk14Neg{margin:0 0 14px}
+#wk14Neg h3{font-size:15px;margin:2px 0 10px}
+#wk14Neg .wk14-negs{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(230px,1fr);gap:12px;overflow-x:auto;scrollbar-width:none;padding:2px 2px 8px}
+#wk14Neg .wk14-negs::-webkit-scrollbar{display:none}
+.wk14-neg{display:flex;align-items:center;gap:12px;padding:10px 12px;border:1px solid var(--line);border-radius:14px;background:var(--sur);color:inherit;text-decoration:none}
+.wk14-neg .l{width:46px;height:46px;border-radius:12px;overflow:hidden;background:var(--sur-2);display:grid;place-items:center;flex:none;font-weight:800}
+.wk14-neg .l img{width:100%;height:100%;object-fit:cover}
+.wk14-neg b{display:block;font-size:14px;line-height:1.2}
+.wk14-neg small{color:var(--mut);font-size:12px}
+.wk14-vacio{text-align:center;padding:26px 16px;color:var(--ink-2);line-height:1.5}
+.wk14-vacio b{display:block;color:var(--ink);font-size:16px;margin:6px 0 4px}
+#productos.wk14-hay-neg .empty{display:none!important}
+
+/* 5. municipios: cuántos negocios tiene cada uno */
+.munit small.wk14-n{display:block;margin-top:2px;font-weight:700;color:var(--ink)}
+</style>
+<script id="wk14">
+(function () {
+  'use strict';
+  const tryG = f => { try { return f(); } catch (e) { return undefined; } };
+
+  /* ---------- 1. frase de la bienvenida con rodillo ---------- */
+  const PARES = ['Droguerías y restaurantes', 'Billares y talleres', 'Tiendas y fruvers', 'Celulares y coctelerías', 'Comidas rápidas y ranchos'];
+  const AL = 1.4; let iPar = 0;
+  function rodillo() {
+    document.querySelectorAll('.wk14-roll').forEach(roll => {
+      if (!roll._ok) { roll._ok = 1; roll.innerHTML = PARES.concat(PARES[0]).map(p => `<i>${p}</i>`).join(''); }
+    });
+  }
+  setInterval(() => {
+    const rolls = document.querySelectorAll('.wk14-roll'); if (!rolls.length) return;
+    rodillo(); iPar++;
+    rolls.forEach(r => {
+      r.classList.remove('sin'); r.style.transform = `translateY(-${iPar * AL}em)`;
+      if (iPar === PARES.length) setTimeout(() => { r.classList.add('sin'); r.style.transform = 'translateY(0)'; void r.offsetWidth; }, 650);
+    });
+    if (iPar === PARES.length) iPar = 0;
+  }, 2400);
+  new MutationObserver(rodillo).observe(document.documentElement, { childList: true, subtree: true });
+
+  /* ---------- 2. una sola guía a la vez: primero la bienvenida; el recorrido del feed espera ---------- */
+  tryG(() => { GUIAS.inicio.s[1] = ['store', 'Explora tiendas y ofertas', 'Busca productos, mira los videos de las tiendas y guarda tus favoritos.']; });
+  const ocupado = () => !!(tryG(() => MODAL) || document.getElementById('splash') || tryG(() => TOUR.on));
+  function esperar(fn, n) {
+    if (!ocupado() || n > 60) return fn();
+    setTimeout(() => esperar(fn, (n || 0) + 1), 700);
+  }
+  function envolverGuias() {
+    const G = window.WK_GUIAS; if (!G || G._w14) return !!G;
+    const orig = G.iniciar; G._w14 = 1;
+    G.iniciar = function (k, auto) {
+      if (!auto) return orig.apply(this, arguments);
+      const a = arguments, self = this;
+      let n = 0;
+      (function intento() {
+        const g = G.G && G.G[k]; const ruta = () => location.hash.replace(/^#\/?/, '');
+        if (g && (g.r || '') !== ruta().split('/')[0]) return; // el cliente ya se fue de esa pantalla: no se abre
+        if ((tryG(() => MODAL) || document.getElementById('splash') || tryG(() => TOUR.on)) && n++ < 90) return setTimeout(intento, 700);
+        setTimeout(() => { if (g && (g.r || '') !== ruta().split('/')[0]) return; orig.apply(self, a); }, 500);
+      })();
+    };
+    return true;
+  }
+  const t0 = setInterval(() => { if (envolverGuias()) clearInterval(t0); }, 300);
+  // si la bienvenida se abre mientras corre un recorrido, el recorrido se detiene y se repite después
+  tryG(() => {
+    const _og = openGuia;
+    openGuia = function (k, auto) {
+      if (tryG(() => TOUR.on)) { const key = TOUR.key; tryG(() => tourFin()); if (key) tryG(() => store.del(key)); }
+      return _og.apply(this, arguments);
+    };
+  });
+
+  /* ---------- 3. el logo y «Inicio» llevan al inicio normal; el feed solo con «Descubre» ---------- */
+  function arreglarLogos() {
+    document.querySelectorAll('#wk6Hw,#wk6Fw,.wk6-hw,.wk6-sb').forEach(a => { if (a.getAttribute('href') === '#/feed') a.setAttribute('href', '#/'); });
+  }
+  setInterval(arreglarLogos, 800);
+  document.addEventListener('click', e => {
+    const a = e.target.closest('#wk6Hw,#wk6Fw,.wk6-hw,.wk6-sb'); if (a && a.getAttribute('href') === '#/') { e.preventDefault(); if (location.hash === '#/' || location.hash === '#' || location.hash === '') { scrollTo({ top: 0, behavior: 'smooth' }); } else location.hash = '#/'; }
+  }, true);
+
+  /* ---------- 4. «Para ti»: productos de todos los negocios, en filas que se mueven solas ---------- */
+  const semilla = () => (S.wk14s = S.wk14s || Math.random());
+  function mezcla(arr, sd) { let s = Math.floor(sd * 1e9) || 7; const r = () => { s = (s * 1664525 + 1013904223) % 4294967296; return s / 4294967296; }; const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+  function intercalar(recs) {
+    const por = {}; mezcla(recs, semilla()).forEach(r => { (por[r.tienda_id] = por[r.tienda_id] || []).push(r); });
+    const ids = mezcla(Object.keys(por), semilla() + .3); const out = [];
+    for (let k = 0; ids.some(id => por[id][k]); k++) ids.forEach(id => { if (por[id][k]) out.push(por[id][k]); });
+    return out;
+  }
+  function autoFila(el, dir, ms) {
+    if (!el || reduceMotion()) return;
+    let pausa = false;
+    ['mouseenter', 'touchstart', 'focusin'].forEach(ev => el.addEventListener(ev, () => { pausa = true; }, { passive: true }));
+    ['mouseleave', 'touchend', 'focusout'].forEach(ev => el.addEventListener(ev, () => { setTimeout(() => { pausa = false; }, 1500); }, { passive: true }));
+    if (dir < 0) setTimeout(() => { el.scrollLeft = el.scrollWidth; }, 400);
+    const t = setInterval(() => {
+      if (!el.isConnected) { clearInterval(t); return; }
+      if (pausa || document.hidden) return;
+      const max = el.scrollWidth - el.clientWidth; if (max <= 4) return;
+      const w = (el.firstElementChild ? el.firstElementChild.getBoundingClientRect().width : 190) + 14;
+      const x = dir > 0 ? (el.scrollLeft >= max - 4 ? 0 : Math.min(max, el.scrollLeft + w)) : (el.scrollLeft <= 4 ? max : Math.max(0, el.scrollLeft - w));
+      el.scrollTo({ left: x, behavior: 'smooth' });
+    }, ms);
+    S.timers.push(t);
+  }
+  depUnico = async function () {
+    const sec = document.getElementById('depU'); if (!sec) return;
+    let d; try { d = toObjs(await call('list', { e: 'Productos', g: 0, f: {}, q: '', s: 'vendidos', d: -1, n: 90, p: 1 })); } catch (e) { sec.remove(); return; }
+    if (!sec.isConnected) return;
+    const recs = intercalar(d.recs.filter(r => r.imagen)); if (!recs.length) { sec.remove(); return; }
+    recs.forEach(r => LOOSE.set('Productos:' + r.id, r));
+    const cel = matchMedia('(max-width:899px)').matches;
+    const nF = Math.max(1, Math.min(6, Math.ceil(recs.length / (cel ? 6 : 8)))); const porFila = Math.ceil(recs.length / nF);
+    const filas = []; for (let i = 0; i < nF; i++) filas.push(recs.slice(i * porFila, (i + 1) * porFila));
+    sec.className = 'wk14-pt'; sec.setAttribute('aria-label', 'Para ti');
+    sec.innerHTML = `<div class="sec-h"><h2>Para ti <small>de todos los negocios del pueblo</small></h2></div>` +
+      filas.map((f, i) => railHtml('wk14r' + i)).join('') +
+      `<div class="wk14-mas"><a class="btn" href="#/tiendas">Ver todos los negocios de tu municipio</a></div>`;
+    filas.forEach((f, i) => {
+      const rail = document.getElementById('wk14r' + i); if (!rail) return;
+      f.forEach(r => { const t = document.createElement('template'); t.innerHTML = prodCard(r).trim(); const n = t.content.firstElementChild; n.dataset.id = r.id; n.dataset.e = 'Productos'; rail.appendChild(n); });
+      autoFila(rail, i % 2 ? -1 : 1, 2800 + i * 450);
+    });
+    wk14Neg();
+  };
+
+  /* ---------- 5. búsqueda: negocios y productos que coinciden; si no hay nada, mensaje claro ---------- */
+  tryG(() => {
+    const _se = List.prototype.showEmpty;
+    List.prototype.showEmpty = function (msg, icon) {
+      if (this.o && this.o.e === 'Productos' && this.el && this.el.id === 'hProds' && msg) {
+        this.emptyEl.classList.remove('hide');
+        this.emptyEl.className = 'empty wk14-vacio';
+        this.emptyEl.innerHTML = `${ic('search')}<b>Lo sentimos, por el momento no tenemos este producto o servicio.</b>Prueba con otra palabra, mira las categorías o escríbenos y lo buscamos para ti.`;
+        return;
+      }
+      return _se.apply(this, arguments);
+    };
+  });
+  async function wk14Neg() {
+    const sec = document.getElementById('productos'); if (!sec) return;
+    const q = (S.home && S.home.q) || ''; document.body.classList.toggle('wk14-q', !!q);
+    let b = document.getElementById('wk14Neg');
+    if (!b) { b = document.createElement('div'); b.id = 'wk14Neg'; const g = document.getElementById('hProds'); if (g) g.before(b); }
+    if (!q) { b.innerHTML = ''; sec.classList.remove('wk14-hay-neg'); return; }
+    let d; try { d = toObjs(await call('list', { e: 'Tiendas', g: 0, f: {}, q, s: '', d: -1, n: 12, p: 1 })); } catch (e) { return; }
+    if ((S.home.q || '') !== q) return;
+    if (!d.recs.length) { b.innerHTML = ''; sec.classList.remove('wk14-hay-neg'); return; }
+    d.recs.forEach(r => LOOSE.set('Tiendas:' + r.id, r));
+    b.innerHTML = `<h3>${ic('store', 'sm')} Negocios</h3><div class="wk14-negs">${d.recs.map(r => `<a class="wk14-neg" href="#/t/${esc(r.id)}"><span class="l">${r.logo ? imgTag(r.logo, '') : esc(initials(r.nombre))}</span><span><b>${esc(r.nombre)}</b><small>${esc(r.rubro || '')}${r.abierta === false ? ' · Cerrado' : ' · Abierto'}</small></span></a>`).join('')}</div>`;
+    sec.classList.add('wk14-hay-neg');
+  }
+  tryG(() => {
+    const _rh = reloadHome;
+    reloadHome = function () { document.body.classList.toggle('wk14-q', !!(S.home && S.home.q)); const r = _rh.apply(this, arguments); setTimeout(wk14Neg, 30); return r; };
+  });
+  // la búsqueda por voz intenta primero; el aviso solo sale si el navegador de verdad no la soporta
+  // (el parche del archivo index.html ya quitó el bloqueo preventivo de Brave)
+
+  /* ---------- 6. municipios: cuántos negocios hay en cada uno ---------- */
+  new MutationObserver(() => {
+    const l = document.querySelector('.munlist'); if (!l || l._n14) return; l._n14 = 1;
+    (S.muns || []).forEach(async m => {
+      try {
+        const d = toObjs(await call('list', { e: 'Tiendas', g: 0, f: { _mun: m.id }, q: '', s: '', d: -1, n: 50, p: 1 }));
+        const btn = l.querySelector(`[data-v="${CSS.escape(m.id)}"] .grow`); if (!btn) return;
+        const n = d.t != null ? d.t : d.recs.length; const s = document.createElement('small'); s.className = 'wk14-n'; s.textContent = n + (n === 1 ? ' negocio' : ' negocios'); btn.appendChild(s);
+      } catch (e) { }
+    });
+  }).observe(document.body, { childList: true, subtree: true });
+})();
+</script>
+
+<script src="qrcode.js"></script>
+<style>
+/* ===== Wuaki 1.5 · Fase B: carta, mesas, billar y domicilios ===== */
+.mq5-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;border:0;border-radius:12px;padding:11px 16px;font:700 14px var(--font);background:var(--pri);color:#fff;cursor:pointer}
+.mq5-btn.lime{background:var(--acc);color:#14181b}.mq5-btn.ghost{background:#fff;color:var(--pri);border:1px solid var(--line,#dde2e0)}.mq5-btn.red{background:#e23b3b;color:#fff}.mq5-btn.sm{padding:8px 12px;font-size:13px;border-radius:10px}.mq5-btn[disabled]{opacity:.45;pointer-events:none}
+.mq5-chip{border:1px solid var(--line,#dde2e0);background:#fff;border-radius:99px;padding:7px 13px;font:700 13px var(--font);color:var(--ink,#14181b);cursor:pointer;white-space:nowrap}.mq5-chip.on{background:var(--pri);color:#fff;border-color:var(--pri)}
+.mq5-card{background:var(--sur,#fff);border:1px solid var(--line,#e6e9ec);border-radius:16px;box-shadow:var(--sh)}
+/* menú lateral en escritorio: el botón ≡ siempre se ve, también con el menú angosto */
+body.wk6-mini .wk6-sx{background:#0B0F0E;color:#fff;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.55);opacity:1;visibility:visible}
+body.wk6-mini .wk6-sx:hover{background:#000;box-shadow:inset 0 0 0 1.5px #fff}
+body.wk13-hdc #hd .acct,body.wk13-hdc #hd .acct .acct-t,body.wk13-hdc #hd .acct .ic{color:#fff!important}
+body.wk13-hdc #hd .acct:hover{background:rgba(255,255,255,.12)}
+/* ---- carta ---- */
+.modal .mbox{max-width:100%}.mq5-carta,.mq5-res,.mq5-cfg{min-width:0}
+.mq5-carta{display:flex;flex-direction:column;gap:14px}
+.mq5-mesa-b{display:flex;gap:10px;align-items:center;background:var(--acc);color:#14181b;border-radius:14px;padding:10px 14px;font-weight:800}
+.mq5-tabs{position:sticky;top:-1px;z-index:3;display:flex;gap:8px;overflow:auto;padding:8px 0;background:var(--sur,#fff);scrollbar-width:none}.mq5-tabs::-webkit-scrollbar{display:none}
+.mq5-cat h3{margin:6px 0 10px;font-size:18px}
+.mq5-rail,.mq5-tabs{contain:inline-size;max-width:100%}.mq5-rail{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x mandatory;padding:2px 2px 10px;scrollbar-width:none}.mq5-rail::-webkit-scrollbar{display:none}
+.mq5-plato{flex:0 0 min(230px,72%);scroll-snap-align:start;overflow:hidden;display:flex;flex-direction:column}
+.mq5-plato img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;background:var(--sur-2)}
+.mq5-plato .pb{padding:10px 12px 12px;display:flex;flex-direction:column;gap:6px;flex:1}
+.mq5-plato b{font-size:15px;line-height:1.2}.mq5-plato p{margin:0;font-size:12.5px;color:var(--mut,#6b777b);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.mq5-plato .pr{display:flex;align-items:center;justify-content:space-between;margin-top:auto;gap:8px}.mq5-plato .pr strong{font-size:16px}
+.mq5-qty{display:inline-flex;align-items:center;gap:0;border:1px solid var(--line,#dde2e0);border-radius:99px;overflow:hidden}.mq5-qty button{border:0;background:#fff;width:34px;height:34px;font:800 18px var(--font);cursor:pointer}.mq5-qty button.p{background:var(--acc)}.mq5-qty span{min-width:26px;text-align:center;font-weight:800}
+.mq5-bar{position:sticky;bottom:-1px;display:flex;align-items:center;gap:10px;background:var(--pri);color:#fff;border-radius:14px;padding:10px 12px;margin-top:4px}.mq5-bar .grow{flex:1;font-weight:700}
+.mq5-res table{width:100%;border-collapse:collapse}.mq5-res td,.mq5-res th{padding:7px 4px;border-bottom:1px dashed var(--line,#e6e9ec);text-align:left;font-size:14px}.mq5-res td:last-child,.mq5-res th:last-child{text-align:right}
+.mq5-ticket{position:relative;background:#fff;color:#14181b;border-radius:16px;border:1px solid var(--line,#e6e9ec);padding:18px 16px;max-width:380px;margin:0 auto;font-variant-numeric:tabular-nums}
+.mq5-ticket:before,.mq5-ticket:after{content:"";position:absolute;left:0;right:0;height:10px;background:radial-gradient(circle at 8px 0,transparent 6px,#fff 6.5px) repeat-x;background-size:16px 10px}
+.mq5-ticket:before{top:-10px;transform:scaleY(-1)}.mq5-ticket:after{bottom:-10px}
+.mq5-ticket h4{margin:0;text-align:center;font-size:17px}.mq5-ticket .sub{text-align:center;color:#6b777b;font-size:12.5px;margin-bottom:10px}
+.mq5-ticket .qr{display:flex;flex-direction:column;align-items:center;gap:6px;margin-top:12px}.mq5-ticket .qr svg{width:150px;height:150px}
+.mq5-ticket .tot{display:flex;justify-content:space-between;font-weight:800;font-size:17px;margin-top:8px}
+.mq5-ticket .sel{display:inline-block;background:var(--acc);padding:3px 10px;border-radius:99px;font-weight:800;font-size:12px}
+.mq5-logo{width:46px;height:46px;border-radius:12px;object-fit:cover;background:#eee}
+/* ---- marcador ---- */
+.mq5-score{background:var(--pri);color:#fff;border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:14px}
+.mq5-score h2{margin:0;font-size:18px}.mq5-score .meta{display:flex;flex-wrap:wrap;gap:8px;font-size:13px;opacity:.9}
+.mq5-score .meta span{background:rgba(255,255,255,.12);border-radius:99px;padding:4px 10px;font-weight:700}
+.mq5-pl{display:grid;gap:10px;grid-template-columns:1fr 1fr}
+.mq5-p{background:rgba(255,255,255,.08);border:2px solid transparent;border-radius:16px;padding:12px;text-align:center;display:flex;flex-direction:column;gap:6px;align-items:center}
+.mq5-p.lider{border-color:var(--acc);background:rgba(198,244,50,.12)}.mq5-p.pierde{opacity:.85}
+.mq5-p .nm{font-weight:800;font-size:16px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;max-width:100%}
+.mq5-p .num{font-size:64px;line-height:1;font-weight:900;color:#fff}.mq5-p.lider .num{color:var(--acc)}
+.mq5-p .st{font-size:12px;font-weight:800;letter-spacing:.04em;text-transform:uppercase;opacity:.9}
+.mq5-p .pm{display:flex;gap:10px}.mq5-p .pm button{width:46px;height:46px;border-radius:50%;border:0;font:900 24px var(--font);cursor:pointer;background:rgba(255,255,255,.16);color:#fff}.mq5-p .pm button.plus{background:var(--acc);color:#14181b}
+.mq5-estado{text-align:center;font-weight:800;font-size:16px;background:rgba(255,255,255,.1);border-radius:12px;padding:10px}
+.mq5-tv .mq5-p .num{font-size:min(30vw,220px)}.mq5-tv .mq5-p .nm{font-size:clamp(20px,4vw,40px)}.mq5-tv .mq5-estado{font-size:clamp(18px,3vw,30px)}
+.mq5-cuenta{background:#fff;color:#14181b;border-radius:16px;padding:14px;display:flex;flex-direction:column;gap:6px}
+.mq5-cuenta .r{display:flex;justify-content:space-between;gap:8px}.mq5-cuenta .t{font-size:24px;font-weight:900;border-top:2px solid #14181b;padding-top:8px;margin-top:4px}
+.mq5-cfg label{display:block;font-weight:800;font-size:13px;margin:12px 0 6px}.mq5-cfg .row{display:flex;gap:8px;flex-wrap:wrap}.mq5-cfg input[type=text]{width:100%;padding:11px 12px;border:1px solid var(--line,#dde2e0);border-radius:10px;font:600 15px var(--font)}
+/* ---- panel del negocio (mesas en juego / QR) ---- */
+body .stories-top{display:none!important}
+@media(min-width:900px){#mqOwner{left:auto!important;right:16px;bottom:84px!important;align-items:flex-end!important}}
+.mq5-cat{position:relative}.mq5-arr{display:none;position:absolute;top:50%;transform:translateY(-70%);z-index:2;width:38px;height:38px;border-radius:50%;border:1px solid var(--line,#dde2e0);background:#fff;box-shadow:var(--sh);font:900 20px var(--font);cursor:pointer}.mq5-arr.l{left:-8px}.mq5-arr.r{right:-8px}@media(hover:hover) and (min-width:700px){.mq5-arr{display:block}}
+#mqOwner{position:fixed;left:12px;bottom:84px;z-index:25;display:flex;flex-direction:column;gap:8px;align-items:flex-start}
+#mqOwner .pill{background:var(--pri);color:#fff;border:0;border-radius:99px;padding:10px 14px;font:800 13px var(--font);box-shadow:var(--sh-2);cursor:pointer;display:flex;gap:8px;align-items:center}
+#mqOwner .pill.alerta{background:#e23b3b;animation:mq5p 1.4s infinite}@keyframes mq5p{50%{box-shadow:0 0 0 8px rgba(226,59,59,.25)}}
+.mq5-cola{display:flex;flex-direction:column;gap:10px}.mq5-cola .it{border:1px solid var(--line,#e6e9ec);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}.mq5-cola .it.pidio{border-color:#e23b3b;background:#fff6f6}
+.mq5-qrgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:12px}.mq5-qrgrid .q{border:1px solid var(--line,#e6e9ec);border-radius:14px;padding:12px;text-align:center}.mq5-qrgrid svg{width:130px;height:130px}
+/* ---- domicilios ---- */
+.mq5-dm{border:1px solid var(--line,#e6e9ec);border-radius:16px;padding:14px;margin:12px 0;display:flex;flex-direction:column;gap:10px;background:var(--sur,#fff)}
+.mq5-dm h4{margin:0;display:flex;align-items:center;gap:8px}.mq5-dm .tag{background:var(--acc);color:#14181b;border-radius:99px;font-size:11px;font-weight:800;padding:3px 9px}
+.mq5-of{display:flex;align-items:center;gap:8px;background:var(--sur-2,#f4f5f7);border-radius:12px;padding:10px;flex-wrap:wrap}.mq5-of .grow{flex:1;min-width:90px;font-size:13px}
+.mq5-pm{display:inline-flex;align-items:center;gap:6px}.mq5-pm button{width:32px;height:32px;border-radius:50%;border:1px solid var(--line,#dde2e0);background:#fff;font:900 18px var(--font);cursor:pointer}.mq5-pm b{min-width:72px;text-align:center;font-size:17px}
+.mq5-sw{display:flex;gap:10px;align-items:center;font-size:13px}.mq5-sw input{width:40px;height:22px}
+.mq5-oferta{display:flex;align-items:center;gap:10px;border:1px solid var(--line,#e6e9ec);border-radius:14px;padding:10px}.mq5-oferta .av{width:42px;height:42px;border-radius:50%;background:var(--pri);color:var(--acc);display:flex;align-items:center;justify-content:center;font-weight:900}.mq5-oferta .g{flex:1;line-height:1.25}.mq5-oferta small{color:var(--mut,#6b777b)}
+.mq5-dom{display:flex;flex-direction:column;gap:14px;max-width:560px;margin:0 auto}
+.mq5-dom .top{display:flex;align-items:center;gap:12px;background:var(--pri);color:#fff;border-radius:18px;padding:14px}
+.mq5-dom .top .av{width:48px;height:48px;border-radius:50%;background:var(--acc);color:#14181b;font-weight:900;display:flex;align-items:center;justify-content:center;font-size:20px}
+.mq5-dom .gan{display:grid;grid-template-columns:1fr 1fr;gap:10px}.mq5-dom .gan div{background:var(--sur,#fff);border:1px solid var(--line,#e6e9ec);border-radius:14px;padding:12px}.mq5-dom .gan b{display:block;font-size:22px}
+.mq5-sol{border:2px solid var(--acc);border-radius:20px;padding:16px;display:flex;flex-direction:column;gap:12px;background:var(--sur,#fff);box-shadow:var(--sh-2)}
+.mq5-sol .precio{font-size:40px;font-weight:900;text-align:center;line-height:1}.mq5-sol .ruta{display:flex;flex-direction:column;gap:8px;font-size:14px}
+.mq5-sol .ruta i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:8px;background:var(--pri)}.mq5-sol .ruta i.b{background:var(--acc);outline:2px solid var(--pri)}
+.mq5-mapa{height:120px;border-radius:14px;background:linear-gradient(135deg,#e8efe9,#dfe7ee);position:relative;overflow:hidden}
+.mq5-mapa svg{position:absolute;inset:0;width:100%;height:100%}
+.mq5-cd{height:6px;background:var(--sur-2,#eee);border-radius:99px;overflow:hidden}.mq5-cd i{display:block;height:100%;background:var(--acc);animation:mq5cd 20s linear forwards}@keyframes mq5cd{from{width:100%}to{width:0}}
+.mq5-pasos{display:flex;gap:6px}.mq5-pasos span{flex:1;height:6px;border-radius:99px;background:var(--line,#dde2e0)}.mq5-pasos span.ok{background:var(--pri)}
+.mq5-cod{background:var(--acc);border-radius:16px;padding:12px;text-align:center;margin:10px 0}.mq5-cod b{display:block;font-size:34px;letter-spacing:.3em}
+.mq5-viaje{position:fixed;inset:0;z-index:64;background:rgba(10,12,14,.55);display:flex;align-items:flex-end;justify-content:center}.mq5-viaje .sh{width:min(560px,100%);background:var(--sur,#fff);border-radius:22px 22px 0 0;padding:16px;max-height:92vh;overflow:auto}
+/* ocultar las acciones reales de pedir domiciliario: la maqueta usa el panel estilo InDrive */
+.mbox[data-e="Pedidos"] [data-act="ped-assign"]{display:none!important}
+@media print{body>*:not(.mq5-print){display:none!important}.mq5-print{display:block!important;padding:16px}}
+</style>
+<script>
+(function () {
+  'use strict';
+  const $q = (s, r) => (r || document).querySelector(s), $qa = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const H = s => esc(String(s == null ? '' : s));
+  const money5 = n => money(Number(n) || 0);
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const BASEURL = () => location.href.replace(/#.*$/, '');
+  const ls5 = { g: k => { try { return sessionStorage.getItem(k); } catch (e) { return null; } }, s: (k, v) => { try { v == null ? sessionStorage.removeItem(k) : sessionStorage.setItem(k, v); } catch (e) { } } };
+  function qrSvg(texto) {
+    try { const q = qrcode(0, 'M'); q.addData(texto); q.make(); return q.createSvgTag({ cellSize: 4, margin: 0, scalable: true }); }
+    catch (e) { return '<div style="padding:30px;font-size:12px">No se pudo dibujar el QR</div>'; }
+  }
+  const nombreTienda = async tid => { try { const t = await call('get', { e: 'Tiendas', id: tid }); return t; } catch (e) { return { id: tid, nombre: 'Negocio' }; } };
+  const bien = (fn) => async function (...a) { try { return await fn.apply(this, a); } catch (e) { toast(e.message || 'No se pudo completar.', 'err'); } };
+
+  /* =====================================================================
+   *  1) CARTA DEL RESTAURANTE · plato a plato, QR de mesa y comprobante
+   * ===================================================================== */
+  async function abrirCarta(tid, mesa) {
+    const box = openModal(mHead('La carta', 'bag') + '<div class="mb"><div class="skel" style="height:320px"></div></div>', { wide: true });
+    let prods, t;
+    try {
+      t = await nombreTienda(tid);
+      prods = toObjs(await call('list', { e: 'Productos', g: 0, f: { tienda_id: tid }, q: '', s: '', d: 1, n: 200, p: 1 })).recs;
+    } catch (e) { $q('.mb', box).innerHTML = '<p class="mut">No se pudo cargar la carta.</p>'; return; }
+    prods = prods.filter(p => p.tienda_abierta !== false);
+    const catN = id => ((S.cats || []).find(c => c.id === id) || {}).nombre || 'Otros';
+    const grupos = []; prods.forEach(p => { const k = p.categoria_id || ''; let g = grupos.find(x => x.k === k); if (!g) grupos.push(g = { k, n: catN(k), ps: [] }); g.ps.push(p); });
+    const sel = {}; let fase = 'carta';
+    const sub = () => Object.keys(sel).reduce((a, id) => a + sel[id] * Number(prods.find(p => p.id === id).precio), 0);
+    const nUni = () => Object.keys(sel).reduce((a, id) => a + sel[id], 0);
+    const mb = $q('.mb', box);
+    const mesaTxt = mesa ? `<div class="mq5-mesa-b">${ic('pin', 'sm')} Estás en la Mesa ${H(mesa)} de ${H(t.nombre)}. Tu pedido llega directo a la cocina.</div>` : '';
+    function cartaHtml() {
+      return `<div class="mq5-carta">${mesaTxt}
+        <div class="mq5-tabs">${grupos.map((g, i) => `<button class="mq5-chip ${i ? '' : 'on'}" data-cat="${i}">${H(g.n)}</button>`).join('')}</div>
+        ${grupos.map((g, i) => `<section class="mq5-cat" id="mq5c${i}"><h3>${H(g.n)}</h3><div class="mq5-rail">${g.ps.map(p => `<article class="mq5-card mq5-plato" data-id="${H(p.id)}">${safeUrl(p.imagen) ? `<img src="${H(p.imagen)}" alt="${H(p.nombre)}" loading="lazy" referrerpolicy="no-referrer">` : ''}<div class="pb"><b>${H(p.nombre)}</b><p>${H(p.descripcion || '')}</p><div class="pr"><strong>${money5(p.precio)}</strong><span class="q"></span></div></div></article>`).join('')}</div></section>`).join('')}
+        <div class="mq5-bar"><span class="grow" id="mq5Tot">Escoge tus platos</span><button class="mq5-btn ghost sm" data-paso>Paso a paso</button><button class="mq5-btn lime" data-pedir disabled>Ver pedido</button></div></div>`;
+    }
+    function pintarQty() {
+      $qa('.mq5-plato', mb).forEach(c => { const id = c.dataset.id; const n = sel[id] || 0; $q('.q', c).innerHTML = n ? `<span class="mq5-qty"><button data-q="-1" aria-label="Quitar">−</button><span>${n}</span><button class="p" data-q="1" aria-label="Agregar">+</button></span>` : `<button class="mq5-btn lime sm" data-q="1">Agregar</button>`; });
+      const n = nUni(); const tot = $q('#mq5Tot', mb); if (tot) tot.textContent = n ? `${n} ${n === 1 ? 'plato' : 'platos'} · ${money5(sub())}` : 'Escoge tus platos';
+      const b = $q('[data-pedir]', mb); if (b) b.disabled = !n;
+    }
+    function resumenHtml() {
+      const ids = Object.keys(sel);
+      return `<div class="mq5-res"><h3 style="margin:0 0 8px">Resumen de tu pedido</h3>${mesaTxt}
+        <table><thead><tr><th>Plato</th><th>Cant.</th><th>Valor</th></tr></thead><tbody>${ids.map(id => { const p = prods.find(x => x.id === id); return `<tr><td>${H(p.nombre)}</td><td>${sel[id]}</td><td>${money5(p.precio * sel[id])}</td></tr>`; }).join('')}</tbody><tfoot><tr><th colspan="2">Total</th><th>${money5(sub())}</th></tr></tfoot></table>
+        <div class="mq5-cfg"><label>¿Cómo pagas?</label><div class="row" id="mq5Pago">${['Efectivo al final', 'Nequi', 'Daviplata'].map((m, i) => `<button class="mq5-chip ${i ? '' : 'on'}" data-pago="${H(m)}">${H(m)}</button>`).join('')}</div>
+        <label>¿Algo que debamos saber? (opcional)</label><input type="text" id="mq5Nota" maxlength="120" placeholder="Sin cebolla, con poco picante…"></div>
+        <div class="ffoot" style="margin-top:14px"><button class="mq5-btn ghost" data-atras>${ic('left', 'sm')} Cambiar</button><span class="grow"></span><button class="mq5-btn lime" data-enviar>${mesa ? 'Enviar a la cocina' : 'Continuar al pago'}</button></div></div>`;
+    }
+    mb.innerHTML = cartaHtml(); pintarQty(); flechas();
+    function flechas() { $qa('.mq5-cat', mb).forEach(c => { if ($q('.mq5-arr', c)) return; c.insertAdjacentHTML('afterbegin', '<button class="mq5-arr l" data-arr="-1" aria-label="Anterior">‹</button><button class="mq5-arr r" data-arr="1" aria-label="Siguiente">›</button>'); }); }
+    box.addEventListener('click', bien(async e => {
+      const ar = e.target.closest('[data-arr]'); if (ar) { const r = $q('.mq5-rail', ar.closest('.mq5-cat')); r.scrollBy({ left: Number(ar.dataset.arr) * 480, behavior: 'smooth' }); return; }
+      const q = e.target.closest('[data-q]'), cat = e.target.closest('[data-cat]');
+      if (cat) { $qa('.mq5-tabs .mq5-chip', mb).forEach(c => c.classList.toggle('on', c === cat)); const s = $q('#mq5c' + cat.dataset.cat, mb); if (s) s.scrollIntoView({ behavior: 'smooth', block: 'start' }); return; }
+      if (q) { const id = q.closest('.mq5-plato').dataset.id; sel[id] = Math.max(0, (sel[id] || 0) + Number(q.dataset.q)); if (!sel[id]) delete sel[id]; pintarQty(); return; }
+      if (e.target.closest('[data-paso]')) { closeModal(); pasoAPasoGlobal(tid); return; }
+      if (e.target.closest('[data-pedir]')) { fase = 'res'; mb.innerHTML = resumenHtml(); return; }
+      if (e.target.closest('[data-atras]')) { fase = 'carta'; mb.innerHTML = cartaHtml(); pintarQty(); flechas(); return; }
+      const pg = e.target.closest('[data-pago]'); if (pg) { $qa('[data-pago]', mb).forEach(c => c.classList.toggle('on', c === pg)); return; }
+      if (e.target.closest('[data-enviar]')) {
+        if (!S.user) { toast('Ingresa o crea tu cuenta para enviar el pedido.', 'info'); openAuth('login'); return; }
+        const pago = ($q('[data-pago].on', mb) || {}).dataset.pago || 'Efectivo al final'; const nota = ($q('#mq5Nota', mb).value || '').trim();
+        if (!mesa) { Object.keys(sel).forEach(id => { const p = prods.find(x => x.id === id); const cur = S.cart[id] ? S.cart[id].c : 0; S.cart[id] = { id, n: p.nombre, p: Number(p.precio), i: p.imagen || '', t: p.tienda_id, tn: p.tienda_id__n || t.nombre || '', c: cur + sel[id] }; }); saveCart(); closeModal(); toast('Platos agregados al carrito.', 'ok'); location.hash = '#/checkout'; return; }
+        const btn = e.target.closest('[data-enviar]'); btn.disabled = true; btn.textContent = 'Enviando…';
+        const items = Object.keys(sel).map(id => ({ id, c: sel[id] }));
+        const d = await call('checkout', { items, tipo_entrega: 'recoger', zona_id: '', direccion: '', telefono: S.user.telefono || '', metodo_pago: pago, cupon: '', nota: 'Mesa ' + mesa + (nota ? ' · ' + nota : ''), ubicacion: '', municipio_id: '', viajes: {} });
+        sonar('exito'); clearCache('Pedidos');
+        const ped = d.pedidos[0]; const lineas = Object.keys(sel).map(id => { const p = prods.find(x => x.id === id); return { n: p.nombre, c: sel[id], v: p.precio * sel[id] }; });
+        mb.innerHTML = ticketHtml({ t, ped, lineas, total: sub(), pago, mesa, nota }); $q('.mh h3', box).textContent = 'Pedido enviado';
+      }
+      if (e.target.closest('[data-ver]')) { closeModal(); location.hash = '#/p/' + e.target.closest('[data-ver]').dataset.ver; }
+      if (e.target.closest('[data-cerrar]')) closeModal();
+      if (e.target.closest('[data-imprimir]')) imprimir($q('.mq5-ticket', mb).outerHTML);
+    }));
+  }
+  function ticketHtml({ t, ped, lineas, total, pago, mesa, nota }) {
+    const url = BASEURL() + '#/p/' + ped.id; const f = new Date();
+    return `<div class="mq5-ticket"><div style="display:flex;gap:10px;align-items:center;justify-content:center;margin-bottom:6px">${safeUrl(t.logo) ? `<img class="mq5-logo" src="${H(t.logo)}" alt="">` : ''}<div style="text-align:left"><h4 style="text-align:left">${H(t.nombre)}</h4><div class="sub" style="text-align:left;margin:0">Comprobante de pedido · ${f.toLocaleDateString('es-CO')} ${f.toLocaleTimeString('es-CO', { hour: '2-digit', minute: '2-digit' })}</div></div></div>
+      <div style="display:flex;justify-content:space-between;margin:8px 0"><b>${H(ped.codigo)}</b>${mesa ? `<span class="sel">Mesa ${H(mesa)}</span>` : ''}</div>
+      <table style="width:100%;border-collapse:collapse;font-size:14px">${lineas.map(l => `<tr><td style="padding:3px 0">${l.c}× ${H(l.n)}</td><td style="text-align:right">${money5(l.v)}</td></tr>`).join('')}</table>
+      ${nota ? `<div class="sub" style="text-align:left;margin-top:6px">Nota: ${H(nota)}</div>` : ''}
+      <div class="tot"><span>Total</span><span>${money5(total)}</span></div><div class="sub" style="text-align:left;margin-top:4px">Pago: ${H(pago)} · Estado: <b>enviado a la cocina</b></div>
+      <div class="qr">${qrSvg(url)}<small class="sub" style="margin:0">Escanea para ver cómo va tu pedido</small></div>
+      <p class="sub" style="margin-top:10px;font-size:11px">Documento de prueba de la maqueta. La factura electrónica la emite el negocio con su proveedor autorizado.</p></div>
+      <div class="ffoot" style="margin-top:20px;justify-content:center"><button class="mq5-btn ghost" data-imprimir>Imprimir</button><button class="mq5-btn lime" data-ver="${H(ped.id)}">Ver cómo va mi pedido</button></div>`;
+  }
+  function imprimir(html) { $qa('.mq5-print').forEach(x => x.remove()); const d = document.createElement('div'); d.className = 'mq5-print'; d.style.display = 'none'; d.innerHTML = html; document.body.appendChild(d); window.print(); setTimeout(() => d.remove(), 1500); }
+  function pasoAPasoGlobal(tid) { const b = document.createElement('button'); b.dataset.act = 'w4-paso'; b.dataset.t = tid; b.style.display = 'none'; document.body.appendChild(b); b.click(); b.remove(); }
+
+  /* ruta del QR de la mesa: #/mesa/<negocio>/<número> */
+  ROUTES.unshift([/^mesa\/([\w-]+)\/(\d+)$/, (m, tid, n) => { ls5.s('mq_mesa', JSON.stringify({ tid, n })); vTienda(m, tid); setTimeout(() => abrirCarta(tid, n), 700); }]);
+
+  /* =====================================================================
+   *  2) TIENDA: botones de carta / mesas / billar sobre lo que ya existe
+   * ===================================================================== */
+  const hecho = new WeakSet();
+  async function mejorarTienda() {
+    const m = /^#\/t\/([\w-]+)$/.exec(location.hash) || /^#\/mesa\/([\w-]+)\/\d+$/.exec(location.hash); if (!m) return; const tid = m[1];
+    const paso = $q('.wk4-paso'); if (paso && !hecho.has(paso)) {
+      hecho.add(paso); const b = $q('.btn.lime', paso); if (b) b.insertAdjacentHTML('beforebegin', `<button class="mq5-btn lime" data-mq-carta="${H(tid)}">${ic('bag', 'sm')} Ver la carta</button> `);
+      const h = $q('h3', paso); if (h) h.textContent = 'Pide desde tu celular';
+      const p = $q('p', paso); if (p) p.textContent = 'Mira la carta con fotos y precios, o arma tu pedido paso a paso. En el local, escanea el QR de tu mesa.';
+    }
+    const grid = $q('.wk4-pubgrid:not([data-mq])'); if (grid) {
+      grid.dataset.mq = '1'; let rec = [];
+      try { const d = await call('wk.tablero.pub', { tienda_id: tid }); rec = d.recursos || []; } catch (e) { return; }
+      const billar = grid.classList.contains('billar'); const esMesa = grid.classList.contains('mesa');
+      const tiles = $qa('.wk4-pr', grid); const sec = grid.closest('section');
+      tiles.forEach((el, i) => { const r = rec[i]; if (!r) return; el.dataset.rid = r.id; el.dataset.rn = r.nombre;
+        if (r.estado === 'libre') el.insertAdjacentHTML('beforeend', billar ? `<button class="mq5-btn lime sm" style="margin-top:6px;width:100%" data-mq-jugar="${H(r.id)}">Jugar aquí</button>` : esMesa ? `<button class="mq5-btn lime sm" style="margin-top:6px;width:100%" data-mq-mesa="${H(r.nombre)}">Pedir desde aquí</button>` : ''); });
+      if (sec && (billar || esMesa)) sec.querySelector('.w3-sech').insertAdjacentHTML('afterend', `<p class="mut" style="margin:0 0 10px;font-size:13px">${billar ? 'Toca «Jugar aquí» en una mesa libre: escoges el juego, llevas el marcador desde tu celular y pides la cuenta cuando termines.' : 'Siéntate en una mesa libre y pide desde tu celular, o escanea el QR que está en la mesa.'}</p>`);
+    }
+    // billar: si ya hay una partida mía en curso
+    if ($q('.wk4-pubgrid.billar') && S.user && !$q('#mq5Mia')) {
+      try { const pa = await call('mq.partida.mia', {}); if (pa && pa.tienda_id === tid && !$q('#mq5Mia')) { const sec = $q('.wk4-pubgrid.billar').closest('section'); sec.insertAdjacentHTML('afterbegin', `<div id="mq5Mia" class="mq5-mesa-b" style="margin-bottom:12px">${ic('clock', 'sm')} Tienes la ${H(pa.mesa)} en juego <span class="grow"></span><a class="mq5-btn sm" href="#/partida/${H(pa.id)}">Volver al marcador</a></div>`); } } catch (e) { }
+    }
+  }
+  setInterval(mejorarTienda, 700);
+  document.addEventListener('click', bien(async e => {
+    const c = e.target.closest('[data-mq-carta]'); if (c) { abrirCarta(c.dataset.mqCarta, (JSON.parse(ls5.g('mq_mesa') || '{}')).n); return; }
+    const mm = e.target.closest('[data-mq-mesa]'); if (mm) { const tid = (/^#\/t\/([\w-]+)/.exec(location.hash) || [])[1]; const n = (mm.dataset.mqMesa.match(/\d+/) || ['1'])[0]; ls5.s('mq_mesa', JSON.stringify({ tid, n })); abrirCarta(tid, n); return; }
+    const j = e.target.closest('[data-mq-jugar]'); if (j) { configurarPartida((/^#\/t\/([\w-]+)/.exec(location.hash) || [])[1], j.dataset.mqJugar, j.closest('.wk4-pr').dataset.rn); return; }
+  }), true);
+
+  /* =====================================================================
+   *  3) BILLAR · escoger mesa, marcador de cada jugador, pedir la cuenta
+   * ===================================================================== */
+  const JUEGOS = [['bola8', 'Bola 8'], ['bola9', 'Bola 9'], ['carambola', 'Carambola (3 bandas)']];
+  const APUESTAS = ['Sin apuesta', 'Pierde paga la mesa', 'Pierde paga las gaseosas', 'Apuesta de $5.000', 'Apuesta de $10.000'];
+  function configurarPartida(tid, rid, mesaN) {
+    if (!S.user) { toast('Ingresa o crea tu cuenta para jugar.', 'info'); openAuth('login'); return; }
+    const box = openModal(mHead('Nueva partida · ' + mesaN, 'clock') + `<div class="mb mq5-cfg">
+      <label>Juego</label><div class="row" id="cfJ">${JUEGOS.map((j, i) => `<button class="mq5-chip ${i ? '' : 'on'}" data-v="${j[0]}">${j[1]}</button>`).join('')}</div>
+      <label>Modalidad</label><div class="row" id="cfM"><button class="mq5-chip on" data-v="1v1">1 contra 1</button><button class="mq5-chip" data-v="2v2">2 contra 2</button></div>
+      <label id="cfNl">Jugadores</label><div id="cfN" style="display:grid;gap:8px"></div>
+      <label>¿A cuántas partidas?</label><div class="row" id="cfA">${[3, 5, 7].map((n, i) => `<button class="mq5-chip ${i === 1 ? 'on' : ''}" data-v="${n}">A ${n}</button>`).join('')}</div>
+      <label>Apuesta (opcional)</label><div class="row" id="cfP">${APUESTAS.map((a, i) => `<button class="mq5-chip ${i ? '' : 'on'}" data-v="${i ? H(a) : ''}">${H(a)}</button>`).join('')}</div>
+      <p class="mut" style="font-size:12.5px;margin:12px 0 0">El tiempo de la mesa empieza a contar y se cobra según la tarifa del local. Puedes pedir algo para tomar desde el marcador.</p>
+      <div class="ffoot" style="margin-top:14px"><span class="grow"></span><button class="mq5-btn lime" id="cfGo">Empezar a jugar</button></div></div>`);
+    const nombres = () => { const dos = $q('#cfM .on', box).dataset.v === '2v2'; const n = dos ? 4 : 2; const base = [S.user.nombre.split(' ')[0], 'Jugador 2', 'Jugador 3', 'Jugador 4']; const act = $qa('#cfN input', box).map(i => i.value); $q('#cfN', box).innerHTML = Array.from({ length: n }, (_, i) => `<input type="text" maxlength="18" value="${H(act[i] || base[i])}" aria-label="Jugador ${i + 1}">`).join(''); $q('#cfNl', box).textContent = dos ? 'Parejas (1 y 2 contra 3 y 4)' : 'Jugadores'; };
+    nombres();
+    box.addEventListener('click', bien(async e => {
+      const c = e.target.closest('.mq5-chip'); if (c) { $qa('.mq5-chip', c.parentNode).forEach(x => x.classList.toggle('on', x === c)); if (c.parentNode.id === 'cfM') nombres(); return; }
+      if (e.target.closest('#cfGo')) {
+        const b = e.target.closest('#cfGo'); b.disabled = true; b.textContent = 'Abriendo la mesa…';
+        try {
+          const pa = await call('mq.partida.iniciar', { tienda_id: tid, recurso_id: rid, juego: $q('#cfJ .on', box).dataset.v, modo: $q('#cfM .on', box).dataset.v, jugadores: $qa('#cfN input', box).map(i => i.value.trim()), a_cuantas: $q('#cfA .on', box).dataset.v, apuesta: $q('#cfP .on', box).dataset.v });
+          sonar('exito'); closeModal(); location.hash = '#/partida/' + pa.id;
+        } catch (er) { b.disabled = false; b.textContent = 'Empezar a jugar'; toast(er.message, 'err'); if (/libre/.test(er.message)) { closeModal(); route(); } }
+      }
+    }));
+  }
+  const JUEGO_N = { bola8: 'Bola 8', bola9: 'Bola 9', carambola: 'Carambola' };
+  function marcadorHtml(pa, tv) {
+    const dos = pa.modo === '2v2'; const eq = dos ? [[0, 1], [2, 3]] : [[0], [1]];
+    const pts = eq.map(g => pa.jugadores[g[0]].g); const nom = eq.map(g => g.map(i => pa.jugadores[i].n).join(' y '));
+    const lider = pts[0] === pts[1] ? -1 : (pts[0] > pts[1] ? 0 : 1);
+    const meta = pa.a_cuantas; const gano = pts.findIndex(p => p >= meta);
+    const estado = gano >= 0 ? `🏆 ¡Ganó ${H(nom[gano])}! ${pa.apuesta ? '· ' + H(pa.apuesta) + ': ' + H(nom[1 - gano]) : ''}` : lider < 0 ? (pts[0] ? 'Van empatados' : 'Empieza la partida') : `Va ganando ${H(nom[lider])} · ${pts[lider]} a ${pts[1 - lider]}`;
+    return `<div class="mq5-score ${tv ? 'mq5-tv' : ''}"><h2>${H(pa.mesa)} · ${H(JUEGO_N[pa.juego] || pa.juego)}</h2>
+      <div class="meta"><span>${dos ? '2 contra 2' : '1 contra 1'}</span><span>A ${meta}</span><span>${ic('clock', 'sm')} ${pa.min} min</span>${pa.apuesta ? `<span>${H(pa.apuesta)}</span>` : ''}</div>
+      <div class="mq5-pl">${eq.map((g, k) => `<div class="mq5-p ${lider === k ? 'lider' : lider >= 0 ? 'pierde' : ''}"><span class="st">${lider === k ? 'Va ganando' : lider < 0 ? 'Empate' : 'Va perdiendo'}</span><span class="nm">${H(nom[k])}</span><span class="num">${pts[k]}</span>${tv || pa.cuenta_enviada ? '' : `<span class="pm"><button data-pt="${g[0]}" data-d="-1" aria-label="Quitar partida">−</button><button class="plus" data-pt="${g[0]}" data-d="1" aria-label="Sumar partida">+</button></span>`}</div>`).join('')}</div>
+      <div class="mq5-estado">${estado}</div></div>`;
+  }
+  function cuentaHtml(c) {
+    return `<div class="mq5-cuenta"><b style="font-size:16px">Cuenta de la ${H(c.mesa)}</b>
+      <div class="r"><span>Tiempo de mesa · ${c.tiempo_min} min</span><b>${money5(c.valor_tiempo)}</b></div>
+      ${(c.items || []).map(i => `<div class="r"><span>${i.c}× ${H(i.n)}</span><b>${money5(i.p * i.c)}</b></div>`).join('')}
+      <div class="r t"><span>Total</span><span>${money5(c.total)}</span></div></div>`;
+  }
+  let temp = null;
+  async function vPartida(main, id, tv) {
+    clearInterval(temp); const hash0 = location.hash; let consumo = [];
+    main.innerHTML = '<div class="skel" style="height:300px"></div>';
+    async function pintar(pa) {
+      if (location.hash !== hash0) { clearInterval(temp); return; }
+      if (!pa) { main.innerHTML = `<div class="empty">${ic('clock')}<p>Esta partida ya terminó.</p><a class="mq5-btn lime" href="#/tiendas">Volver a los negocios</a></div>`; clearInterval(temp); return; }
+      const t = main._t || (main._t = await nombreTienda(pa.tienda_id));
+      if (!consumo.length && !tv) { try { consumo = toObjs(await call('list', { e: 'Productos', g: 0, f: { tienda_id: pa.tienda_id, categoria_id: 'c3' }, q: '', s: '', d: 1, n: 8, p: 1 })).recs; } catch (e) { } }
+      const url = BASEURL() + '#/marcador/' + pa.id;
+      if (tv) { main.innerHTML = `<div style="max-width:1100px;margin:0 auto;padding:8px">${marcadorHtml(pa, true)}${pa.cuenta_enviada && pa.destino === 'pantalla' ? '<div style="margin-top:14px">' + cuentaHtml(pa.cuenta_enviada) + '</div>' : ''}<p class="mut" style="text-align:center">Pantalla del marcador · ${H(t.nombre)}</p></div>`; return; }
+      const dueno = pa.cliente_id === (S.user && S.user.id);
+      main.innerHTML = `<div style="max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:110px">
+        <div class="row" style="gap:8px"><a class="mq5-btn ghost sm" href="#/t/${H(pa.tienda_id)}">${ic('left', 'sm')} ${H(t.nombre)}</a><span class="grow"></span><button class="mq5-btn ghost sm" data-qr>${ic('qr', 'sm')} Ver en otra pantalla</button></div>
+        ${marcadorHtml(pa, false)}
+        ${pa.cuenta_enviada ? `<div>${cuentaHtml(pa.cuenta_enviada)}<p class="mut" style="margin:8px 0 0;text-align:center">${pa.destino === 'mesera' ? 'La mesera te muestra la cuenta en su tablet.' : 'Cuenta enviada a la pantalla de tu mesa.'} Págala en caja o con Nequi.</p></div>`
+        : `<div class="mq5-card" style="padding:12px"><b>Pide algo para tomar</b><div class="row wrap" style="gap:8px;margin-top:8px">${consumo.map(c => `<button class="mq5-chip" data-cons="${H(c.id)}" data-n="${H(c.nombre)}" data-p="${Number(c.precio)}">+ ${H(c.nombre)} · ${money5(c.precio)}</button>`).join('') || '<span class="mut">Sin productos disponibles</span>'}</div>
+          ${pa.consumo.length ? `<div class="mut" style="margin-top:8px;font-size:13px">En tu cuenta: ${pa.consumo.map(i => i.c + '× ' + H(i.n)).join(', ')}</div>` : ''}</div>
+          ${pa.cuenta_pedida ? `<div class="mq5-mesa-b" style="justify-content:center">${ic('clock', 'sm')} Pediste la cuenta. En un momento te la llevan.</div>` : `<button class="mq5-btn lime" style="padding:15px;font-size:16px" data-cuenta>Pedir la cuenta</button>`}`}
+        <p class="mut" style="text-align:center;font-size:12.5px;margin:0">Cada jugador puede llevar su marcador en su celular escaneando el QR de «Ver en otra pantalla».</p></div>`;
+      main.dataset.pa = JSON.stringify(pa);
+    }
+    async function cargar() { let pa = null; try { pa = await call('mq.partida.get', { id }); } catch (e) { } await pintar(pa); }
+    await cargar(); temp = setInterval(() => { if (location.hash !== hash0) { clearInterval(temp); return; } const ocupado = document.activeElement && document.activeElement.closest('[data-pt]'); if (!ocupado) cargar(); }, tv ? 2500 : 3500);
+    main.onclick = bien(async e => {
+      const pt = e.target.closest('[data-pt]'); if (pt) { await call('mq.partida.punto', { id, idx: Number(pt.dataset.pt), d: Number(pt.dataset.d) }); sonar('aviso'); return cargar(); }
+      const cs = e.target.closest('[data-cons]'); if (cs) { await call('mq.partida.consumo', { id, item: { id: cs.dataset.cons, n: cs.dataset.n, p: Number(cs.dataset.p) } }); toast('Anotado en tu cuenta: ' + cs.dataset.n, 'ok'); return cargar(); }
+      if (e.target.closest('[data-cuenta]')) { await call('mq.partida.pedir', { id }); toast('Listo, ya avisamos al local.', 'ok'); return cargar(); }
+      if (e.target.closest('[data-qr]')) { const url = BASEURL() + '#/marcador/' + id; openModal(mHead('Ver el marcador en otra pantalla', 'qr') + `<div class="mb" style="text-align:center"><div style="width:220px;margin:0 auto">${qrSvg(url)}</div><p>Escanea con otro celular, una tablet o el televisor del local para ver el marcador en grande.</p><p class="mut" style="font-size:12.5px">La pantalla del local con este QR es una mejora que sigue después; por ahora se abre en cualquier navegador.</p><a class="mq5-btn lime" href="#/marcador/${H(id)}" data-close>Abrir pantalla grande</a></div>`); }
+    });
+  }
+  ROUTES.unshift([/^partida\/([\w-]+)$/, (m, id) => vPartida(m, id, false)]);
+  ROUTES.unshift([/^marcador\/([\w-]+)$/, (m, id) => vPartida(m, id, true)]);
+
+  /* =====================================================================
+   *  4) NEGOCIO · panel flotante: mesas en juego, cuentas pedidas y QR de mesas
+   * ===================================================================== */
+  let colaPrev = '';
+  const esDueno = () => S.user && (S.user.rol === 'vendedor' || S.user.rol === 'admin');
+  async function tickDueno() {
+    let w = $q('#mqOwner');
+    if (!esDueno()) { if (w) w.remove(); return; }
+    let cola = []; try { cola = await call('mq.partida.cola', {}); } catch (e) { }
+    if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="mqOwner"></div>'); w = $q('#mqOwner'); }
+    let nuevos = 0; try { nuevos = toObjs(await call('list', { e: 'Pedidos', g: 0, f: { estado__in: 'pendiente' }, q: '', s: '', d: 1, n: 30, p: 1 })).recs.length; } catch (e) { }
+    if (nuevos > (tickDueno.n || 0) && tickDueno.n !== undefined) { sonar('pedido'); toast('Llegó un pedido nuevo.', 'info'); } tickDueno.n = nuevos;
+    const pidio = cola.filter(p => p.cuenta_pedida && !p.cuenta_enviada).length;
+    const clave = cola.map(p => p.id + p.cuenta_pedida + (p.cuenta_enviada ? 1 : 0)).join('|');
+    if (clave !== colaPrev) { if (pidio && colaPrev) { sonar('pedido'); toast('Una mesa pidió la cuenta.', 'info'); } colaPrev = clave; }
+    w.innerHTML = (nuevos ? `<button class="pill alerta" data-mq-ped>${ic('package', 'sm')} ${nuevos} ${nuevos === 1 ? 'pedido nuevo' : 'pedidos nuevos'}</button>` : '') + (cola.length ? `<button class="pill ${pidio ? 'alerta' : ''}" data-mq-cola>${ic('clock', 'sm')} ${pidio ? pidio + (pidio === 1 ? ' mesa pidió la cuenta' : ' mesas pidieron la cuenta') : cola.length + (cola.length === 1 ? ' mesa en juego' : ' mesas en juego')}</button>` : '') +
+      (S.user.rol === 'vendedor' ? `<button class="pill" data-mq-qrmesas>${ic('qr', 'sm')} QR de las mesas</button>` : '');
+    w._cola = cola;
+  }
+  setInterval(tickDueno, 4000); setTimeout(tickDueno, 1500);
+  function abrirCola() {
+    const w = $q('#mqOwner'); const cola = (w && w._cola) || [];
+    const box = openModal(mHead('Mesas en juego', 'clock') + '<div class="mb"><div class="mq5-cola" id="mq5Cola"></div></div>', { wide: true });
+    const pintar = async () => {
+      let l = []; try { l = await call('mq.partida.cola', {}); } catch (e) { }
+      const el = $q('#mq5Cola', box); if (!el) { clearInterval(iv); return; }
+      el.innerHTML = l.length ? l.map(p => { const c = p.cuenta_prev; const eq = p.modo === '2v2' ? `${p.jugadores[0].g} – ${p.jugadores[2].g}` : `${p.jugadores[0].g} – ${p.jugadores[1].g}`; const nm = p.modo === '2v2' ? `${p.jugadores[0].n} y ${p.jugadores[1].n} vs ${p.jugadores[2].n} y ${p.jugadores[3].n}` : `${p.jugadores[0].n} vs ${p.jugadores[1].n}`;
+        return `<div class="it ${p.cuenta_pedida && !p.cuenta_enviada ? 'pidio' : ''}" data-id="${H(p.id)}"><div class="row" style="gap:8px"><b style="font-size:16px">${H(p.mesa)}</b><span class="mut">${H(JUEGO_N[p.juego] || '')} · ${p.min} min</span><span class="grow"></span>${p.cuenta_pedida && !p.cuenta_enviada ? '<span class="badge" style="background:#e23b3b;color:#fff;border-radius:99px;padding:3px 10px;font-weight:800;font-size:12px">Pidió la cuenta</span>' : p.cuenta_enviada ? '<span class="mut">Cuenta enviada</span>' : ''}</div>
+          <div>${H(nm)} · <b>${eq}</b></div><div class="mut" style="font-size:13px">Tiempo ${money5(c.valor_tiempo)}${c.consumo ? ' + consumo ' + money5(c.consumo) : ''} = <b>${money5(c.total)}</b></div>
+          <div class="row wrap" style="gap:8px">${p.cuenta_enviada ? `<button class="mq5-btn lime sm" data-mq-mostrar="${H(p.id)}">Ver cuenta (tablet)</button><button class="mq5-btn sm" data-mq-cobrar="${H(p.id)}">Cobrar y cerrar mesa</button>` : `<button class="mq5-btn lime sm" data-mq-env="${H(p.id)}" data-d="pantalla">Enviar a la pantalla de la mesa</button><button class="mq5-btn ghost sm" data-mq-env="${H(p.id)}" data-d="mesera">La mesera la lleva en su tablet</button>`}</div></div>`; }).join('') : '<p class="mut">No hay mesas en juego.</p>';
+    };
+    pintar(); const iv = setInterval(pintar, 4000);
+    box.addEventListener('click', bien(async e => {
+      const en = e.target.closest('[data-mq-env]'); if (en) { await call('mq.partida.enviar', { id: en.dataset.mqEnv, destino: en.dataset.d }); toast(en.dataset.d === 'mesera' ? 'Listo: la mesera la lleva en su tablet.' : 'Cuenta enviada a la pantalla de la mesa.', 'ok'); if (en.dataset.d === 'mesera') await verCuentaTablet(en.dataset.mqEnv); return pintar(); }
+      const mo = e.target.closest('[data-mq-mostrar]'); if (mo) return verCuentaTablet(mo.dataset.mqMostrar);
+      const co = e.target.closest('[data-mq-cobrar]'); if (co) { const m = await call('mq.partida.cobrar', { id: co.dataset.mqCobrar, metodo: 'efectivo' }); toast('Cobrado ' + money5(m.cobrada.total) + ' y mesa libre otra vez. Quedó en la caja.', 'ok'); return pintar(); }
+    }));
+    const obs = new MutationObserver(() => { if (!document.body.contains(box)) { clearInterval(iv); obs.disconnect(); } }); obs.observe(document.body, { childList: true });
+  }
+  async function verCuentaTablet(id) {
+    const pa = await call('mq.partida.get', { id }); const c = pa.cuenta_enviada || {};
+    openModal(mHead('Cuenta para mostrar en la mesa', 'file') + `<div class="mb"><div style="font-size:18px">${cuentaHtml(c)}</div><p class="mut" style="text-align:center">Muéstrale esta pantalla al cliente. Luego cobra y cierra la mesa.</p></div>`);
+  }
+  async function abrirQRMesas() {
+    const box = openModal(mHead('QR de las mesas', 'qr') + '<div class="mb"><div class="skel" style="height:160px"></div></div>', { wide: true });
+    let rec = []; try { rec = (await call('wk.recursos', {})).recursos || []; } catch (e) { }
+    rec = rec.filter(r => r.tipo === 'mesa');
+    const tid = S.user.tienda_id; const n = r => (String(r.nombre).match(/\d+/) || [String(rec.indexOf(r) + 1)])[0];
+    $q('.mb', box).innerHTML = rec.length ? `<p>Imprime un QR por mesa y pégalo en cada una. El cliente lo escanea y ve tu carta con la mesa ya escogida.</p><div class="mq5-qrgrid">${rec.map(r => `<div class="q"><b>${H(r.nombre)}</b>${qrSvg(BASEURL() + '#/mesa/' + tid + '/' + n(r))}<div class="mut" style="font-size:12px">Escanea y pide desde tu mesa</div></div>`).join('')}</div><div class="ffoot" style="margin-top:14px"><span class="grow"></span><button class="mq5-btn" data-imp>Imprimir los QR</button></div>` : '<p class="mut">Este negocio todavía no tiene mesas creadas.</p>';
+    box.addEventListener('click', e => { if (e.target.closest('[data-imp]')) imprimir('<h2>Mesas: escanea y pide</h2>' + $q('.mq5-qrgrid', box).outerHTML); });
+  }
+  document.addEventListener('click', bien(async e => { if (e.target.closest('[data-mq-ped]')) { location.hash = '#/pedidos'; return; } if (e.target.closest('[data-mq-cola]')) abrirCola(); if (e.target.closest('[data-mq-qrmesas]')) abrirQRMesas(); }), true);
+
+  window.MQ5 = { abrirCarta, qrSvg };
+})();
+</script>
+
+<script>
+(function () {
+  'use strict';
+  const $q = (s, r) => (r || document).querySelector(s), $qa = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const H = s => esc(String(s == null ? '' : s));
+  const m5 = n => money(Number(n) || 0);
+  const bien = fn => async function (...a) { try { return await fn.apply(this, a); } catch (e) { toast(e.message || 'No se pudo completar.', 'err'); } };
+  const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
+
+  /* =====================================================================
+   *  NEGOCIO · pedir domiciliario como en InDrive (el negocio propone el valor)
+   * ===================================================================== */
+  const estadoDm = {}; // por pedido: { oferta, confianza }
+  const ST = id => estadoDm[id] || (estadoDm[id] = { oferta: 3000, confianza: true });
+  const ofertaHtml = of => `<div class="mq5-oferta" data-of="${H(of.id)}"><span class="av">${H(ini(of.nombre))}</span><div class="g"><b>${H(of.nombre)}</b><br><small>${H(of.vehiculo)} · ★ ${Number(of.rating).toFixed(1)} · ${of.entregas} entregas · llega en ${of.eta} min</small></div><div style="text-align:right"><b style="font-size:17px">${m5(of.valor)}</b><br><small>${of.tipo === 'acepta' ? 'Acepta tu precio' : 'Contraoferta'}</small></div><button class="mq5-btn lime sm" data-mq-elegir="${H(of.id)}">Elegir</button></div>`;
+  async function panelDomicilio(box, o) {
+    const id = o.id; const host = document.createElement('div'); host.className = 'mq5-dm'; host.dataset.pid = id;
+    const act = $q('.actions', box); if (!act) return; act.parentNode.insertBefore(host, act);
+    const pintar = async () => {
+      if (!document.body.contains(host)) return;
+      const full = await call('get', { e: 'Pedidos', id }).catch(() => o);
+      const sol = await call('mq.domi.sol', { pedido_id: id }).catch(() => null);
+      const st = ST(id);
+      if (full.repartidor_id) { host.innerHTML = `<h4>${ic('moto')} Domiciliario asignado <span class="tag">${H(full.estado === 'entregado' ? 'Entregado' : 'En proceso')}</span></h4><div class="mq5-oferta"><span class="av">${H(ini(full.repartidor_nombre))}</span><div class="g"><b>${H(full.repartidor_nombre)}</b><br><small>Domicilio acordado: ${m5(full.envio)}${full.estado === 'en_camino' ? ' · va en camino' : ''}</small></div></div>`; return; }
+      if (sol && sol.estado === 'buscando') {
+        host.innerHTML = `<h4>${ic('moto')} Buscando domiciliario <span class="tag">${m5(sol.oferta)}</span></h4>
+          <p class="mut" style="margin:0;font-size:13px">${sol.confianza && !sol.todos ? 'Avisamos primero a tus domiciliarios de confianza. Si nadie responde, avisamos a todos.' : 'Avisamos a los domiciliarios disponibles de tu zona.'} Escoge la oferta que más te convenga.</p>
+          ${sol.ofertas.length ? sol.ofertas.map(ofertaHtml).join('') : '<div class="mq5-of"><span class="grow">Esperando ofertas…</span></div>'}
+          ${sol.confianza && !sol.todos ? `<button class="mq5-btn ghost sm" data-mq-todos="${H(sol.id)}">Avisar a todos los domiciliarios</button>` : ''}`;
+        return;
+      }
+      host.innerHTML = `<h4>${ic('moto')} Pedir domiciliario <span class="tag">Como InDrive</span></h4>
+        <div class="mq5-of"><span class="grow">Ofreces</span><span class="mq5-pm"><button data-mq-m="-500" aria-label="Menos">−</button><b>${m5(st.oferta)}</b><button data-mq-m="500" aria-label="Más">+</button></span></div>
+        <div class="row wrap" style="gap:6px">${[2500, 3000, 3500, 4000].map(v => `<button class="mq5-chip ${st.oferta === v ? 'on' : ''}" data-mq-v="${v}">${m5(v)}</button>`).join('')}</div>
+        <label class="mq5-sw"><input type="checkbox" ${st.confianza ? 'checked' : ''} data-mq-conf> <span>Avisar primero a mis domiciliarios de confianza</span></label>
+        <button class="mq5-btn lime" data-mq-pedir>Pedir domiciliario</button>
+        <p class="mut" style="font-size:12px;margin:0">El domiciliario es independiente. Los domiciliarios cercanos aceptan tu precio o te hacen otra oferta, y tú escoges. Wuaki no toca ese dinero.</p>`;
+    };
+    host._pintar = pintar; await pintar();
+    host.addEventListener('click', bien(async e => {
+      const st = ST(id);
+      const mm = e.target.closest('[data-mq-m]'); if (mm) { st.oferta = Math.max(1500, st.oferta + Number(mm.dataset.mqM)); return pintar(); }
+      const v = e.target.closest('[data-mq-v]'); if (v) { st.oferta = Number(v.dataset.mqV); return pintar(); }
+      if (e.target.closest('[data-mq-pedir]')) { await call('mq.domi.pedir', { pedido_id: id, oferta: st.oferta, confianza: st.confianza }); sonar('exito'); return pintar(); }
+      const td = e.target.closest('[data-mq-todos]'); if (td) { await call('mq.domi.todos', { id: td.dataset.mqTodos }); return pintar(); }
+      const el = e.target.closest('[data-mq-elegir]'); if (el) { const sol = await call('mq.domi.sol', { pedido_id: id }); await call('mq.domi.elegir', { id: sol.id, oferta_id: el.dataset.mqElegir }); toast('Domiciliario escogido. Ya va por el pedido.', 'ok'); clearCache('Pedidos'); return pintar(); }
+    }));
+    host.addEventListener('change', e => { if (e.target.matches('[data-mq-conf]')) ST(id).confianza = e.target.checked; });
+  }
+  /* el código de entrega que le muestra el cliente al domiciliario */
+  const codigos = {};
+  async function codigoCliente(box, o) {
+    if (codigos[o.id] === undefined) { try { const f = await call('get', { e: 'Pedidos', id: o.id }); codigos[o.id] = f.repartidor_id && f.mq_cod ? f.mq_cod : ''; } catch (e) { codigos[o.id] = ''; } }
+    if (!codigos[o.id] || $q('.mq5-cod', box)) return; const act = $q('.actions', box); if (!act) return;
+    act.insertAdjacentHTML('beforebegin', `<div class="mq5-cod"><small>Código de entrega · díselo al domiciliario cuando te llegue el pedido</small><b>${H(codigos[o.id])}</b></div>`);
+  }
+  setInterval(() => {
+    const box = $q('.mbox[data-e="Pedidos"]'); if (!box || !S.user) return; const o = LOOSE.get('Pedidos:' + box.dataset.id) || null; if (!o) return;
+    const dom = o.tipo_entrega === 'domicilio'; const vivo = ['pendiente', 'aceptado', 'preparando', 'listo', 'en_camino'].includes(o.estado);
+    if ((S.user.rol === 'vendedor' || S.user.rol === 'admin') && dom && vivo && !$q('.mq5-dm', box)) panelDomicilio(box, o);
+    if (S.user.rol === 'cliente' && o.cliente_id === S.user.id && dom && vivo) { if (!o.repartidor_id) { delete codigos[o.id]; } codigoCliente(box, o); }
+  }, 900);
+  setInterval(() => { $qa('.mq5-dm').forEach(h => { if (h._pintar && !h.contains(document.activeElement)) h._pintar(); }); }, 2500);
+
+  /* =====================================================================
+   *  DOMICILIARIO · panel estilo InDrive
+   * ===================================================================== */
+  let iv = null; const vistas = {}; let tab = 'sol'; const contras = {};
+  function mapaHtml(p) { return `<div class="mq5-mapa"><svg viewBox="0 0 300 120" preserveAspectRatio="none"><path d="M0 80 L90 70 L140 95 L210 40 L300 50" stroke="#fff" stroke-width="10" fill="none" opacity=".8"/><path d="M40 20 L70 70 L110 118" stroke="#fff" stroke-width="7" fill="none" opacity=".7"/><path d="M50 95 C95 90 120 60 170 62 S240 35 262 28" stroke="#14181b" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round" fill="none"/><circle cx="50" cy="95" r="9" fill="#C6F432" stroke="#14181b" stroke-width="3"/><circle cx="262" cy="28" r="9" fill="#14181b"/></svg></div>`; }
+  function solCard(s, extra) {
+    const mi = s.mia; const val = contras[s.id] != null ? contras[s.id] : s.oferta;
+    return `<article class="mq5-sol" data-sid="${H(s.id)}">${extra || ''}<div style="display:flex;justify-content:space-between;align-items:center"><b>${s.de_confianza ? '⭐ Negocio de tu confianza' : 'Nueva solicitud'}</b><span class="mut">${s.km} km</span></div>
+      <div class="precio">${m5(val)}</div>${mapaHtml(s)}
+      <div class="ruta"><span><i class="b"></i>Recoge en <b>${H(s.tienda_nombre)}</b> · pedido ${H(s.codigo)} (${s.items} ${s.items === 1 ? 'producto' : 'productos'})</span><span><i></i>Entrega en <b>${H(s.direccion)}</b></span></div>
+      ${mi ? `<div class="mq5-of"><span class="grow">Enviaste ${mi.tipo === 'acepta' ? 'tu aceptación' : 'tu oferta'} de <b>${m5(mi.valor)}</b>. Esperando que el negocio escoja…</span></div><button class="mq5-btn ghost sm" data-d-rech="${H(s.id)}">Retirar mi oferta</button>`
+      : `<div class="mq5-of"><span class="grow">Tu oferta</span><span class="mq5-pm"><button data-d-m="-500" data-sid="${H(s.id)}">−</button><b>${m5(val)}</b><button data-d-m="500" data-sid="${H(s.id)}">+</button></span></div>
+      <div class="row" style="gap:8px"><button class="mq5-btn lime" style="flex:1" data-d-acc="${H(s.id)}">${val === s.oferta ? 'Aceptar ' + m5(s.oferta) : 'Contraofertar ' + m5(val)}</button><button class="mq5-btn ghost" data-d-rech="${H(s.id)}">Rechazar</button></div>`}</article>`;
+  }
+  function entregaCard(p) {
+    const pasos = ['listo', 'en_camino', 'entregado']; const k = p.estado === 'en_camino' ? 2 : p.estado === 'entregado' ? 3 : p.estado === 'listo' ? 1 : 0;
+    const items = JSON.parse(p.items || '[]');
+    return `<article class="mq5-sol" style="border-color:var(--pri)" data-pid="${H(p.id)}"><div style="display:flex;justify-content:space-between"><b>Entrega ${H(p.codigo)}</b><span class="mut">${m5(p.envio)} para ti</span></div>
+      <div class="mq5-pasos"><span class="ok"></span><span class="${k >= 1 ? 'ok' : ''}"></span><span class="${k >= 2 ? 'ok' : ''}"></span></div>
+      ${mapaHtml(p)}<div class="ruta"><span><i class="b"></i>${H(p.tienda_nombre)}</span><span><i></i>${H(p.cliente_nombre)} · ${H(p.direccion || 'Barrio Centro, frente al parque')}</span></div>
+      <div class="mut" style="font-size:13px">${items.map(i => i[3] + '× ' + H(i[1])).join(' · ')} · pedido ${m5(p.subtotal)} (el cliente te paga solo el domicilio: ${m5(p.envio)})</div>
+      ${p.estado === 'listo' ? `<button class="mq5-btn lime" data-d-sal="${H(p.id)}">Recogí el pedido · salir a entregar</button>`
+      : p.estado === 'en_camino' ? `<div class="mq5-cfg"><label>Código que te da el cliente</label><input type="text" inputmode="numeric" maxlength="4" id="dCod" placeholder="4 dígitos" style="font-size:22px;letter-spacing:.3em;text-align:center"></div><button class="mq5-btn lime" data-d-ent="${H(p.id)}">Confirmar entrega</button>`
+      : `<div class="mq5-of"><span class="grow">${p.estado === 'pendiente' ? 'Esperando que el negocio acepte el pedido…' : 'El negocio lo está preparando. Te avisamos cuando esté listo.'}</span></div>`}</article>`;
+  }
+  async function vDomi(main) {
+    if (!S.user) { location.hash = '#/cuenta'; return; }
+    if (S.user.rol !== 'repartidor') { toast('Esta sección es para domiciliarios.', 'err'); location.hash = '#/'; return; }
+    clearInterval(iv); const hash0 = location.hash; let on = true;
+    main.innerHTML = `<div class="mq5-dom"><div class="top"><span class="av">${H(ini(S.user.nombre))}</span><div style="flex:1"><b style="font-size:17px">${H(S.user.nombre)}</b><br><small>Domiciliario independiente · ★ 4,9</small></div><label class="sw" style="margin:0"><input type="checkbox" id="dOn" checked><span></span><em style="color:#fff">En línea</em></label></div>
+      <div class="gan"><div><small class="mut">Ganado hoy</small><b id="dGan">—</b></div><div><small class="mut">Entregas hoy</small><b id="dN">—</b></div></div>
+      <div class="chips"><button class="chip on" data-d-tab="sol">Solicitudes</button><button class="chip" data-d-tab="cur">En curso</button><button class="chip" data-d-tab="gan">Ganancias</button></div>
+      <div id="dLista"></div></div>`;
+    const lista = $q('#dLista', main);
+    async function pintar() {
+      if (location.hash !== hash0) { clearInterval(iv); return; }
+      const [sols, mias] = await Promise.all([call('mq.domi.disponibles', {}).catch(() => []), call('mq.domi.mias', {}).catch(() => ({ activas: [], hechas: [], gana_hoy: 0, n_hoy: 0 }))]);
+      $q('#dGan', main).textContent = m5(mias.gana_hoy); $q('#dN', main).textContent = mias.n_hoy;
+      $qa('[data-d-tab]', main).forEach(c => c.classList.toggle('on', c.dataset.dTab === tab));
+      const cn = $q('[data-d-tab="cur"]', main); if (cn) cn.textContent = 'En curso' + (mias.activas.length ? ' (' + mias.activas.length + ')' : '');
+      // solicitud nueva: suena y abre la hoja
+      if (on) sols.forEach(s => { if (!vistas[s.id] && !s.mia) { vistas[s.id] = 1; sonar('pedido'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } if (tab === 'sol' && !$q('.mq5-viaje')) hojaSol(s); } });
+      if (mias.activas.length && !vistas['act' + mias.activas[0].id]) { vistas['act' + mias.activas[0].id] = 1; toast('¡Te escogieron para ' + mias.activas[0].codigo + '!', 'ok'); sonar('exito'); tab = 'cur'; $qa('[data-d-tab]', main).forEach(c => c.classList.toggle('on', c.dataset.dTab === tab)); }
+      if (document.activeElement && document.activeElement.id === 'dCod') return;
+      if (tab === 'sol') lista.innerHTML = !on ? '<div class="empty"><p>Estás fuera de línea. Actívate para recibir solicitudes.</p></div>' : sols.length ? sols.map(s => solCard(s)).join('') : `<div class="empty">${ic('moto')}<p>No hay solicitudes por ahora. Te avisamos con un sonido cuando llegue una.</p></div>`;
+      if (tab === 'cur') lista.innerHTML = mias.activas.length ? mias.activas.map(entregaCard).join('') : '<div class="empty"><p>No tienes entregas en curso.</p></div>';
+      if (tab === 'gan') lista.innerHTML = `<div class="mq5-card" style="padding:14px"><b>Hoy ganaste ${m5(mias.gana_hoy)}</b><p class="mut" style="margin:4px 0 10px;font-size:13px">El cliente te paga el domicilio directo. Wuaki no cobra comisión por el domicilio.</p>${mias.hechas.length ? mias.hechas.map(h => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#e6e9ec)"><span class="grow">${H(h.codigo)} · ${H(h.tienda_nombre)}</span><b>${m5(h.envio)}</b></div>`).join('') : '<p class="mut">Aún no tienes entregas completadas en esta sesión de prueba.</p>'}<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#e6e9ec)"><span class="grow mut">5 entregas anteriores de hoy</span><b>${m5(18500)}</b></div></div>`;
+    }
+    await pintar(); iv = setInterval(pintar, 2500);
+    main.onclick = bien(async e => {
+      const t = e.target.closest('[data-d-tab]'); if (t) { tab = t.dataset.dTab; return pintar(); }
+      await acciones(e); await pintar();
+    });
+    $q('#dOn', main).onchange = ev => { on = ev.target.checked; toast(on ? 'Estás en línea: te llegarán solicitudes.' : 'Quedaste fuera de línea.', on ? 'ok' : 'info'); pintar(); };
+  }
+  async function acciones(e) {
+    const ac = e.target.closest('[data-d-acc]'); if (ac) { const sid = ac.dataset.dAcc; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); const val = contras[sid] != null ? contras[sid] : s.oferta; await call('mq.domi.responder', { id: sid, accion: val === s.oferta ? 'aceptar' : 'contra', valor: val }); toast(val === s.oferta ? 'Aceptaste el precio. Esperando al negocio.' : 'Contraoferta enviada: ' + m5(val), 'ok'); cerrarHoja(); return; }
+    const rc = e.target.closest('[data-d-rech]'); if (rc) { await call('mq.domi.responder', { id: rc.dataset.dRech, accion: 'rechazar' }); vistas[rc.dataset.dRech] = 1; toast('Solicitud rechazada.', 'info'); cerrarHoja(); return; }
+    const sal = e.target.closest('[data-d-sal]'); if (sal) { await call('mq.domi.avanzar', { id: sal.dataset.dSal, a: 'en_camino' }); toast('¡Buen viaje! El cliente ya sabe que vas en camino.', 'ok'); return; }
+    const en = e.target.closest('[data-d-ent]'); if (en) { await call('mq.domi.avanzar', { id: en.dataset.dEnt, a: 'entregado', codigo: ($q('#dCod') || {}).value || '' }); sonar('exito'); toast('Entrega confirmada. ¡Buen trabajo!', 'ok'); return; }
+  }
+  function hojaSol(s) {
+    const d = document.createElement('div'); d.className = 'mq5-viaje'; d.innerHTML = `<div class="sh">${solCard(s, '<div class="mq5-cd"><i></i></div>')}</div>`; document.body.appendChild(d);
+    d.addEventListener('click', bien(async e => { if (e.target === d) { d.remove(); return; } await acciones(e); }));
+    setTimeout(() => d.remove(), 20000);
+  }
+  async function refrescaCard(sid) { const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); if (!s) return; $qa('[data-sid="' + sid + '"].mq5-sol').forEach(c => { c.outerHTML = solCard(s, c.closest('.sh') ? '<div class="mq5-cd"><i></i></div>' : ''); }); }
+  document.addEventListener('click', bien(async e => { const dm = e.target.closest('[data-d-m]'); if (!dm) return; const sid = dm.dataset.sid; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); if (!s) return; contras[sid] = Math.max(1000, (contras[sid] != null ? contras[sid] : s.oferta) + Number(dm.dataset.dM)); refrescaCard(sid); }));
+  function cerrarHoja() { $qa('.mq5-viaje').forEach(x => x.remove()); }
+  ROUTES.unshift([/^entregas$/, vDomi]);
 })();
 </script>
 

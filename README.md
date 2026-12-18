@@ -9,7 +9,8 @@ Dirección: https://adsxervus-ctei.github.io/wuaki/
 
 ## La plataforma de prueba (`app/`)
 Funciona sola en el navegador, con negocios y datos inventados. No se conecta al servidor real ni guarda nada de verdad, y usa su propia memoria del navegador, así que no cierra la sesión de la app real.
-Con el botón **Maqueta** se cambia de persona (visitante, cliente, cajera, dueños de cada negocio, equipo Wuaki) y se puede simular **Sin señal** y **Volvió la señal**.
+Incluye la carta del restaurante con QR de mesa, billares con marcador y cuenta, y domicilios con ofertas de precio. Lo que se hace (pedidos, partidas, domicilios) queda en el navegador para poder cambiar de persona y seguir el recorrido.
+Con el botón **Maqueta** se cambia de persona (visitante, cliente, domiciliario, cajera, dueños de cada negocio, equipo Wuaki) y se puede simular **Sin señal** y **Volvió la señal**.
 
 Negocios de ejemplo: Droguería La Esperanza (2 sedes) · MotoRepuestos y Taller El Pistón · Tienda Donde Chepe · Billares Donde Kno · Comidas Rápidas La Esquina del Sabor · La Estación (coctelería) · Súper Fruver La Cosecha · Restaurante Rancho Costeño · Vibes Mobile (celulares, accesorios y soporte técnico).
 
@@ -19,4 +20,4 @@ Los logos de los negocios de ejemplo son dibujos hechos para la maqueta (el de V
 Fotos de uso libre (Pexels, Pixabay, Unsplash). Créditos en `app/img/creditos.csv`.
 
 ---
-Wuaki by AXERVUS CTeI · Plataforma de prueba 1.3
+Wuaki by AXERVUS CTeI · Plataforma de prueba 1.5
