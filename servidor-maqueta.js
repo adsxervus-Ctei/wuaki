@@ -1,0 +1,3222 @@
+/* Wuaki · maqueta navegable: servidor de mentiras que corre en el navegador (Web Worker).
+   Imita Google Apps Script (hojas en memoria) y carga el mismo código del servidor real.
+   No se conecta a internet ni toca datos reales. */
+var console = self.console;
+function crearLibro() {
+  var hojas = {};
+  function hoja(nombre) {
+    var datos = [];
+    var h = {
+      getName: function () { return nombre; },
+      getLastRow: function () { var n = datos.length; while (n && datos[n - 1].every(function (v) { return v === '' || v === undefined; })) n--; return n; },
+      getLastColumn: function () { return datos.reduce(function (m, r) { return Math.max(m, r.length); }, 0); },
+      appendRow: function (fila) { datos.push(fila.slice()); },
+      setFrozenRows: function () { return h; },
+      getRange: function (r, c, nr, nc) { nr = nr || 1; nc = nc || 1; return {
+        setValues: function (vals) { for (var i = 0; i < nr; i++) { while (datos.length < r + i) datos.push([]); for (var j = 0; j < nc; j++) datos[r - 1 + i][c - 1 + j] = vals[i][j]; } return { setFontWeight: function () { } }; },
+        getValues: function () { var out = []; for (var i = 0; i < nr; i++) { var f = []; for (var j = 0; j < nc; j++) { var v = (datos[r - 1 + i] || [])[c - 1 + j]; f.push(v === undefined ? '' : v); } out.push(f); } return out; },
+        setFontWeight: function () { },
+        clearContent: function () { for (var i = 0; i < nr; i++) { var f = datos[r - 1 + i]; if (f) for (var j = 0; j < nc; j++) f[c - 1 + j] = ''; } }
+      }; },
+      _datos: datos
+    };
+    return h;
+  }
+  return { getSheetByName: function (n) { return hojas[n] || null; }, getSheets: function () { return Object.keys(hojas).map(function (k) { return hojas[k]; }); }, insertSheet: function (n) { return (hojas[n] = hoja(n)); }, getName: function () { return 'Maqueta'; }, getUrl: function () { return 'https://maqueta.wuaki'; }, getId: function () { return 'maqueta'; }, _hojas: hojas };
+}
+function fmt(d, tz, f) {
+  var p = new Intl.DateTimeFormat('en-CA', { timeZone: tz, year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false }).formatToParts(d);
+  var g = function (t) { return p.find(function (x) { return x.type === t; }).value; };
+  var H = g('hour') === '24' ? '00' : g('hour');
+  return f.replace('yyyy', g('year')).replace('MM', g('month')).replace('dd', g('day')).replace("'T'", 'T').replace('HH', H).replace('mm', g('minute')).replace('ss', g('second'));
+}
+/* SHA-256 síncrono (Apps Script lo calcula sin esperar) */
+function sha256(bytes) {
+  var K = [0x428a2f98,0x71374491,0xb5c0fbcf,0xe9b5dba5,0x3956c25b,0x59f111f1,0x923f82a4,0xab1c5ed5,0xd807aa98,0x12835b01,0x243185be,0x550c7dc3,0x72be5d74,0x80deb1fe,0x9bdc06a7,0xc19bf174,0xe49b69c1,0xefbe4786,0x0fc19dc6,0x240ca1cc,0x2de92c6f,0x4a7484aa,0x5cb0a9dc,0x76f988da,0x983e5152,0xa831c66d,0xb00327c8,0xbf597fc7,0xc6e00bf3,0xd5a79147,0x06ca6351,0x14292967,0x27b70a85,0x2e1b2138,0x4d2c6dfc,0x53380d13,0x650a7354,0x766a0abb,0x81c2c92e,0x92722c85,0xa2bfe8a1,0xa81a664b,0xc24b8b70,0xc76c51a3,0xd192e819,0xd6990624,0xf40e3585,0x106aa070,0x19a4c116,0x1e376c08,0x2748774c,0x34b0bcb5,0x391c0cb3,0x4ed8aa4a,0x5b9cca4f,0x682e6ff3,0x748f82ee,0x78a5636f,0x84c87814,0x8cc70208,0x90befffa,0xa4506ceb,0xbef9a3f7,0xc67178f2];
+  var H = [0x6a09e667,0xbb67ae85,0x3c6ef372,0xa54ff53a,0x510e527f,0x9b05688c,0x1f83d9ab,0x5be0cd19];
+  var l = bytes.length, m = Array.from(bytes); m.push(0x80); while ((m.length % 64) !== 56) m.push(0);
+  var bits = l * 8; for (var i = 7; i >= 0; i--) m.push(i >= 4 ? 0 : (bits >>> (i * 8)) & 255);
+  var w = new Array(64), r = function (x, n) { return (x >>> n) | (x << (32 - n)); };
+  for (var o = 0; o < m.length; o += 64) {
+    for (var t = 0; t < 16; t++) w[t] = (m[o + t * 4] << 24) | (m[o + t * 4 + 1] << 16) | (m[o + t * 4 + 2] << 8) | m[o + t * 4 + 3];
+    for (t = 16; t < 64; t++) { var s0 = r(w[t - 15], 7) ^ r(w[t - 15], 18) ^ (w[t - 15] >>> 3), s1 = r(w[t - 2], 17) ^ r(w[t - 2], 19) ^ (w[t - 2] >>> 10); w[t] = (w[t - 16] + s0 + w[t - 7] + s1) | 0; }
+    var a = H[0], b = H[1], c = H[2], d = H[3], e = H[4], f = H[5], g = H[6], h = H[7];
+    for (t = 0; t < 64; t++) { var S1 = r(e, 6) ^ r(e, 11) ^ r(e, 25), ch = (e & f) ^ (~e & g), t1 = (h + S1 + ch + K[t] + w[t]) | 0, S0 = r(a, 2) ^ r(a, 13) ^ r(a, 22), mj = (a & b) ^ (a & c) ^ (b & c), t2 = (S0 + mj) | 0; h = g; g = f; f = e; e = (d + t1) | 0; d = c; c = b; b = a; a = (t1 + t2) | 0; }
+    H = [H[0] + a | 0, H[1] + b | 0, H[2] + c | 0, H[3] + d | 0, H[4] + e | 0, H[5] + f | 0, H[6] + g | 0, H[7] + h | 0];
+  }
+  var out = []; H.forEach(function (x) { out.push((x >>> 24) & 255, (x >>> 16) & 255, (x >>> 8) & 255, x & 255); }); return out;
+}
+var utf8 = function (s) { return Array.from(new TextEncoder().encode(String(s))); };
+var b64 = function (arr) { var s = ''; arr.forEach(function (x) { s += String.fromCharCode((x + 256) % 256); }); return btoa(s); };
+var LIBRO = crearLibro(), PROPS = {}, CACHE = {};
+var SpreadsheetApp = { getActiveSpreadsheet: function () { return LIBRO; }, openById: function () { return LIBRO; }, create: function () { return LIBRO; } };
+var PropertiesService = { getScriptProperties: function () { return { getProperty: function (k) { return PROPS[k] || null; }, setProperty: function (k, v) { PROPS[k] = v; } }; } };
+var LockService = { getScriptLock: function () { return { tryLock: function () { return true; }, releaseLock: function () { } }; } };
+var CacheService = { getScriptCache: function () { return { get: function (k) { return CACHE[k] || null; }, put: function (k, v) { CACHE[k] = v; }, remove: function (k) { delete CACHE[k]; } }; } };
+var ContentService = { createTextOutput: function (s) { return { s: s, setMimeType: function () { return this; } }; }, MimeType: { JSON: 'json' } };
+var Utilities = {
+  formatDate: fmt, getUuid: function () { return crypto.randomUUID ? crypto.randomUUID() : 'u' + Date.now() + Math.random().toString(16).slice(2); },
+  DigestAlgorithm: { SHA_256: 'sha256' },
+  computeDigest: function (alg, s) { return sha256(typeof s === 'string' ? utf8(s) : s).map(function (x) { return x > 127 ? x - 256 : x; }); },
+  base64EncodeWebSafe: function (b) { return b64(b).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, ''); },
+  base64Decode: function (s) { var t = atob(s); var o = []; for (var i = 0; i < t.length; i++) { var x = t.charCodeAt(i); o.push(x > 127 ? x - 256 : x); } return o; },
+  base64Encode: function (b) { return typeof b === 'string' ? b64(utf8(b)) : b64(b); },
+  Charset: { UTF_8: 'UTF-8' },
+  newBlob: function (bytes, mime, nombre) { return { bytes: bytes, mime: mime, nombre: nombre, getBytes: function () { return bytes; }, getContentType: function () { return mime; } }; },
+  sleep: function () { }
+};
+var DriveApp = (function () {
+  var archivos = {}, n = 0; var nuevoId = function () { return 'drv' + String(++n).padStart(4, '0') + 'xxxxxxxxxxxxxxxxxxxxxxxx'; };
+  var archivo = function (id) { return { getId: function () { return id; }, getUrl: function () { return 'https://drive.google.com/file/d/' + id + '/view'; }, getBlob: function () { return (archivos[id] || {}).b; }, setSharing: function () { }, setTrashed: function () { }, makeCopy: function () { var c = nuevoId(); archivos[c] = {}; return archivo(c); } }; };
+  var carpeta = { getId: function () { return 'carpeta1'; }, getUrl: function () { return ''; }, createFile: function (b) { var id = nuevoId(); archivos[id] = { b: b }; return archivo(id); }, getFiles: function () { return { hasNext: function () { return false; } }; } };
+  return { createFolder: function () { return carpeta; }, getFolderById: function () { return carpeta; }, getFileById: function (id) { return archivo(id); }, Access: { ANYONE_WITH_LINK: 1 }, Permission: { VIEW: 1 } };
+})();
+var UrlFetchApp = { fetch: function () { return { getResponseCode: function () { return 401; }, getContentText: function () { return '{}'; } }; } };
+var MailApp = { sendEmail: function () { } }, GmailApp = MailApp, ScriptApp = { getService: function () { return { getUrl: function () { return ''; } }; } };
+
+
+/* ===== WuakaV2.gs ===== */
+/**
+ * ============================================================================
+ *  LA WUAKA · MÓDULO V2 (servidor, Google Apps Script)
+ *  Cumplimiento legal + caja diaria + fiado + PQR con radicado + ficha legal
+ *  de cada tienda + reglas para licor y droguería.
+ *
+ *  Este archivo NO reemplaza tu servidor actual: se agrega como un archivo
+ *  nuevo dentro del mismo proyecto de Apps Script y se conecta con UNA línea.
+ *  Lee docs/GUIA-ACTUALIZACION.md antes de instalarlo.
+ *
+ *  Todas sus acciones empiezan por "wk." y responden con el mismo formato que
+ *  el resto del servidor: { ok: true, data } o { ok: false, error, code }.
+ *  Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+/* ---------------------------------------------------------------------------
+ * 1. CONEXIÓN CON TU SERVIDOR
+ * ------------------------------------------------------------------------- */
+
+/**
+ * Punto de entrada. Llámalo como PRIMERA línea dentro de tu función api():
+ *
+ *   function api(action, payload, token) {
+ *     var wk = wkApi_(action, payload, token); if (wk) return wk;
+ *     ... (tu código de siempre)
+ *
+ * Devuelve null cuando la acción no es del módulo V2, para que tu servidor siga igual.
+ */
+function wkApi_(action, payload, token) {
+  if (typeof action !== 'string' || action.indexOf('wk.') !== 0) return null;
+  try {
+    var fn = WK_ACCIONES[action] || wkExtra_('acciones')[action] || null;
+    if (!fn) return wkErr_('Acción no disponible: ' + action, 'NOPE');
+    return { ok: true, data: fn(payload || {}, token || '') };
+  } catch (e) {
+    if (e && e.wk) return wkErr_(e.message, e.code);
+    console.error('Módulo V2', action, e && e.stack ? e.stack : e);
+    return wkErr_('No se pudo completar la operación. Intenta de nuevo.', 'SRV');
+  }
+}
+
+/**
+ * Solo si tu doPost NO llama a api(): pon esta línea como PRIMERA dentro de doPost(e).
+ *
+ *   function doPost(e) {
+ *     var wkRes = wkDoPost_(e); if (wkRes) return wkRes;
+ *     ...
+ */
+function wkDoPost_(e) {
+  var body = {};
+  try { body = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (x) { return null; }
+  var r = wkApi_(body.a, body.p, body.t);
+  if (!r) return null;
+  return ContentService.createTextOutput(JSON.stringify(r)).setMimeType(ContentService.MimeType.JSON);
+}
+
+/**
+ * Cómo sabe el módulo quién es el usuario: le pregunta a tu propio servidor con
+ * la acción "boot", que ya devuelve { user, tienda }. Así no hay que tocar tu
+ * sistema de sesiones. El resultado se guarda 10 minutos en caché.
+ */
+var WK_FUNCION_SERVIDOR = 'api';   // nombre de tu función principal del servidor
+var WK_ACCION_SESION = 'boot';     // acción que devuelve el usuario de la sesión
+
+/* ---------------------------------------------------------------------------
+ * 2. HOJAS Y CONFIGURACIÓN
+ * ------------------------------------------------------------------------- */
+
+var WK_ZONA = 'America/Bogota';
+
+var WK_HOJAS = {
+  WK_Config: ['clave', 'valor', 'actualizado', 'usuario'],
+  WK_Consentimientos: ['id', 'fecha', 'canal', 'version', 'usuario_id', 'rol', 'nombre', 'email', 'telefono', 'acepta_terminos', 'acepta_datos', 'acepta_ubicacion', 'mayor_edad', 'navegador'],
+  WK_PQR: ['radicado', 'fecha', 'tipo', 'estado', 'vence', 'nombre', 'email', 'telefono', 'usuario_id', 'tienda_id', 'pedido', 'asunto', 'descripcion', 'respuesta', 'fecha_respuesta', 'respondido_por'],
+  WK_Caja: ['id', 'tienda_id', 'estado', 'apertura', 'abierta_por', 'base', 'cierre', 'cerrada_por', 'efectivo_esperado', 'efectivo_contado', 'diferencia', 'total_ventas', 'nota'],
+  WK_CajaMov: ['id', 'caja_id', 'tienda_id', 'fecha', 'tipo', 'metodo', 'valor', 'concepto', 'pedido_id', 'usuario'],
+  WK_FiadoClientes: ['id', 'tienda_id', 'nombre', 'telefono', 'cupo', 'nota', 'activo', 'creado', 'usuario'],
+  WK_FiadoMov: ['id', 'cliente_id', 'tienda_id', 'fecha', 'tipo', 'valor', 'concepto', 'metodo', 'usuario'],
+  WK_TiendaLegal: ['tienda_id', 'nombre_legal', 'tipo_doc', 'documento', 'direccion', 'telefono', 'correo', 'autorizacion_sanitaria', 'director_tecnico', 'vende_licor', 'palabras_licor', 'palabras_formula', 'actualizado', 'usuario']
+};
+
+/** Valores iniciales. Se editan desde la app: Panel → Operador y legal. */
+var WK_CFG_DEFECTO = {
+  OPERADOR_RAZON_SOCIAL: '',
+  OPERADOR_NIT: '',
+  OPERADOR_REPRESENTANTE: '',
+  OPERADOR_DIRECCION: '',
+  OPERADOR_MUNICIPIO: 'Barranco de Loba, Bolívar',
+  OPERADOR_CORREO: 'prod.axv@gmail.com',
+  OPERADOR_CORREO_DATOS: 'prod.axv@gmail.com',
+  OPERADOR_TELEFONO: '',
+  LEGAL_VERSION: '2026-11-26',
+  TARIFA_MENSUAL: 'La que se acuerde por escrito con cada negocio',
+  PQR_PLAZO_DIAS: '15',
+  MOSTRAR_DEMO: 'NO',
+  PALABRAS_LICOR: 'cerveza,aguardiente,ron,whisky,whiskey,vodka,tequila,vino,licor,champaña,champagne,brandy,ginebra,gin,anisado,sangría,sangria,michelada,guaro,pola,six pack,sixpack,águila,aguila,poker,club colombia,costeña,costenita,old parr,buchanan,medellín añejo,tres esquinas,antioqueño',
+  PALABRAS_FORMULA: 'amoxicilina,ampicilina,azitromicina,claritromicina,cefalexina,cefradina,ciprofloxacino,ciprofloxacina,levofloxacino,doxiciclina,clindamicina,metronidazol,trimetoprim,sulfametoxazol,nitrofurantoína,nitrofurantoina,penicilina,dicloxacilina,tramadol,codeína,codeina,morfina,oxicodona,clonazepam,alprazolam,lorazepam,diazepam,zolpidem,fluoxetina,sertralina,escitalopram,amitriptilina,quetiapina,risperidona,haloperidol,carbamazepina,ácido valproico,valproato,fenitoína,levetiracetam,pregabalina,gabapentina,losartán,losartan,enalapril,metformina,glibenclamida,insulina,warfarina,prednisona,prednisolona,dexametasona,sildenafil,tadalafil,misoprostol,isotretinoína,isotretinoina,levotiroxina,atorvastatina,simvastatina,hidroclorotiazida,furosemida,amlodipino'
+};
+
+function wkLibro_() {
+  var props = PropertiesService.getScriptProperties();
+  var id = props.getProperty('WK_SHEET_ID');
+  if (id) return SpreadsheetApp.openById(id);
+  var activo = null;
+  try { activo = SpreadsheetApp.getActiveSpreadsheet(); } catch (e) { activo = null; }
+  if (activo) return activo;
+  var nuevo = SpreadsheetApp.create('La Wuaka · Módulo V2');
+  props.setProperty('WK_SHEET_ID', nuevo.getId());
+  return nuevo;
+}
+
+/** Módulos que se suman a este (V3 vitrina, V4 chat y tableros): sus acciones, hojas y configuración. */
+function wkExtra_(que) {
+  var out = {}; var g = wkGlobal_();
+  [['WK_ACCIONES_V3', 'WK_HOJAS_V3', 'WK_CFG_V3'], ['WK_ACCIONES_V4', 'WK_HOJAS_V4', 'WK_CFG_V4'], ['WK_ACCIONES_V5', 'WK_HOJAS_V5', 'WK_CFG_V5']].forEach(function (m) {
+    var o = g[m[que === 'acciones' ? 0 : que === 'hojas' ? 1 : 2]];
+    if (o) Object.keys(o).forEach(function (k) { out[k] = o[k]; });
+  });
+  return out;
+}
+/** Columnas de una hoja del módulo (V2, V3, V4 o V5). */
+function wkCols_(nombre) { return WK_HOJAS[nombre] || wkExtra_('hojas')[nombre] || null; }
+
+var WK_MEMO = {};
+function wkHoja_(nombre) {
+  if (WK_MEMO[nombre]) return WK_MEMO[nombre];
+  var libro = wkLibro_();
+  var h = libro.getSheetByName(nombre);
+  var cols = wkCols_(nombre);
+  if (!h) {
+    h = libro.insertSheet(nombre);
+    h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+    h.setFrozenRows(1);
+  } else if (h.getLastColumn() < cols.length) {
+    h.getRange(1, 1, 1, cols.length).setValues([cols]).setFontWeight('bold');
+  }
+  WK_MEMO[nombre] = h;
+  return h;
+}
+
+function wkFilas_(nombre) {
+  var h = wkHoja_(nombre); var cols = wkCols_(nombre);
+  var n = h.getLastRow();
+  if (n < 2) return [];
+  var vals = h.getRange(2, 1, n - 1, cols.length).getValues();
+  var out = [];
+  for (var i = 0; i < vals.length; i++) {
+    var o = { _fila: i + 2 };
+    for (var j = 0; j < cols.length; j++) o[cols[j]] = vals[i][j] instanceof Date ? wkFecha_(vals[i][j]) : vals[i][j];
+    out.push(o);
+  }
+  return out;
+}
+
+function wkAgregar_(nombre, obj) {
+  var cols = wkCols_(nombre);
+  wkHoja_(nombre).appendRow(cols.map(function (c) { return obj[c] === undefined ? '' : obj[c]; }));
+  return obj;
+}
+
+function wkActualizar_(nombre, fila, obj) {
+  var cols = wkCols_(nombre);
+  wkHoja_(nombre).getRange(fila, 1, 1, cols.length).setValues([cols.map(function (c) { return obj[c] === undefined ? '' : obj[c]; })]);
+  return obj;
+}
+
+function wkConCandado_(fn) {
+  var lock = LockService.getScriptLock();
+  if (!lock.tryLock(20000)) wkFallar_('El servidor está ocupado. Intenta en unos segundos.', 'BUSY');
+  try { return fn(); } finally { lock.releaseLock(); }
+}
+
+function wkCfg_() {
+  var c = {};
+  Object.keys(WK_CFG_DEFECTO).forEach(function (k) { c[k] = WK_CFG_DEFECTO[k]; });
+  var ex = wkExtra_('cfg'); Object.keys(ex).forEach(function (k) { c[k] = ex[k]; });
+  wkFilas_('WK_Config').forEach(function (r) { if (r.clave) c[String(r.clave)] = String(r.valor); });
+  return c;
+}
+
+/* ---------------------------------------------------------------------------
+ * 3. UTILIDADES
+ * ------------------------------------------------------------------------- */
+
+function wkGlobal_() { return typeof globalThis !== 'undefined' ? globalThis : Function('return this')(); }
+function wkErr_(msg, code) { return { ok: false, error: msg, code: code || 'ERR' }; }
+function wkFallar_(msg, code) { var e = new Error(msg); e.wk = true; e.code = code || 'ERR'; throw e; }
+function wkAhora_() { return Utilities.formatDate(new Date(), WK_ZONA, "yyyy-MM-dd'T'HH:mm:ss"); }
+function wkHoy_() { return Utilities.formatDate(new Date(), WK_ZONA, 'yyyy-MM-dd'); }
+function wkFecha_(d) { return Utilities.formatDate(d, WK_ZONA, "yyyy-MM-dd'T'HH:mm:ss"); }
+function wkId_(p) { return p + Utilities.getUuid().replace(/-/g, '').slice(0, 12); }
+
+/** Texto seguro: recorta, quita saltos raros y evita fórmulas en Sheets (=, +, -, @). */
+function wkTxt_(v, max) {
+  var s = String(v == null ? '' : v).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+  if (max) s = s.slice(0, max);
+  if (/^[=+\-@]/.test(s)) s = "'" + s;
+  return s;
+}
+/** Pesos enteros. Acepta 50000, "50.000", "$ 50.000" o un número de la hoja. */
+function wkNum_(v) { if (typeof v === 'number') return isFinite(v) ? Math.round(v) : 0; var s = String(v == null ? '' : v).trim(); var neg = /^-/.test(s); var n = Number(s.replace(/[^\d]/g, '')) || 0; return neg ? -n : n; }
+function wkSi_(v) { return v === true || String(v).toUpperCase() === 'SI' || String(v).toLowerCase() === 'true'; }
+
+var WK_METODOS = ['efectivo', 'nequi', 'daviplata', 'transferencia', 'datafono', 'otro'];
+function wkMetodo_(v) {
+  var s = String(v || '').toLowerCase().trim();
+  if (!s || /efect|contra/.test(s)) return 'efectivo';
+  if (/nequi/.test(s)) return 'nequi';
+  if (/davi/.test(s)) return 'daviplata';
+  if (/dat[aá]f|tarjeta/.test(s)) return 'datafono';
+  if (/transf|banc/.test(s)) return 'transferencia';
+  return WK_METODOS.indexOf(s) >= 0 ? s : 'otro';
+}
+
+/** Suma días hábiles (lunes a viernes). No descuenta festivos: el plazo real puede ser un poco mayor. */
+function wkDiasHabiles_(dias) {
+  var d = new Date(); var n = 0;
+  while (n < dias) { d.setDate(d.getDate() + 1); var w = d.getDay(); if (w !== 0 && w !== 6) n++; }
+  return Utilities.formatDate(d, WK_ZONA, 'yyyy-MM-dd');
+}
+
+/* ---------------------------------------------------------------------------
+ * 4. SESIÓN Y PERMISOS
+ * ------------------------------------------------------------------------- */
+
+function wkUsuario_(token) {
+  if (!token) return null;
+  var cache = CacheService.getScriptCache();
+  var clave = 'wku_' + Utilities.base64EncodeWebSafe(Utilities.computeDigest(Utilities.DigestAlgorithm.SHA_256, String(token))).slice(0, 40);
+  var guardado = cache.get(clave);
+  if (guardado) return guardado === '-' ? null : JSON.parse(guardado);
+  var fn = wkGlobal_()[WK_FUNCION_SERVIDOR];
+  if (typeof fn !== 'function') wkFallar_('El módulo V2 no encuentra la función ' + WK_FUNCION_SERVIDOR + '() del servidor. Revisa la guía de instalación.', 'CFG');
+  var r = fn(WK_ACCION_SESION, {}, token);
+  var d = r && r.ok ? r.data : null;
+  var u = d && d.user ? d.user : null;
+  if (!u) { cache.put(clave, '-', 120); return null; }
+  var t = d.tienda || null;
+  var yo = {
+    id: String(u.id || ''), rol: String(u.rol || 'cliente'), cargo: String(u.cargo || (u.rol === 'vendedor' ? 'dueno' : '')),
+    tienda_id: String(u.tienda_id || (t && t.id) || ''), nombre: String(u.nombre || ''), email: String(u.email || ''), telefono: String(u.telefono || '')
+  };
+  cache.put(clave, JSON.stringify(yo), 600);
+  return yo;
+}
+
+function wkExigirSesion_(token) {
+  var u = wkUsuario_(token);
+  if (!u) wkFallar_('Tu sesión expiró. Ingresa de nuevo.', 'AUTH');
+  return u;
+}
+function wkEsAdmin_(u) { return u && (u.rol === 'admin' || u.rol === 'gestor'); }
+function wkEsJefe_(u) { return u && u.rol === 'vendedor' && u.cargo !== 'vendedor'; }
+
+/** Devuelve la tienda sobre la que puede operar el usuario (la suya, o cualquiera si es administrador). */
+function wkTiendaDe_(u, p) {
+  if (wkEsAdmin_(u) && p.tienda_id) return String(p.tienda_id);
+  if (u.rol === 'vendedor' && u.tienda_id) return u.tienda_id;
+  wkFallar_('Esta sección es para los negocios.', 'PERM');
+}
+
+/* ---------------------------------------------------------------------------
+ * 5. ACCIONES
+ * ------------------------------------------------------------------------- */
+
+var WK_CLAVES_PUBLICAS = ['OPERADOR_RAZON_SOCIAL', 'OPERADOR_NIT', 'OPERADOR_REPRESENTANTE', 'OPERADOR_DIRECCION', 'OPERADOR_MUNICIPIO', 'OPERADOR_CORREO', 'OPERADOR_CORREO_DATOS', 'OPERADOR_TELEFONO', 'LEGAL_VERSION', 'TARIFA_MENSUAL', 'PQR_PLAZO_DIAS', 'MOSTRAR_DEMO', 'PALABRAS_LICOR', 'PALABRAS_FORMULA'];
+
+var WK_ACCIONES = {
+
+  /* ----- configuración pública y estado de la autorización del usuario ----- */
+  'wk.boot': function (p, t) {
+    var c = wkCfg_(); var pub = {};
+    WK_CLAVES_PUBLICAS.forEach(function (k) { pub[k] = c[k]; });
+    var u = wkUsuario_(t); var consent = null;
+    if (u) {
+      var ultima = null;
+      wkFilas_('WK_Consentimientos').forEach(function (r) { if (String(r.usuario_id) === u.id) ultima = r; });
+      consent = { vigente: !!(ultima && String(ultima.version) === String(c.LEGAL_VERSION)), version: ultima ? String(ultima.version) : '', fecha: ultima ? String(ultima.fecha) : '' };
+    }
+    return { cfg: pub, consent: consent, yo: u ? { rol: u.rol, cargo: u.cargo, tienda_id: u.tienda_id } : null, v: 2 };
+  },
+
+  'wk.cfg.set': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkEsAdmin_(u)) wkFallar_('Solo la administración cambia estos datos.', 'PERM');
+    var cambios = p.cambios || {};
+    return wkConCandado_(function () {
+      var filas = wkFilas_('WK_Config'); var hechas = [];
+      Object.keys(cambios).forEach(function (k) {
+        if (WK_CLAVES_PUBLICAS.indexOf(k) < 0) return;
+        var v = wkTxt_(cambios[k], k.indexOf('PALABRAS') === 0 ? 4000 : 300);
+        var f = filas.filter(function (r) { return r.clave === k; })[0];
+        var obj = { clave: k, valor: v, actualizado: wkAhora_(), usuario: u.nombre || u.id };
+        if (f) wkActualizar_('WK_Config', f._fila, obj); else wkAgregar_('WK_Config', obj);
+        hechas.push(k);
+      });
+      return { guardadas: hechas };
+    });
+  },
+
+  /* ----- autorizaciones de datos (Ley 1581 de 2012, Decreto 1377 de 2013) ----- */
+  'wk.consent': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkSi_(p.acepta_terminos) || !wkSi_(p.acepta_datos)) wkFallar_('Debes aceptar los términos y la política de datos.', 'VAL');
+    return wkConCandado_(function () {
+      return wkGuardarConsent_({ canal: p.canal || 'actualizacion', usuario_id: u.id, rol: u.rol, nombre: u.nombre, email: u.email, telefono: u.telefono }, p);
+    });
+  },
+
+  'wk.consentPublico': function (p) {
+    if (!wkSi_(p.acepta_terminos) || !wkSi_(p.acepta_datos)) wkFallar_('Debes aceptar los términos y la política de datos.', 'VAL');
+    if (!p.email && !p.telefono) wkFallar_('Falta el correo o el teléfono.', 'VAL');
+    return wkConCandado_(function () {
+      return wkGuardarConsent_({ canal: p.canal || 'formulario', usuario_id: '', rol: wkTxt_(p.rol, 30), nombre: wkTxt_(p.nombre, 80), email: wkTxt_(p.email, 120), telefono: wkTxt_(p.telefono, 20) }, p);
+    });
+  },
+
+  'wk.consent.lista': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var filas = wkFilas_('WK_Consentimientos').reverse().slice(0, 500);
+    filas.forEach(function (r) { delete r._fila; });
+    return { filas: filas };
+  },
+
+  /* ----- PQR con radicado (Ley 1480 de 2011, art. 50 literal g) ----- */
+  'wk.pqr.crear': function (p, t) {
+    var u = wkUsuario_(t);
+    var tipo = ['peticion', 'queja', 'reclamo', 'sugerencia', 'datos'].indexOf(p.tipo) >= 0 ? p.tipo : 'peticion';
+    var nombre = wkTxt_(p.nombre || (u && u.nombre), 80); var email = wkTxt_(p.email || (u && u.email), 120); var tel = wkTxt_(p.telefono || (u && u.telefono), 20);
+    var desc = wkTxt_(p.descripcion, 3000);
+    if (nombre.length < 3) wkFallar_('Escribe tu nombre.', 'VAL');
+    if (!email && tel.replace(/\D/g, '').length < 7) wkFallar_('Deja un correo o un celular para responderte.', 'VAL');
+    if (desc.length < 10) wkFallar_('Cuéntanos con más detalle qué pasó.', 'VAL');
+    var cfg = wkCfg_();
+    return wkConCandado_(function () {
+      var anio = wkHoy_().slice(0, 4);
+      var clave = 'PQR_CONSECUTIVO_' + anio;
+      var filas = wkFilas_('WK_Config');
+      var f = filas.filter(function (r) { return r.clave === clave; })[0];
+      var n = (f ? wkNum_(f.valor) : 0) + 1;
+      var obj = { clave: clave, valor: String(n), actualizado: wkAhora_(), usuario: 'sistema' };
+      if (f) wkActualizar_('WK_Config', f._fila, obj); else wkAgregar_('WK_Config', obj);
+      var radicado = 'WK-' + anio + '-' + ('00000' + n).slice(-6);
+      var vence = wkDiasHabiles_(wkNum_(cfg.PQR_PLAZO_DIAS) || 15);
+      wkAgregar_('WK_PQR', {
+        radicado: radicado, fecha: wkAhora_(), tipo: tipo, estado: 'recibida', vence: vence, nombre: nombre, email: email, telefono: tel,
+        usuario_id: u ? u.id : '', tienda_id: wkTxt_(p.tienda_id, 40), pedido: wkTxt_(p.pedido, 40), asunto: wkTxt_(p.asunto, 120), descripcion: desc
+      });
+      return { radicado: radicado, vence: vence };
+    });
+  },
+
+  'wk.pqr.consultar': function (p) {
+    var rad = String(p.radicado || '').trim().toUpperCase();
+    var contacto = String(p.contacto || '').trim().toLowerCase();
+    if (!rad || !contacto) wkFallar_('Escribe el radicado y el correo o celular con que lo enviaste.', 'VAL');
+    var r = wkFilas_('WK_PQR').filter(function (x) { return String(x.radicado).toUpperCase() === rad; })[0];
+    var digitos = contacto.replace(/\D/g, '');
+    var coincide = r && (String(r.email).toLowerCase() === contacto || (digitos.length >= 7 && String(r.telefono).replace(/\D/g, '').slice(-7) === digitos.slice(-7)));
+    if (!coincide) wkFallar_('No encontramos ese radicado con esos datos.', 'NOTFOUND');
+    return { radicado: r.radicado, fecha: r.fecha, tipo: r.tipo, estado: r.estado, vence: r.vence, asunto: r.asunto, respuesta: r.respuesta, fecha_respuesta: r.fecha_respuesta };
+  },
+
+  'wk.pqr.lista': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var todas = wkFilas_('WK_PQR');
+    var vis;
+    if (wkEsAdmin_(u) || u.rol === 'soporte') vis = todas;
+    else if (u.rol === 'vendedor' && u.tienda_id) vis = todas.filter(function (r) { return String(r.tienda_id) === u.tienda_id; });
+    else vis = todas.filter(function (r) { return String(r.usuario_id) === u.id; });
+    if (p.estado) vis = vis.filter(function (r) { return r.estado === p.estado; });
+    vis = vis.reverse().slice(0, 300);
+    vis.forEach(function (r) { delete r._fila; });
+    return { filas: vis, hoy: wkHoy_() };
+  },
+
+  'wk.pqr.responder': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var respuesta = wkTxt_(p.respuesta, 3000);
+    var estado = ['en_tramite', 'respondida', 'cerrada'].indexOf(p.estado) >= 0 ? p.estado : 'respondida';
+    if (respuesta.length < 5) wkFallar_('Escribe la respuesta.', 'VAL');
+    return wkConCandado_(function () {
+      var r = wkFilas_('WK_PQR').filter(function (x) { return x.radicado === p.radicado; })[0];
+      if (!r) wkFallar_('No existe ese radicado.', 'NOTFOUND');
+      var puede = wkEsAdmin_(u) || (u.rol === 'vendedor' && u.tienda_id && String(r.tienda_id) === u.tienda_id);
+      if (!puede) wkFallar_('No puedes responder este radicado.', 'PERM');
+      r.respuesta = respuesta; r.estado = estado; r.fecha_respuesta = wkAhora_(); r.respondido_por = u.nombre || u.id;
+      wkActualizar_('WK_PQR', r._fila, r);
+      return { radicado: r.radicado, estado: estado };
+    });
+  },
+
+  /* ----- caja diaria con arqueo ----- */
+  'wk.caja.estado': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var cajas = wkFilas_('WK_Caja').filter(function (c) { return String(c.tienda_id) === tid; });
+    var abierta = cajas.filter(function (c) { return c.estado === 'abierta'; })[0] || null;
+    var movs = abierta ? wkFilas_('WK_CajaMov').filter(function (m) { return m.caja_id === abierta.id; }) : [];
+    movs.forEach(function (m) { delete m._fila; });
+    var hist = cajas.filter(function (c) { return c.estado === 'cerrada'; }).reverse().slice(0, 30);
+    hist.forEach(function (c) { delete c._fila; });
+    if (abierta) delete abierta._fila;
+    return { caja: abierta, movs: movs, resumen: abierta ? wkResumenCaja_(abierta, movs) : null, historial: hist };
+  },
+
+  'wk.caja.abrir': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var base = wkNum_(p.base); if (base < 0) wkFallar_('La base no puede ser negativa.', 'VAL');
+    return wkConCandado_(function () {
+      var ya = wkFilas_('WK_Caja').filter(function (c) { return String(c.tienda_id) === tid && c.estado === 'abierta'; })[0];
+      if (ya) wkFallar_('Ya hay una caja abierta desde ' + ya.apertura + '. Ciérrala primero.', 'VAL');
+      var c = { id: wkId_('cj'), tienda_id: tid, estado: 'abierta', apertura: wkAhora_(), abierta_por: u.nombre || u.id, base: base };
+      wkAgregar_('WK_Caja', c);
+      return { caja: c };
+    });
+  },
+
+  'wk.caja.mov': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var tipo = ['venta', 'ingreso', 'egreso'].indexOf(p.tipo) >= 0 ? p.tipo : '';
+    var valor = wkNum_(p.valor);
+    if (!tipo) wkFallar_('Tipo de movimiento no válido.', 'VAL');
+    if (valor <= 0) wkFallar_('Escribe un valor mayor que cero.', 'VAL');
+    if (tipo !== 'venta' && wkTxt_(p.concepto, 140).length < 3) wkFallar_('Escribe el concepto del movimiento.', 'VAL');
+    return wkConCandado_(function () {
+      var caja = wkCajaAbierta_(tid);
+      var m = { id: wkId_('mv'), caja_id: caja.id, tienda_id: tid, fecha: wkAhora_(), tipo: tipo, metodo: wkMetodo_(p.metodo), valor: valor, concepto: wkTxt_(p.concepto, 140), pedido_id: '', usuario: u.nombre || u.id };
+      wkAgregar_('WK_CajaMov', m);
+      return { mov: m };
+    });
+  },
+
+  /** Agrega a la caja abierta los pedidos de la app ya entregados, sin repetir los que ya estén. */
+  'wk.caja.importar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var lista = Array.isArray(p.pedidos) ? p.pedidos.slice(0, 200) : [];
+    return wkConCandado_(function () {
+      var caja = wkCajaAbierta_(tid);
+      var ya = {};
+      wkFilas_('WK_CajaMov').forEach(function (m) { if (String(m.tienda_id) === tid && m.pedido_id) ya[String(m.pedido_id)] = 1; });
+      var n = 0; var total = 0;
+      lista.forEach(function (x) {
+        var pid = wkTxt_(x.id, 40); var v = wkNum_(x.total);
+        if (!pid || ya[pid] || v <= 0) return;
+        wkAgregar_('WK_CajaMov', { id: wkId_('mv'), caja_id: caja.id, tienda_id: tid, fecha: wkAhora_(), tipo: 'venta', metodo: wkMetodo_(x.metodo), valor: v, concepto: 'Pedido de la app ' + wkTxt_(x.codigo || pid, 30), pedido_id: pid, usuario: u.nombre || u.id });
+        ya[pid] = 1; n++; total += v;
+      });
+      return { agregados: n, total: total };
+    });
+  },
+
+  'wk.caja.cerrar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (p.contado === undefined || p.contado === '') wkFallar_('Cuenta el efectivo y escribe cuánto hay.', 'VAL');
+    var contado = wkNum_(p.contado);
+    return wkConCandado_(function () {
+      var caja = wkCajaAbierta_(tid);
+      var movs = wkFilas_('WK_CajaMov').filter(function (m) { return m.caja_id === caja.id; });
+      var res = wkResumenCaja_(caja, movs);
+      var c = wkFilas_('WK_Caja').filter(function (x) { return x.id === caja.id; })[0];
+      c.estado = 'cerrada'; c.cierre = wkAhora_(); c.cerrada_por = u.nombre || u.id;
+      c.efectivo_esperado = res.efectivo_esperado; c.efectivo_contado = contado; c.diferencia = contado - res.efectivo_esperado;
+      c.total_ventas = res.total_ventas; c.nota = wkTxt_(p.nota, 300);
+      wkActualizar_('WK_Caja', c._fila, c);
+      delete c._fila;
+      return { caja: c, resumen: res };
+    });
+  },
+
+  /* ----- fiado: clientes, cargos y abonos ----- */
+  'wk.fiado.lista': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var clientes = wkFilas_('WK_FiadoClientes').filter(function (c) { return String(c.tienda_id) === tid; });
+    var movs = wkFilas_('WK_FiadoMov').filter(function (m) { return String(m.tienda_id) === tid; });
+    var saldo = {}; var ultimo = {};
+    movs.forEach(function (m) {
+      var k = String(m.cliente_id); saldo[k] = (saldo[k] || 0) + (m.tipo === 'abono' ? -1 : 1) * wkNum_(m.valor);
+      if (!ultimo[k] || m.fecha > ultimo[k]) ultimo[k] = m.fecha;
+    });
+    var out = clientes.map(function (c) {
+      return { id: c.id, nombre: c.nombre, telefono: c.telefono, cupo: wkNum_(c.cupo), nota: c.nota, activo: c.activo !== false && String(c.activo) !== 'NO', saldo: saldo[c.id] || 0, ultimo: ultimo[c.id] || c.creado };
+    }).sort(function (a, b) { return b.saldo - a.saldo; });
+    var total = out.reduce(function (a, c) { return a + Math.max(0, c.saldo); }, 0);
+    return { clientes: out, total: total };
+  },
+
+  'wk.fiado.cliente': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var nombre = wkTxt_(p.nombre, 80);
+    if (nombre.length < 3) wkFallar_('Escribe el nombre del cliente.', 'VAL');
+    return wkConCandado_(function () {
+      var filas = wkFilas_('WK_FiadoClientes');
+      if (p.id) {
+        var c = filas.filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+        if (!c) wkFallar_('Cliente no encontrado.', 'NOTFOUND');
+        if (!wkEsJefe_(u) && !wkEsAdmin_(u) && wkNum_(p.cupo) !== wkNum_(c.cupo)) wkFallar_('Solo el dueño o el administrador cambia el cupo.', 'PERM');
+        c.nombre = nombre; c.telefono = wkTxt_(p.telefono, 20); c.cupo = wkNum_(p.cupo); c.nota = wkTxt_(p.nota, 200); c.activo = p.activo === false ? 'NO' : 'SI';
+        wkActualizar_('WK_FiadoClientes', c._fila, c); delete c._fila;
+        return { cliente: c };
+      }
+      var nuevo = { id: wkId_('fc'), tienda_id: tid, nombre: nombre, telefono: wkTxt_(p.telefono, 20), cupo: wkNum_(p.cupo), nota: wkTxt_(p.nota, 200), activo: 'SI', creado: wkAhora_(), usuario: u.nombre || u.id };
+      wkAgregar_('WK_FiadoClientes', nuevo);
+      return { cliente: nuevo };
+    });
+  },
+
+  'wk.fiado.mov': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var tipo = p.tipo === 'abono' ? 'abono' : p.tipo === 'cargo' ? 'cargo' : '';
+    var valor = wkNum_(p.valor);
+    if (!tipo) wkFallar_('Tipo no válido.', 'VAL');
+    if (valor <= 0) wkFallar_('Escribe un valor mayor que cero.', 'VAL');
+    return wkConCandado_(function () {
+      var c = wkFilas_('WK_FiadoClientes').filter(function (x) { return x.id === p.cliente_id && String(x.tienda_id) === tid; })[0];
+      if (!c) wkFallar_('Cliente no encontrado.', 'NOTFOUND');
+      var saldo = 0;
+      wkFilas_('WK_FiadoMov').forEach(function (m) { if (m.cliente_id === c.id) saldo += (m.tipo === 'abono' ? -1 : 1) * wkNum_(m.valor); });
+      if (tipo === 'cargo') {
+        if (String(c.activo) === 'NO') wkFallar_('Este cliente tiene el fiado suspendido.', 'VAL');
+        var cupo = wkNum_(c.cupo);
+        if (cupo > 0 && saldo + valor > cupo && !(p.forzar && (wkEsJefe_(u) || wkEsAdmin_(u)))) wkFallar_('Supera el cupo de ' + cupo + '. Saldo actual: ' + saldo + '.', 'CUPO');
+      } else if (valor > saldo) wkFallar_('El abono es mayor que lo que debe (' + saldo + ').', 'VAL');
+      var m = { id: wkId_('fm'), cliente_id: c.id, tienda_id: tid, fecha: wkAhora_(), tipo: tipo, valor: valor, concepto: wkTxt_(p.concepto, 140), metodo: tipo === 'abono' ? wkMetodo_(p.metodo) : '', usuario: u.nombre || u.id };
+      wkAgregar_('WK_FiadoMov', m);
+      var enCaja = false;
+      if (tipo === 'abono' && p.a_caja !== false) {
+        var caja = wkFilas_('WK_Caja').filter(function (x) { return String(x.tienda_id) === tid && x.estado === 'abierta'; })[0];
+        if (caja) {
+          wkAgregar_('WK_CajaMov', { id: wkId_('mv'), caja_id: caja.id, tienda_id: tid, fecha: wkAhora_(), tipo: 'abono_fiado', metodo: m.metodo, valor: valor, concepto: 'Abono de ' + c.nombre, pedido_id: '', usuario: u.nombre || u.id });
+          enCaja = true;
+        }
+      }
+      return { mov: m, saldo: saldo + (tipo === 'abono' ? -valor : valor), en_caja: enCaja };
+    });
+  },
+
+  'wk.fiado.detalle': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var c = wkFilas_('WK_FiadoClientes').filter(function (x) { return x.id === p.cliente_id && String(x.tienda_id) === tid; })[0];
+    if (!c) wkFallar_('Cliente no encontrado.', 'NOTFOUND');
+    delete c._fila;
+    var movs = wkFilas_('WK_FiadoMov').filter(function (m) { return m.cliente_id === c.id; });
+    var saldo = 0; movs.forEach(function (m) { delete m._fila; saldo += (m.tipo === 'abono' ? -1 : 1) * wkNum_(m.valor); });
+    return { cliente: c, movs: movs.reverse(), saldo: saldo };
+  },
+
+  /* ----- ficha legal de la tienda (Ley 1480, art. 53) y reglas de licor y droguería ----- */
+  'wk.tienda.info': function (p) {
+    var r = wkFilas_('WK_TiendaLegal').filter(function (x) { return String(x.tienda_id) === String(p.tienda_id); })[0];
+    if (!r) return { tienda_id: p.tienda_id, completa: false };
+    var doc = String(r.documento || '').replace(/^'/, '');
+    var esNit = r.tipo_doc === 'NIT';
+    return {
+      tienda_id: r.tienda_id, completa: !!(r.nombre_legal && r.documento && r.direccion && r.telefono),
+      nombre_legal: r.nombre_legal, tipo_doc: r.tipo_doc, documento: esNit ? doc : (doc.length > 4 ? '••••' + doc.slice(-4) : doc),
+      direccion: r.direccion, telefono: r.telefono, correo: r.correo, autorizacion_sanitaria: r.autorizacion_sanitaria, director_tecnico: r.director_tecnico,
+      vende_licor: String(r.vende_licor) === 'SI', palabras_licor: r.palabras_licor, palabras_formula: r.palabras_formula, actualizado: r.actualizado
+    };
+  },
+
+  'wk.tienda.propia': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var r = wkFilas_('WK_TiendaLegal').filter(function (x) { return String(x.tienda_id) === tid; })[0] || { tienda_id: tid };
+    delete r._fila;
+    return r;
+  },
+
+  'wk.tienda.legal.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wkEsJefe_(u) && !wkEsAdmin_(u)) wkFallar_('Solo el dueño o el administrador del negocio.', 'PERM');
+    var tipo = ['CC', 'NIT', 'CE', 'PPT'].indexOf(p.tipo_doc) >= 0 ? p.tipo_doc : 'CC';
+    var obj = {
+      tienda_id: tid, nombre_legal: wkTxt_(p.nombre_legal, 120), tipo_doc: tipo, documento: tipo === 'NIT' ? wkTxt_(p.documento, 20).replace(/[^\d\-.]/g, '') : wkTxt_(p.documento, 20).replace(/[^\dA-Za-z]/g, ''),
+      direccion: wkTxt_(p.direccion, 160), telefono: wkTxt_(p.telefono, 20), correo: wkTxt_(p.correo, 120),
+      autorizacion_sanitaria: wkTxt_(p.autorizacion_sanitaria, 120), director_tecnico: wkTxt_(p.director_tecnico, 120),
+      vende_licor: wkSi_(p.vende_licor) ? 'SI' : 'NO', palabras_licor: wkTxt_(p.palabras_licor, 1500), palabras_formula: wkTxt_(p.palabras_formula, 1500),
+      actualizado: wkAhora_(), usuario: u.nombre || u.id
+    };
+    if (obj.nombre_legal.length < 3 || obj.documento.length < 5 || obj.direccion.length < 5 || obj.telefono.replace(/\D/g, '').length < 7) wkFallar_('Completa nombre o razón social, documento, dirección y teléfono.', 'VAL');
+    return wkConCandado_(function () {
+      var r = wkFilas_('WK_TiendaLegal').filter(function (x) { return String(x.tienda_id) === tid; })[0];
+      if (r) wkActualizar_('WK_TiendaLegal', r._fila, obj); else wkAgregar_('WK_TiendaLegal', obj);
+      return obj;
+    });
+  },
+
+  'wk.reglas.multi': function (p) {
+    var ids = (Array.isArray(p.ids) ? p.ids : []).map(String).slice(0, 50);
+    var out = {};
+    wkFilas_('WK_TiendaLegal').forEach(function (r) {
+      if (ids.indexOf(String(r.tienda_id)) >= 0) out[r.tienda_id] = { vende_licor: String(r.vende_licor) === 'SI', palabras_licor: r.palabras_licor, palabras_formula: r.palabras_formula };
+    });
+    return out;
+  }
+};
+
+/* ---------------------------------------------------------------------------
+ * 6. AYUDANTES DE CAJA Y CONSENTIMIENTO
+ * ------------------------------------------------------------------------- */
+
+function wkCajaAbierta_(tid) {
+  var c = wkFilas_('WK_Caja').filter(function (x) { return String(x.tienda_id) === tid && x.estado === 'abierta'; })[0];
+  if (!c) wkFallar_('Primero abre la caja del día.', 'CAJA');
+  return c;
+}
+
+function wkResumenCaja_(caja, movs) {
+  var porMetodo = {}; var ventas = 0; var ingresos = 0; var egresos = 0; var abonos = 0; var efectivo = wkNum_(caja.base);
+  movs.forEach(function (m) {
+    var v = wkNum_(m.valor); var met = m.metodo || 'efectivo';
+    if (m.tipo === 'venta') { ventas += v; porMetodo[met] = (porMetodo[met] || 0) + v; }
+    if (m.tipo === 'abono_fiado') { abonos += v; porMetodo[met] = (porMetodo[met] || 0) + v; }
+    if (m.tipo === 'ingreso') ingresos += v;
+    if (m.tipo === 'egreso') egresos += v;
+    if (met === 'efectivo') efectivo += (m.tipo === 'egreso' ? -v : v);
+  });
+  return { base: wkNum_(caja.base), total_ventas: ventas, abonos_fiado: abonos, ingresos: ingresos, egresos: egresos, por_metodo: porMetodo, efectivo_esperado: efectivo, movimientos: movs.length };
+}
+
+function wkGuardarConsent_(quien, p) {
+  var cfg = wkCfg_();
+  var r = {
+    id: wkId_('ck'), fecha: wkAhora_(), canal: wkTxt_(quien.canal, 40), version: wkTxt_(p.version || cfg.LEGAL_VERSION, 20),
+    usuario_id: quien.usuario_id, rol: quien.rol, nombre: quien.nombre, email: quien.email, telefono: quien.telefono,
+    acepta_terminos: 'SI', acepta_datos: 'SI', acepta_ubicacion: wkSi_(p.acepta_ubicacion) ? 'SI' : 'NO', mayor_edad: wkSi_(p.mayor_edad) ? 'SI' : 'NO',
+    navegador: wkTxt_(p.navegador, 200)
+  };
+  wkAgregar_('WK_Consentimientos', r);
+  return { id: r.id, fecha: r.fecha, version: r.version };
+}
+
+/* ---------------------------------------------------------------------------
+ * 7. INSTALACIÓN Y PRUEBA (ejecutar desde el editor de Apps Script)
+ * ------------------------------------------------------------------------- */
+
+/** Ejecuta esta función UNA vez desde el editor: crea las hojas y pide los permisos. */
+function wkInstalar() {
+  Object.keys(WK_HOJAS).forEach(function (n) { wkHoja_(n); });
+  Object.keys(wkExtra_('hojas')).forEach(function (n) { wkHoja_(n); });
+  var filas = wkFilas_('WK_Config'); var existentes = {};
+  filas.forEach(function (r) { existentes[r.clave] = 1; });
+  var defecto = {}; Object.keys(WK_CFG_DEFECTO).forEach(function (k) { defecto[k] = WK_CFG_DEFECTO[k]; });
+  var ex = wkExtra_('cfg'); Object.keys(ex).forEach(function (k) { defecto[k] = ex[k]; });
+  Object.keys(defecto).forEach(function (k) {
+    if (!existentes[k]) wkAgregar_('WK_Config', { clave: k, valor: defecto[k], actualizado: wkAhora_(), usuario: 'instalación' });
+  });
+  if (typeof wkInstalarV3_ === 'function') wkInstalarV3_();
+  if (typeof wkInstalarV4_ === 'function') wkInstalarV4_();
+  if (typeof wkInstalarV5_ === 'function') wkInstalarV5_();
+  var libro = wkLibro_();
+  console.log('Módulo V2 instalado en: ' + libro.getName() + ' (' + libro.getUrl() + ')');
+  console.log('Función del servidor encontrada: ' + (typeof wkGlobal_()[WK_FUNCION_SERVIDOR] === 'function' ? 'sí' : 'NO, revisa WK_FUNCION_SERVIDOR'));
+  return libro.getUrl();
+}
+
+/** Prueba rápida sin sesión: debe imprimir la configuración pública. */
+function wkProbar() {
+  var r = wkApi_('wk.boot', {}, '');
+  console.log(JSON.stringify(r, null, 2));
+  return r;
+}
+
+
+/* ===== WuakaV3.gs ===== */
+/**
+ * ============================================================================
+ *  LA WUAKA · MÓDULO V3 · VITRINA (servidor, Google Apps Script)
+ *  Pautas con texto animado (etiqueta, precio, precio antes), tipos de
+ *  negocio con foto (incluye Billares), perfil público de cada tienda
+ *  (dueño, promoción de la semana y cupones visibles).
+ *
+ *  Va como un archivo más del proyecto, junto a WuakaV2.gs. No necesita otra
+ *  línea en tu servidor: usa la misma conexión del módulo V2 (wkApi_).
+ *  Todas las respuestas tienen el mismo formato: { ok, data } o { ok, error }.
+ *  Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+var WK_HOJAS_V3 = {
+  WK_PautaExtra: ['clave', 'etiqueta', 'precio', 'precio_antes', 'tienda_id', 'referencial', 'actualizado', 'usuario'],
+  WK_Tipos: ['nombre', 'foto', 'orden', 'activo', 'actualizado', 'usuario'],
+  WK_TiendaPerfil: ['tienda_id', 'dueno_nombre', 'dueno_foto', 'dueno_rol', 'dueno_frase', 'desde', 'promo_titulo', 'promo_texto', 'promo_foto', 'cupones', 'actualizado', 'usuario']
+};
+
+/** Valores iniciales de la vitrina (quedan en la hoja WK_Config). */
+var WK_CFG_V3 = {
+  PAUTAS_SOLO_IMAGEN: 'OCULTAR',   // OCULTAR = las pautas que son solo una imagen con el texto pegado no salen en el slider animado
+  FOTOS_MUESTRA: 'SI',             // SI = mientras no haya fotos reales, se usan fotos de referencia marcadas como tales
+  BOTON_INICIO: 'Entra a la vitrina del pueblo'   // texto del botón grande de la bienvenida (se cambia en Tipos de negocio)
+};
+
+/** Los tipos de negocio del ZODE de Loba (nov. 2026), en el orden de la portada. */
+var WK_TIPOS_DEFECTO = ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Billares', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar'];
+
+var WK_PAUTAS_CLAVES = ['BANNER_1', 'BANNER_2', 'BANNER_3', 'BANNER_4', 'BANNER_5', 'PROMO_1', 'PROMO_2'];
+var WK_CACHE_VITRINA = 'wk3_vitrina';
+
+function wkUrl_(v) {
+  var s = String(v == null ? '' : v).trim();
+  return /^https:\/\/[^\s"'<>]+$/i.test(s) && s.length <= 600 ? s : '';
+}
+function wkTiendaPerfilCache_(tid) { return 'wk3_perfil_' + String(tid).replace(/[^\w-]/g, '').slice(0, 60); }
+function wkOlvidarVitrina_(tid) {
+  var c = CacheService.getScriptCache();
+  c.remove(WK_CACHE_VITRINA);
+  if (tid) c.remove(wkTiendaPerfilCache_(tid));
+}
+
+function wkTiposLista_() {
+  var filas = wkFilas_('WK_Tipos');
+  if (!filas.length) return WK_TIPOS_DEFECTO.map(function (n, i) { return { nombre: n, foto: '', orden: i + 1, activo: true }; });
+  return filas.filter(function (r) { return r.nombre; }).map(function (r) {
+    return { nombre: String(r.nombre), foto: wkUrl_(r.foto), orden: Number(r.orden) || 99, activo: String(r.activo).toUpperCase() !== 'NO' };
+  }).sort(function (a, b) { return a.orden - b.orden; });
+}
+
+function wkCupones_(v) {
+  var lista = [];
+  try { lista = JSON.parse(String(v || '[]')); } catch (e) { lista = []; }
+  if (!Array.isArray(lista)) return [];
+  return lista.slice(0, 3).map(function (c) {
+    return { codigo: String(c.codigo || '').toUpperCase().replace(/[^A-Z0-9\-]/g, '').slice(0, 20), titulo: String(c.titulo || '').slice(0, 30), condicion: String(c.condicion || '').slice(0, 60), vence: String(c.vence || '').slice(0, 40) };
+  }).filter(function (c) { return c.codigo && c.titulo; });
+}
+
+function wkPerfilPublico_(r, tid) {
+  r = r || {};
+  var legal = wkFilas_('WK_TiendaLegal').filter(function (x) { return String(x.tienda_id) === String(tid); })[0];
+  return {
+    tienda_id: String(tid),
+    dueno_nombre: String(r.dueno_nombre || ''), dueno_foto: wkUrl_(r.dueno_foto), dueno_rol: String(r.dueno_rol || ''), dueno_frase: String(r.dueno_frase || ''), desde: String(r.desde || ''),
+    promo_titulo: String(r.promo_titulo || ''), promo_texto: String(r.promo_texto || ''), promo_foto: wkUrl_(r.promo_foto),
+    cupones: wkCupones_(r.cupones),
+    identificado: !!(legal && legal.nombre_legal && legal.documento && legal.direccion && legal.telefono),
+    vende_licor: !!(legal && String(legal.vende_licor) === 'SI')
+  };
+}
+
+var WK_ACCIONES_V3 = {
+
+  /* ----- todo lo que necesita la portada, en una sola llamada (con caché de 5 minutos) ----- */
+  'wk.vitrina': function () {
+    var cache = CacheService.getScriptCache();
+    var g = cache.get(WK_CACHE_VITRINA);
+    if (g) return JSON.parse(g);
+    var c = wkCfg_();
+    var pautas = {};
+    wkFilas_('WK_PautaExtra').forEach(function (r) {
+      if (WK_PAUTAS_CLAVES.indexOf(String(r.clave)) < 0) return;
+      pautas[r.clave] = { etiqueta: String(r.etiqueta || ''), precio: wkNum_(r.precio), precio_antes: wkNum_(r.precio_antes), tienda_id: String(r.tienda_id || ''), referencial: String(r.referencial).toUpperCase() === 'SI' };
+    });
+    var out = { cfg: { PAUTAS_SOLO_IMAGEN: c.PAUTAS_SOLO_IMAGEN || 'OCULTAR', FOTOS_MUESTRA: c.FOTOS_MUESTRA || 'SI', BOTON_INICIO: String(c.BOTON_INICIO || WK_CFG_V3.BOTON_INICIO).replace(/^'(?=[=+\-@])/, '') }, pautas: pautas, tipos: wkTiposLista_() };
+    cache.put(WK_CACHE_VITRINA, JSON.stringify(out), 300);
+    return out;
+  },
+
+  /* ----- datos extra de una pauta (lo demás se guarda con pautaSave, como siempre) ----- */
+  'wk.pauta.extra': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkEsAdmin_(u)) wkFallar_('Solo la administración maneja las pautas.', 'PERM');
+    var k = String(p.clave || '');
+    if (WK_PAUTAS_CLAVES.indexOf(k) < 0) wkFallar_('Pauta desconocida.', 'VAL');
+    var precio = Math.max(0, wkNum_(p.precio)); var antes = Math.max(0, wkNum_(p.precio_antes));
+    if (antes && precio && antes <= precio) wkFallar_('El precio anterior debe ser mayor que el precio de ahora.', 'VAL');
+    if (antes && !precio) wkFallar_('Si pones precio anterior, pon también el precio de ahora.', 'VAL');
+    var obj = { clave: k, etiqueta: wkTxt_(p.etiqueta, 30), precio: precio || '', precio_antes: antes || '', tienda_id: wkTxt_(p.tienda_id, 60), referencial: p.referencial ? 'SI' : 'NO', actualizado: wkAhora_(), usuario: u.nombre || u.id };
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_PautaExtra').filter(function (r) { return r.clave === k; })[0];
+      if (f) wkActualizar_('WK_PautaExtra', f._fila, obj); else wkAgregar_('WK_PautaExtra', obj);
+      wkOlvidarVitrina_();
+      return { clave: k };
+    });
+  },
+
+  /* ----- opciones de la vitrina ----- */
+  'wk.vitrina.cfg': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkEsAdmin_(u)) wkFallar_('Solo la administración cambia estas opciones.', 'PERM');
+    var cambios = {};
+    if (p.PAUTAS_SOLO_IMAGEN) cambios.PAUTAS_SOLO_IMAGEN = p.PAUTAS_SOLO_IMAGEN === 'MOSTRAR' ? 'MOSTRAR' : 'OCULTAR';
+    if (p.FOTOS_MUESTRA) cambios.FOTOS_MUESTRA = p.FOTOS_MUESTRA === 'NO' ? 'NO' : 'SI';
+    if (p.BOTON_INICIO !== undefined) { var bt = wkTxt_(String(p.BOTON_INICIO).replace(/\s+/g, ' ').trim(), 32); if (bt.length < 3) wkFallar_('Escribe el texto del botón (de 3 a 32 letras).', 'VAL'); cambios.BOTON_INICIO = bt; }
+    return wkConCandado_(function () {
+      var filas = wkFilas_('WK_Config');
+      Object.keys(cambios).forEach(function (k) {
+        var f = filas.filter(function (r) { return r.clave === k; })[0];
+        var obj = { clave: k, valor: cambios[k], actualizado: wkAhora_(), usuario: u.nombre || u.id };
+        if (f) wkActualizar_('WK_Config', f._fila, obj); else wkAgregar_('WK_Config', obj);
+      });
+      wkOlvidarVitrina_();
+      return { guardadas: Object.keys(cambios) };
+    });
+  },
+
+  /* ----- tipos de negocio con su foto y su orden ----- */
+  'wk.tipos.set': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkEsAdmin_(u)) wkFallar_('Solo la administración cambia los tipos de negocio.', 'PERM');
+    var lista = Array.isArray(p.tipos) ? p.tipos.slice(0, 30) : [];
+    var vistos = {};
+    var filas = lista.map(function (x, i) {
+      var n = wkTxt_(x.nombre, 40);
+      if (!n || vistos[n.toLowerCase()]) return null; vistos[n.toLowerCase()] = 1;
+      return [n, wkUrl_(x.foto), i + 1, x.activo === false ? 'NO' : 'SI', wkAhora_(), u.nombre || u.id];
+    }).filter(Boolean);
+    if (!filas.length) wkFallar_('Deja al menos un tipo de negocio.', 'VAL');
+    return wkConCandado_(function () {
+      var h = wkHoja_('WK_Tipos'); var n = h.getLastRow();
+      if (n > 1) h.getRange(2, 1, n - 1, WK_HOJAS_V3.WK_Tipos.length).clearContent();
+      h.getRange(2, 1, filas.length, WK_HOJAS_V3.WK_Tipos.length).setValues(filas);
+      wkOlvidarVitrina_();
+      return { tipos: wkTiposLista_() };
+    });
+  },
+
+  /* ----- perfil público de una tienda (con caché de 5 minutos) ----- */
+  'wk.tienda.perfil': function (p) {
+    var tid = String(p.tienda_id || ''); if (!tid) wkFallar_('Falta la tienda.', 'VAL');
+    var cache = CacheService.getScriptCache(); var k = wkTiendaPerfilCache_(tid);
+    var g = cache.get(k); if (g) return JSON.parse(g);
+    var r = wkFilas_('WK_TiendaPerfil').filter(function (x) { return String(x.tienda_id) === tid; })[0];
+    var out = wkPerfilPublico_(r, tid);
+    cache.put(k, JSON.stringify(out), 300);
+    return out;
+  },
+
+  'wk.tienda.perfil.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wkEsJefe_(u) && !wkEsAdmin_(u)) wkFallar_('Solo el dueño o el administrador del negocio.', 'PERM');
+    var cupones = wkCupones_(JSON.stringify(Array.isArray(p.cupones) ? p.cupones : []));
+    var obj = {
+      tienda_id: tid, dueno_nombre: wkTxt_(p.dueno_nombre, 60), dueno_foto: wkUrl_(p.dueno_foto), dueno_rol: wkTxt_(p.dueno_rol, 80), dueno_frase: wkTxt_(p.dueno_frase, 220), desde: wkTxt_(p.desde, 4).replace(/[^\d]/g, ''),
+      promo_titulo: wkTxt_(p.promo_titulo, 50), promo_texto: wkTxt_(p.promo_texto, 120), promo_foto: wkUrl_(p.promo_foto),
+      cupones: JSON.stringify(cupones), actualizado: wkAhora_(), usuario: u.nombre || u.id
+    };
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_TiendaPerfil').filter(function (r) { return String(r.tienda_id) === tid; })[0];
+      if (f) wkActualizar_('WK_TiendaPerfil', f._fila, obj); else wkAgregar_('WK_TiendaPerfil', obj);
+      wkOlvidarVitrina_(tid);
+      return wkPerfilPublico_(obj, tid);
+    });
+  }
+};
+
+/** La llama wkInstalar(): deja los 12 tipos de negocio en su hoja si está vacía. */
+function wkInstalarV3_() {
+  Object.keys(WK_HOJAS_V3).forEach(function (n) { wkHoja_(n); });
+  if (!wkFilas_('WK_Tipos').length) {
+    WK_TIPOS_DEFECTO.forEach(function (n, i) { wkAgregar_('WK_Tipos', { nombre: n, foto: '', orden: i + 1, activo: 'SI', actualizado: wkAhora_(), usuario: 'instalación' }); });
+  }
+  wkOlvidarVitrina_();
+  console.log('Módulo V3 (vitrina) listo: ' + WK_TIPOS_DEFECTO.length + ' tipos de negocio.');
+}
+
+/** Prueba rápida sin sesión: debe imprimir los tipos de negocio y las opciones de la vitrina. */
+function wkProbarV3() {
+  var r = wkApi_('wk.vitrina', {}, '');
+  console.log(JSON.stringify(r, null, 2));
+  return r;
+}
+
+
+/* ===== WuakaV4.gs ===== */
+/**
+ * ============================================================================
+ *  LA WUAKA · MÓDULO V4 · CHAT Y TABLEROS POR TIPO DE NEGOCIO (servidor)
+ *
+ *  1. Chat interno por pedido (cliente ↔ negocio, cliente ↔ domiciliario) y por
+ *     solicitud (reservas, cotizaciones, apartados), con mensajes sin leer.
+ *  2. Tableros: mesas y billares con cuenta y tiempo, comandas, habitaciones,
+ *     cover de discoteca, apartados con abonos, cotizaciones con flete.
+ *     Todo lo que se cobra entra a la Caja del día del módulo V2.
+ *  3. Solicitudes del cliente al negocio: reservar mesa o habitación, pedir
+ *     cotización o apartado. El negocio confirma o rechaza.
+ *
+ *  Va como un archivo más del proyecto, junto a WuakaV2.gs y WuakaV3.gs.
+ *  No necesita otra línea en tu servidor.
+ *
+ *  Quién puede ver un chat de pedido lo decide TU servidor: el módulo le pide
+ *  el pedido con el token del usuario (acción "get"). Si tu servidor se lo
+ *  entrega, el usuario es parte del pedido. Así no se duplican los permisos.
+ *  Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+var WK_HOJAS_V4 = {
+  WK_Chat: ['id', 'ref', 'hilo', 'fecha', 'ms', 'de_id', 'de_rol', 'de_nombre', 'texto', 'tienda_id', 'cliente_id', 'domi_id', 'titulo', 'reporte'],
+  WK_ChatLeido: ['clave', 'usuario_id', 'ref', 'hilo', 'ms'],
+  WK_TableroCfg: ['tienda_id', 'cfg', 'actualizado', 'usuario'],
+  WK_Recursos: ['id', 'tienda_id', 'tipo', 'nombre', 'detalle', 'tarifa', 'unidad', 'estado', 'desde', 'cuenta_id', 'orden', 'activo'],
+  WK_Cuentas: ['id', 'tienda_id', 'recurso_id', 'recurso_nombre', 'estado', 'apertura', 'apertura_ms', 'cierre', 'items', 'tiempo_min', 'valor_tiempo', 'total', 'metodo', 'cliente', 'nota', 'abierta_por', 'cerrada_por'],
+  WK_Cover: ['id', 'tienda_id', 'noche', 'fecha', 'cantidad', 'valor_unit', 'total', 'metodo', 'usuario'],
+  WK_Solicitudes: ['id', 'tienda_id', 'tienda_nombre', 'tipo', 'cliente_id', 'cliente_nombre', 'telefono', 'fecha', 'hora', 'personas', 'noches', 'detalle', 'direccion', 'estado', 'respuesta', 'valor', 'creado', 'actualizado'],
+  WK_Apartados: ['id', 'tienda_id', 'cliente', 'telefono', 'detalle', 'total', 'abonado', 'estado', 'vence', 'creado', 'usuario', 'abonos'],
+  WK_Cotizaciones: ['id', 'tienda_id', 'numero', 'cliente', 'telefono', 'direccion', 'items', 'flete', 'total', 'estado', 'solicitud_id', 'creado', 'usuario']
+};
+
+var WK_CFG_V4 = {
+  CHAT_HORAS_CIERRE: '48',        // horas que el chat de un pedido sigue abierto después de entregado o cancelado
+  NOTIFICAR_FUNCION: ''           // opcional: nombre de la función de TU servidor que crea notificaciones (ver la guía)
+};
+
+var WK_ESTADOS_FINALES = ['entregado', 'cancelado', 'rechazado'];
+var WK_TIPOS_SOL = { reserva_mesa: 'Reserva de mesa', reserva_habitacion: 'Reserva de habitación', cotizacion: 'Cotización', apartado: 'Apartado' };
+
+/* ---------------------------------------------------------------------------
+ * Ayudantes
+ * ------------------------------------------------------------------------- */
+function wkMs_() { return Date.now(); }
+function wkJson_(v, def) { try { var x = JSON.parse(String(v || '')); return x == null ? def : x; } catch (e) { return def; } }
+function wkLimite_(clave, max, seg) {
+  var c = CacheService.getScriptCache(); var k = 'wk4_lim_' + clave; var n = Number(c.get(k) || 0);
+  if (n >= max) wkFallar_('Vas muy rápido. Espera un momento y vuelve a intentar.', 'LIM');
+  c.put(k, String(n + 1), seg);
+}
+function wkEsStaffDe_(u, tid) { return wkEsAdmin_(u) || (u.rol === 'vendedor' && String(u.tienda_id) === String(tid)); }
+function wkTableroCfg_(tid) {
+  var r = wkFilas_('WK_TableroCfg').filter(function (x) { return String(x.tienda_id) === String(tid); })[0];
+  return r ? wkJson_(r.cfg, {}) : {};
+}
+function wkOlvidarTablero_(tid) { CacheService.getScriptCache().remove('wk4_pub_' + String(tid).replace(/[^\w-]/g, '').slice(0, 60)); }
+function wkNotificar_(usuarios, titulo, mensaje, ref) {
+  var nombre = String(wkCfg_().NOTIFICAR_FUNCION || '').trim(); if (!nombre) return;
+  var fn = wkGlobal_()[nombre]; if (typeof fn !== 'function') return;
+  usuarios.filter(Boolean).forEach(function (id) { try { fn(String(id), titulo, mensaje, ref); } catch (e) { console.warn('Notificación no enviada: ' + e.message); } });
+}
+/** Pide el pedido a TU servidor con el token del usuario. Si no se lo entrega, no es parte del pedido. */
+function wkPedido_(id, token) {
+  var fn = wkGlobal_()[WK_FUNCION_SERVIDOR];
+  if (typeof fn !== 'function') wkFallar_('El módulo no encuentra la función del servidor.', 'CFG');
+  var r = fn('get', { e: 'Pedidos', id: String(id) }, token);
+  if (!r || !r.ok || !r.data) wkFallar_('No tienes acceso a este pedido.', 'PERM');
+  return r.data;
+}
+/** Quién es el usuario en la conversación y si puede escribir. */
+function wkConversacion_(ref, hilo, u, token) {
+  ref = String(ref || ''); hilo = hilo === 'domi' ? 'domi' : 'tienda';
+  var cache = CacheService.getScriptCache(); var ck = 'wk4_cv_' + u.id + '_' + ref.replace(/[^\w:-]/g, '').slice(0, 60) + '_' + hilo;
+  var g = cache.get(ck); if (g) return JSON.parse(g);
+  var c;
+  if (/^P:[\w-]+$/.test(ref)) {
+    var o = wkPedido_(ref.slice(2), token);
+    var rol = String(o.cliente_id) === u.id ? 'cliente' : (u.rol === 'vendedor' && String(o.tienda_id) === u.tienda_id) ? 'tienda' : (u.rol === 'repartidor' && String(o.repartidor_id) === u.id) ? 'domi' : '';
+    if (!rol || (hilo === 'tienda' && rol === 'domi') || (hilo === 'domi' && rol === 'tienda')) wkFallar_('Esta conversación no es tuya.', 'PERM');
+    if (hilo === 'domi' && !o.repartidor_id) wkFallar_('El pedido todavía no tiene domiciliario.', 'VAL');
+    var fin = WK_ESTADOS_FINALES.indexOf(String(o.estado)) >= 0;
+    var horas = Number(wkCfg_().CHAT_HORAS_CIERRE) || 48; var upd = Number(o.upd) || 0;
+    c = { ref: ref, hilo: hilo, rol: rol, tienda_id: String(o.tienda_id || ''), cliente_id: String(o.cliente_id || ''), domi_id: String(o.repartidor_id || ''),
+      titulo: 'Pedido ' + (o.codigo || o.id), tienda_nombre: String(o.tienda_nombre || ''), cliente_nombre: String(o.cliente_nombre || ''), domi_nombre: String(o.repartidor_nombre || ''),
+      cerrado: fin && upd > 0 && (wkMs_() - upd) > horas * 3600000 };
+  } else if (/^S:[\w-]+$/.test(ref)) {
+    var s = wkFilas_('WK_Solicitudes').filter(function (x) { return x.id === ref.slice(2); })[0];
+    if (!s) wkFallar_('La solicitud no existe.', 'VAL');
+    var r2 = String(s.cliente_id) === u.id ? 'cliente' : wkEsStaffDe_(u, s.tienda_id) && u.rol === 'vendedor' ? 'tienda' : '';
+    if (!r2 || hilo !== 'tienda') wkFallar_('Esta conversación no es tuya.', 'PERM');
+    c = { ref: ref, hilo: 'tienda', rol: r2, tienda_id: String(s.tienda_id), cliente_id: String(s.cliente_id), domi_id: '', titulo: (WK_TIPOS_SOL[s.tipo] || 'Solicitud'), tienda_nombre: String(s.tienda_nombre || ''), cliente_nombre: String(s.cliente_nombre || ''), domi_nombre: '', cerrado: false };
+  } else wkFallar_('Conversación no válida.', 'VAL');
+  cache.put(ck, JSON.stringify(c), 90);
+  return c;
+}
+function wkMensaje_(c, u, texto, auto) {
+  var m = { id: wkId_('ms'), ref: c.ref, hilo: c.hilo, fecha: wkAhora_(), ms: wkMs_(), de_id: u.id, de_rol: c.rol, de_nombre: c.rol === 'tienda' ? (c.tienda_nombre || u.nombre) : (u.nombre || ''), texto: texto, tienda_id: c.tienda_id, cliente_id: c.cliente_id, domi_id: c.domi_id, titulo: c.titulo, reporte: '' };
+  wkAgregar_('WK_Chat', m);
+  var cache = CacheService.getScriptCache();
+  [c.cliente_id, c.domi_id, 'T' + c.tienda_id].forEach(function (x) { if (x) cache.remove('wk4_pend_' + x); });
+  if (!auto) {
+    var para = c.rol === 'cliente' ? (c.hilo === 'domi' ? [c.domi_id] : []) : [c.cliente_id];
+    wkNotificar_(para, 'Mensaje de ' + (m.de_nombre || 'La Wuaka'), texto.slice(0, 120), c.ref);
+  }
+  delete m.reporte; return m;
+}
+function wkLeido_(u, ref, hilo, ms) {
+  var clave = u.id + '|' + ref + '|' + hilo;
+  var f = wkFilas_('WK_ChatLeido').filter(function (x) { return x.clave === clave; })[0];
+  if (f) { if (Number(f.ms) < ms) wkActualizar_('WK_ChatLeido', f._fila, { clave: clave, usuario_id: u.id, ref: ref, hilo: hilo, ms: ms }); }
+  else wkAgregar_('WK_ChatLeido', { clave: clave, usuario_id: u.id, ref: ref, hilo: hilo, ms: ms });
+  CacheService.getScriptCache().remove('wk4_pend_' + (u.rol === 'vendedor' ? 'T' + u.tienda_id : u.id));
+}
+/** Valor del tiempo: por hora en bloques de 15 minutos; por noche en noches completas. Redondeado a $100. */
+function wkValorTiempo_(tarifa, unidad, min) {
+  tarifa = wkNum_(tarifa); if (!tarifa || min <= 0) return 0;
+  if (unidad === 'noche') return tarifa * Math.max(1, Math.ceil(min / 1440));
+  if (unidad === 'hora') return Math.round(tarifa * Math.ceil(min / 15) / 4 / 100) * 100;
+  return 0;
+}
+function wkItems_(lista) {
+  return (Array.isArray(lista) ? lista : []).slice(0, 80).map(function (x) {
+    return { n: wkTxt_(x.n, 80), p: Math.max(0, wkNum_(x.p)), c: Math.max(0, Math.min(999, Number(x.c) || 0)), e: ['pedido', 'listo', 'servido'].indexOf(x.e) >= 0 ? x.e : 'pedido', id: wkTxt_(x.id, 40) };
+  }).filter(function (x) { return x.n && x.c > 0; });
+}
+function wkSumaItems_(items) { return items.reduce(function (a, x) { return a + x.p * Math.round(x.c * 1000) / 1000; }, 0); }
+function wkCajaMov_(tid, tipo, metodo, valor, concepto, u) {
+  var caja = wkCajaAbierta_(tid);
+  var m = { id: wkId_('mv'), caja_id: caja.id, tienda_id: tid, fecha: wkAhora_(), tipo: tipo, metodo: wkMetodo_(metodo), valor: Math.round(valor), concepto: wkTxt_(concepto, 140), pedido_id: '', usuario: u.nombre || u.id };
+  wkAgregar_('WK_CajaMov', m); return m;
+}
+function wkNoche_() { var d = new Date(wkMs_() - 6 * 3600000); return Utilities.formatDate(d, 'America/Bogota', 'yyyy-MM-dd'); }
+/** Quita la comilla que protege de fórmulas en la hoja, solo para mostrar. */
+function wkTextoVer_(s) { return String(s == null ? '' : s).replace(/^'(?=[=+\-@])/, ''); }
+function wkSinFila_(r) { if (r) delete r._fila; return r; }
+function wkRecursoPub_(r) { return { id: r.id, tipo: r.tipo, nombre: String(r.nombre), detalle: String(r.detalle || ''), tarifa: wkNum_(r.tarifa), unidad: String(r.unidad || ''), estado: String(r.estado || 'libre') }; }
+
+var WK_ACCIONES_V4 = {
+
+  /* ======================= CHAT ======================= */
+  'wk.chat.enviar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var texto = String(p.texto == null ? '' : p.texto).replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F]/g, '').trim();
+    if (!texto) wkFallar_('Escribe el mensaje.', 'VAL');
+    if (texto.length > 600) wkFallar_('El mensaje es muy largo (máximo 600 caracteres).', 'VAL');
+    wkLimite_('msg_' + u.id, 20, 60);
+    var c = wkConversacion_(p.ref, p.hilo, u, t);
+    if (c.cerrado) wkFallar_('Esta conversación se cerró porque el pedido terminó. Si tienes un problema, radica una PQR.', 'CERRADO');
+    return wkConCandado_(function () { var m = wkMensaje_(c, u, wkTxt_(texto, 600), false); wkLeido_(u, c.ref, c.hilo, m.ms); return { mensaje: m }; });
+  },
+
+  'wk.chat.leer': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var c = wkConversacion_(p.ref, p.hilo, u, t);
+    var desde = Number(p.desde) || 0;
+    var msgs = wkFilas_('WK_Chat').filter(function (m) { return m.ref === c.ref && m.hilo === c.hilo && Number(m.ms) > desde; })
+      .slice(-200).map(function (m) { return { id: m.id, ms: Number(m.ms), fecha: m.fecha, de_id: m.de_id, de_rol: m.de_rol, de_nombre: m.de_nombre, texto: wkTextoVer_(m.texto), mio: m.de_id === u.id }; });
+    if (msgs.length) wkConCandado_(function () { wkLeido_(u, c.ref, c.hilo, msgs[msgs.length - 1].ms); });
+    var otro = c.rol === 'cliente' ? (c.hilo === 'domi' ? c.domi_nombre || 'Domiciliario' : c.tienda_nombre || 'Negocio') : (c.cliente_nombre || 'Cliente');
+    return { info: { ref: c.ref, hilo: c.hilo, titulo: c.titulo, con: otro, yo: c.rol, cerrado: c.cerrado }, mensajes: msgs };
+  },
+
+  /** Conversaciones del usuario con su último mensaje y cuántos no ha leído. */
+  'wk.chat.pendientes': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var staff = u.rol === 'vendedor' && u.tienda_id;
+    var cache = CacheService.getScriptCache(); var ck = 'wk4_pend_' + (staff ? 'T' + u.tienda_id : u.id);
+    var g = cache.get(ck); if (g && !staff) return JSON.parse(g);
+    var leidos = {};
+    wkFilas_('WK_ChatLeido').forEach(function (x) { if (x.usuario_id === u.id) leidos[x.ref + '|' + x.hilo] = Number(x.ms) || 0; });
+    var convs = {};
+    wkFilas_('WK_Chat').forEach(function (m) {
+      var mia = m.cliente_id === u.id || (staff && m.tienda_id === u.tienda_id && m.hilo === 'tienda') || (u.rol === 'repartidor' && m.domi_id === u.id && m.hilo === 'domi');
+      if (!mia) return;
+      var k = m.ref + '|' + m.hilo;
+      var cv = convs[k] || (convs[k] = { ref: m.ref, hilo: m.hilo, titulo: m.titulo, ultimo: '', ms: 0, de: '', sin_leer: 0, con: '' });
+      var ms = Number(m.ms) || 0;
+      if (ms >= cv.ms) { cv.ms = ms; cv.ultimo = wkTextoVer_(m.texto).slice(0, 90); cv.de = m.de_nombre; }
+      var yo = m.cliente_id === u.id ? 'cliente' : (m.hilo === 'domi' ? 'domi' : 'tienda');
+      if (m.de_rol !== yo) { cv.con = m.de_nombre || cv.con; if (ms > (leidos[k] || 0)) cv.sin_leer++; }
+    });
+    var lista = Object.keys(convs).map(function (k) { return convs[k]; }).sort(function (a, b) { return b.ms - a.ms; }).slice(0, 60);
+    var out = { total: lista.reduce(function (a, c) { return a + c.sin_leer; }, 0), conversaciones: lista };
+    if (!staff) cache.put(ck, JSON.stringify(out), 15);
+    return out;
+  },
+
+  'wk.chat.reportar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var motivo = wkTxt_(p.motivo, 200); if (motivo.length < 3) wkFallar_('Cuéntanos por qué reportas el mensaje.', 'VAL');
+    return wkConCandado_(function () {
+      var m = wkFilas_('WK_Chat').filter(function (x) { return x.id === p.id; })[0];
+      if (!m) wkFallar_('El mensaje no existe.', 'VAL');
+      wkConversacion_(m.ref, m.hilo, u, t);
+      if (m.de_id === u.id) wkFallar_('No puedes reportar tu propio mensaje.', 'VAL');
+      m.reporte = wkAhora_() + ' · ' + (u.nombre || u.id) + ': ' + motivo;
+      wkActualizar_('WK_Chat', m._fila, m);
+      return { reportado: true };
+    });
+  },
+
+  'wk.chat.reportados': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    return wkFilas_('WK_Chat').filter(function (m) { return m.reporte; }).reverse().slice(0, 100).map(function (m) { return { id: m.id, fecha: m.fecha, ref: m.ref, titulo: m.titulo, de: m.de_nombre, de_rol: m.de_rol, texto: m.texto, reporte: m.reporte }; });
+  },
+
+  /* ======================= CONFIGURACIÓN DEL TABLERO ======================= */
+  /** Lo público de un negocio: opciones y estado de mesas o habitaciones (sin cuentas ni clientes). Caché de 20 s. */
+  'wk.tablero.pub': function (p) {
+    var tid = String(p.tienda_id || ''); if (!tid) wkFallar_('Falta la tienda.', 'VAL');
+    var cache = CacheService.getScriptCache(); var ck = 'wk4_pub_' + tid.replace(/[^\w-]/g, '').slice(0, 60);
+    var g = cache.get(ck); if (g) return JSON.parse(g);
+    var cfg = wkTableroCfg_(tid);
+    var rec = wkFilas_('WK_Recursos').filter(function (r) { return String(r.tienda_id) === tid && String(r.activo) !== 'NO'; })
+      .sort(function (a, b) { return (Number(a.orden) || 0) - (Number(b.orden) || 0); }).map(wkRecursoPub_);
+    var out = { cfg: { cover_precio: wkNum_(cfg.cover_precio), cover_nota: String(cfg.cover_nota || ''), reservas_mesa: !!cfg.reservas_mesa, reservas_habitacion: !!cfg.reservas_habitacion, cotizaciones: !!cfg.cotizaciones, apartados: !!cfg.apartados, paso_a_paso: cfg.paso_a_paso !== false, mesas_publicas: !!cfg.mesas_publicas, cobro_billar: cfg.cobro_billar === 'chico' ? 'chico' : 'hora', precio_chico: wkNum_(cfg.precio_chico), nota_publica: String(cfg.nota_publica || '') }, recursos: cfg.mesas_publicas || rec.some(function (r) { return r.tipo !== 'mesa'; }) ? rec : [] };
+    cache.put(ck, JSON.stringify(out), 20);
+    return out;
+  },
+
+  'wk.tablero.cfg.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wkEsJefe_(u) && !wkEsAdmin_(u)) wkFallar_('Solo el dueño o el administrador del negocio.', 'PERM');
+    var c = p.cfg || {};
+    var cfg = { cover_precio: Math.max(0, wkNum_(c.cover_precio)), cover_nota: wkTxt_(c.cover_nota, 120), reservas_mesa: !!c.reservas_mesa, reservas_habitacion: !!c.reservas_habitacion, cotizaciones: !!c.cotizaciones, apartados: !!c.apartados, paso_a_paso: c.paso_a_paso !== false, mesas_publicas: !!c.mesas_publicas, cobro_billar: c.cobro_billar === 'chico' ? 'chico' : 'hora', precio_chico: Math.max(0, wkNum_(c.precio_chico)), nota_publica: wkTxt_(c.nota_publica, 160) };
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_TableroCfg').filter(function (x) { return String(x.tienda_id) === tid; })[0];
+      var obj = { tienda_id: tid, cfg: JSON.stringify(cfg), actualizado: wkAhora_(), usuario: u.nombre || u.id };
+      if (f) wkActualizar_('WK_TableroCfg', f._fila, obj); else wkAgregar_('WK_TableroCfg', obj);
+      wkOlvidarTablero_(tid);
+      return { cfg: cfg };
+    });
+  },
+
+  /* ======================= MESAS, BILLARES Y HABITACIONES ======================= */
+  'wk.recursos': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var cuentas = {};
+    wkFilas_('WK_Cuentas').forEach(function (c) { if (String(c.tienda_id) === tid && c.estado === 'abierta') cuentas[c.id] = c; });
+    var rec = wkFilas_('WK_Recursos').filter(function (r) { return String(r.tienda_id) === tid; }).sort(function (a, b) { return (Number(a.orden) || 0) - (Number(b.orden) || 0); });
+    var sueltas = Object.keys(cuentas).map(function (k) { return cuentas[k]; }).filter(function (c) { return !c.recurso_id; });
+    return {
+      cfg: wkTableroCfg_(tid),
+      recursos: rec.map(function (r) { var c = cuentas[r.cuenta_id]; var o = wkSinFila_(r); o.tarifa = wkNum_(o.tarifa); o.cuenta = c ? { id: c.id, apertura: c.apertura, apertura_ms: Number(c.apertura_ms), items: wkJson_(c.items, []), cliente: c.cliente, nota: c.nota } : null; return o; }),
+      sueltas: sueltas.map(function (c) { return { id: c.id, apertura: c.apertura, apertura_ms: Number(c.apertura_ms), items: wkJson_(c.items, []), cliente: c.cliente, nota: c.nota }; }),
+      ahora: wkMs_()
+    };
+  },
+
+  'wk.recurso.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wkEsJefe_(u) && !wkEsAdmin_(u)) wkFallar_('Solo el dueño o el administrador del negocio.', 'PERM');
+    var tipo = ['mesa', 'billar', 'habitacion'].indexOf(p.tipo) >= 0 ? p.tipo : 'mesa';
+    var nombre = wkTxt_(p.nombre, 40); if (!nombre) wkFallar_('Escribe el nombre o número.', 'VAL');
+    var unidad = tipo === 'habitacion' ? 'noche' : tipo === 'billar' ? 'hora' : '';
+    return wkConCandado_(function () {
+      var f = p.id ? wkFilas_('WK_Recursos').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0] : null;
+      if (p.id && !f) wkFallar_('No existe.', 'VAL');
+      var n = wkFilas_('WK_Recursos').filter(function (x) { return String(x.tienda_id) === tid; }).length;
+      if (!f && n >= 60) wkFallar_('Máximo 60 mesas o habitaciones por negocio.', 'VAL');
+      var obj = { id: f ? f.id : wkId_('rc'), tienda_id: tid, tipo: tipo, nombre: nombre, detalle: wkTxt_(p.detalle, 60), tarifa: Math.max(0, wkNum_(p.tarifa)), unidad: unidad, estado: f ? f.estado : 'libre', desde: f ? f.desde : '', cuenta_id: f ? f.cuenta_id : '', orden: p.orden != null ? Number(p.orden) || 0 : (f ? f.orden : n + 1), activo: p.activo === false ? 'NO' : 'SI' };
+      if (f) wkActualizar_('WK_Recursos', f._fila, obj); else wkAgregar_('WK_Recursos', obj);
+      wkOlvidarTablero_(tid);
+      return { recurso: obj };
+    });
+  },
+
+  'wk.recurso.borrar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wkEsJefe_(u) && !wkEsAdmin_(u)) wkFallar_('Solo el dueño o el administrador del negocio.', 'PERM');
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_Recursos').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!f) wkFallar_('No existe.', 'VAL');
+      if (f.cuenta_id) wkFallar_('Tiene una cuenta abierta. Ciérrala primero.', 'VAL');
+      f.activo = 'NO'; f.nombre = f.nombre + ' (quitada)'; wkActualizar_('WK_Recursos', f._fila, f);
+      wkOlvidarTablero_(tid);
+      return { quitado: true };
+    });
+  },
+
+  'wk.recurso.estado': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var est = ['libre', 'reservada', 'aseo'].indexOf(p.estado) >= 0 ? p.estado : '';
+    if (!est) wkFallar_('Estado no válido.', 'VAL');
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_Recursos').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!f) wkFallar_('No existe.', 'VAL');
+      if (f.cuenta_id) wkFallar_('Tiene una cuenta abierta. Ciérrala primero.', 'VAL');
+      f.estado = est; f.desde = est === 'libre' ? '' : wkAhora_(); wkActualizar_('WK_Recursos', f._fila, f);
+      wkOlvidarTablero_(tid);
+      return { recurso: wkSinFila_(f) };
+    });
+  },
+
+  /** Abre una cuenta: en una mesa, billar o habitación (queda ocupada y empieza el tiempo) o suelta (para llevar). */
+  'wk.cuenta.abrir': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    return wkConCandado_(function () {
+      var r = null;
+      if (p.recurso_id) {
+        r = wkFilas_('WK_Recursos').filter(function (x) { return x.id === p.recurso_id && String(x.tienda_id) === tid; })[0];
+        if (!r || String(r.activo) === 'NO') wkFallar_('No existe.', 'VAL');
+        if (r.cuenta_id) wkFallar_(r.nombre + ' ya tiene una cuenta abierta.', 'VAL');
+      }
+      var c = { id: wkId_('ct'), tienda_id: tid, recurso_id: r ? r.id : '', recurso_nombre: r ? r.nombre : 'Para llevar', estado: 'abierta', apertura: wkAhora_(), apertura_ms: wkMs_(), cierre: '', items: JSON.stringify(wkItems_(p.items)), tiempo_min: '', valor_tiempo: '', total: '', metodo: '', cliente: wkTxt_(p.cliente, 60), nota: wkTxt_(p.nota, 120), abierta_por: u.nombre || u.id, cerrada_por: '' };
+      wkAgregar_('WK_Cuentas', c);
+      if (r) { r.estado = 'ocupada'; r.desde = c.apertura; r.cuenta_id = c.id; wkActualizar_('WK_Recursos', r._fila, r); wkOlvidarTablero_(tid); }
+      c.items = wkJson_(c.items, []); return { cuenta: c };
+    });
+  },
+
+  'wk.cuenta.items': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var items = wkItems_(p.items);
+    return wkConCandado_(function () {
+      var c = wkFilas_('WK_Cuentas').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!c || c.estado !== 'abierta') wkFallar_('La cuenta ya no está abierta.', 'VAL');
+      c.items = JSON.stringify(items); if (p.cliente != null) c.cliente = wkTxt_(p.cliente, 60); if (p.nota != null) c.nota = wkTxt_(p.nota, 120);
+      wkActualizar_('WK_Cuentas', c._fila, c);
+      return { items: items, subtotal: wkSumaItems_(items) };
+    });
+  },
+
+  /** Cierra la cuenta: suma tiempo + consumo y lo registra como venta en la caja abierta. */
+  'wk.cuenta.cerrar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var anular = !!p.anular;
+    if (anular && !wkEsJefe_(u) && !wkEsAdmin_(u)) wkFallar_('Solo el dueño o el administrador anula una cuenta.', 'PERM');
+    return wkConCandado_(function () {
+      var c = wkFilas_('WK_Cuentas').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!c || c.estado !== 'abierta') wkFallar_('La cuenta ya no está abierta.', 'VAL');
+      var r = c.recurso_id ? wkFilas_('WK_Recursos').filter(function (x) { return x.id === c.recurso_id; })[0] : null;
+      var min = Math.max(0, Math.round((wkMs_() - (Number(c.apertura_ms) || wkMs_())) / 60000));
+      var items = wkJson_(c.items, []);
+      var vt = r ? wkValorTiempo_(r.tarifa, r.unidad, min) : 0;
+      var total = Math.round(vt + wkSumaItems_(items));
+      var mov = null;
+      if (!anular && total > 0 && !p.sin_caja) mov = wkCajaMov_(tid, 'venta', p.metodo, total, (r ? r.nombre : 'Cuenta') + (vt ? ' · ' + min + ' min' : '') + (items.length ? ' · ' + items.length + ' productos' : ''), u);
+      c.estado = anular ? 'anulada' : 'cerrada'; c.cierre = wkAhora_(); c.tiempo_min = min; c.valor_tiempo = vt; c.total = total; c.metodo = wkMetodo_(p.metodo); c.cerrada_por = u.nombre || u.id;
+      if (anular) c.nota = (c.nota ? c.nota + ' · ' : '') + 'Anulada: ' + wkTxt_(p.motivo, 80);
+      wkActualizar_('WK_Cuentas', c._fila, c);
+      if (r) { r.estado = r.tipo === 'habitacion' ? 'aseo' : 'libre'; r.desde = r.tipo === 'habitacion' ? wkAhora_() : ''; r.cuenta_id = ''; wkActualizar_('WK_Recursos', r._fila, r); wkOlvidarTablero_(tid); }
+      return { cuenta: { id: c.id, recurso: c.recurso_nombre, tiempo_min: min, valor_tiempo: vt, consumo: total - vt, total: total, metodo: c.metodo, estado: c.estado }, en_caja: !!mov };
+    });
+  },
+
+  'wk.cuentas.hist': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    return wkFilas_('WK_Cuentas').filter(function (c) { return String(c.tienda_id) === tid && c.estado !== 'abierta'; }).reverse().slice(0, 60)
+      .map(function (c) { return { id: c.id, recurso: c.recurso_nombre, apertura: c.apertura, cierre: c.cierre, tiempo_min: Number(c.tiempo_min) || 0, total: wkNum_(c.total), metodo: c.metodo, estado: c.estado, cerrada_por: c.cerrada_por }; });
+  },
+
+  /* ======================= COVER DE DISCOTECA ======================= */
+  'wk.cover.registrar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var n = Math.floor(Number(p.cantidad) || 0); if (n < 1 || n > 200) wkFallar_('Cantidad no válida.', 'VAL');
+    var vu = wkNum_(p.valor_unit) || wkNum_(wkTableroCfg_(tid).cover_precio); if (vu <= 0) wkFallar_('Define el valor del cover.', 'VAL');
+    return wkConCandado_(function () {
+      var mov = wkCajaMov_(tid, 'venta', p.metodo, n * vu, 'Cover · ' + n + (n === 1 ? ' entrada' : ' entradas'), u);
+      wkAgregar_('WK_Cover', { id: wkId_('cv'), tienda_id: tid, noche: wkNoche_(), fecha: wkAhora_(), cantidad: n, valor_unit: vu, total: n * vu, metodo: mov.metodo, usuario: u.nombre || u.id });
+      return WK_ACCIONES_V4['wk.cover.noche']({ tienda_id: tid }, t);
+    });
+  },
+
+  'wk.cover.noche': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); var noche = wkNoche_();
+    var regs = wkFilas_('WK_Cover').filter(function (c) { return String(c.tienda_id) === tid && c.noche === noche; });
+    return { noche: noche, entradas: regs.reduce(function (a, c) { return a + (Number(c.cantidad) || 0); }, 0), total: regs.reduce(function (a, c) { return a + wkNum_(c.total); }, 0), registros: regs.reverse().slice(0, 30).map(function (c) { return { fecha: c.fecha, cantidad: Number(c.cantidad), total: wkNum_(c.total), metodo: c.metodo, usuario: c.usuario }; }) };
+  },
+
+  /* ======================= SOLICITUDES DEL CLIENTE ======================= */
+  'wk.sol.crear': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var tid = wkTxt_(p.tienda_id, 60); var tipo = WK_TIPOS_SOL[p.tipo] ? p.tipo : '';
+    if (!tid || !tipo) wkFallar_('Solicitud no válida.', 'VAL');
+    var cfg = wkTableroCfg_(tid);
+    var permitido = { reserva_mesa: cfg.reservas_mesa, reserva_habitacion: cfg.reservas_habitacion, cotizacion: cfg.cotizaciones, apartado: cfg.apartados }[tipo];
+    if (!permitido) wkFallar_('Este negocio no recibe ese tipo de solicitud por la app.', 'VAL');
+    var tel = String(p.telefono || u.telefono || '').replace(/[^\d]/g, '').slice(-10);
+    if (tel.length < 7) wkFallar_('Escribe un teléfono de contacto.', 'VAL');
+    var detalle = wkTxt_(p.detalle, 500);
+    if ((tipo === 'cotizacion' || tipo === 'apartado') && detalle.length < 4) wkFallar_('Cuéntale al negocio qué necesitas.', 'VAL');
+    if (tipo.indexOf('reserva') === 0 && !/^\d{4}-\d{2}-\d{2}$/.test(String(p.fecha || ''))) wkFallar_('Elige la fecha.', 'VAL');
+    wkLimite_('sol_' + u.id, 6, 3600);
+    return wkConCandado_(function () {
+      var abiertas = wkFilas_('WK_Solicitudes').filter(function (s) { return s.cliente_id === u.id && String(s.tienda_id) === tid && s.estado === 'pendiente'; }).length;
+      if (abiertas >= 3) wkFallar_('Ya tienes 3 solicitudes pendientes con este negocio. Espera su respuesta.', 'VAL');
+      var s = { id: wkId_('sl'), tienda_id: tid, tienda_nombre: wkTxt_(p.tienda_nombre, 80), tipo: tipo, cliente_id: u.id, cliente_nombre: u.nombre || '', telefono: tel, fecha: wkTxt_(p.fecha, 10), hora: wkTxt_(p.hora, 5), personas: Math.max(0, Math.min(500, Number(p.personas) || 0)) || '', noches: Math.max(0, Math.min(60, Number(p.noches) || 0)) || '', detalle: detalle, direccion: wkTxt_(p.direccion, 160), estado: 'pendiente', respuesta: '', valor: '', creado: wkAhora_(), actualizado: wkAhora_() };
+      wkAgregar_('WK_Solicitudes', s);
+      var resumen = WK_TIPOS_SOL[tipo] + (s.fecha ? ' para el ' + s.fecha : '') + (s.hora ? ' a las ' + s.hora : '') + (s.personas ? ' · ' + s.personas + ' personas' : '') + (s.noches ? ' · ' + s.noches + ' noches' : '') + (detalle ? '\n' + detalle : '') + (s.direccion ? '\nDirección: ' + s.direccion : '');
+      var c = { ref: 'S:' + s.id, hilo: 'tienda', rol: 'cliente', tienda_id: tid, cliente_id: u.id, domi_id: '', titulo: WK_TIPOS_SOL[tipo], tienda_nombre: s.tienda_nombre, cliente_nombre: s.cliente_nombre };
+      wkMensaje_(c, u, resumen, true);
+      return { solicitud: s };
+    });
+  },
+
+  'wk.sol.mias': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkFilas_('WK_Solicitudes').filter(function (s) { return s.cliente_id === u.id; }).reverse().slice(0, 60).map(wkSinFila_);
+  },
+
+  'wk.sol.tienda': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    return wkFilas_('WK_Solicitudes').filter(function (s) { return String(s.tienda_id) === tid; }).reverse().slice(0, 100).map(wkSinFila_);
+  },
+
+  'wk.sol.responder': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var est = ['confirmada', 'rechazada', 'atendida'].indexOf(p.estado) >= 0 ? p.estado : '';
+    if (!est) wkFallar_('Elige confirmar, rechazar o marcar como atendida.', 'VAL');
+    var resp = wkTxt_(p.respuesta, 400); if (est === 'rechazada' && resp.length < 3) wkFallar_('Cuéntale al cliente por qué no se puede.', 'VAL');
+    return wkConCandado_(function () {
+      var s = wkFilas_('WK_Solicitudes').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!s) wkFallar_('No existe.', 'VAL');
+      if (s.estado === 'cancelada') wkFallar_('El cliente canceló esta solicitud.', 'VAL');
+      s.estado = est; s.respuesta = resp; s.valor = wkNum_(p.valor) || ''; s.actualizado = wkAhora_();
+      wkActualizar_('WK_Solicitudes', s._fila, s);
+      var c = { ref: 'S:' + s.id, hilo: 'tienda', rol: 'tienda', tienda_id: tid, cliente_id: s.cliente_id, domi_id: '', titulo: WK_TIPOS_SOL[s.tipo], tienda_nombre: s.tienda_nombre, cliente_nombre: s.cliente_nombre };
+      var txt = (est === 'confirmada' ? '✅ Confirmada' : est === 'rechazada' ? '❌ No se puede' : '✔️ Atendida') + (s.valor ? ' · Valor: $' + String(s.valor).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '') + (resp ? '\n' + resp : '');
+      wkMensaje_(c, u, txt, false);
+      return { solicitud: wkSinFila_(s) };
+    });
+  },
+
+  'wk.sol.cancelar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkConCandado_(function () {
+      var s = wkFilas_('WK_Solicitudes').filter(function (x) { return x.id === p.id && x.cliente_id === u.id; })[0];
+      if (!s) wkFallar_('No existe.', 'VAL');
+      if (['pendiente', 'confirmada'].indexOf(s.estado) < 0) wkFallar_('Esta solicitud ya terminó.', 'VAL');
+      s.estado = 'cancelada'; s.actualizado = wkAhora_(); wkActualizar_('WK_Solicitudes', s._fila, s);
+      var c = { ref: 'S:' + s.id, hilo: 'tienda', rol: 'cliente', tienda_id: s.tienda_id, cliente_id: u.id, domi_id: '', titulo: WK_TIPOS_SOL[s.tipo], tienda_nombre: s.tienda_nombre, cliente_nombre: s.cliente_nombre };
+      wkMensaje_(c, u, 'Cancelé la solicitud.', true);
+      return { solicitud: wkSinFila_(s) };
+    });
+  },
+
+  /* ======================= APARTADOS CON ABONOS ======================= */
+  'wk.apartados': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    return wkFilas_('WK_Apartados').filter(function (a) { return String(a.tienda_id) === tid; }).reverse().slice(0, 150).map(function (a) { a = wkSinFila_(a); a.total = wkNum_(a.total); a.abonado = wkNum_(a.abonado); a.abonos = wkJson_(a.abonos, []); return a; });
+  },
+
+  'wk.apartado.crear': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var total = wkNum_(p.total); var abono = wkNum_(p.abono);
+    var cliente = wkTxt_(p.cliente, 60); var detalle = wkTxt_(p.detalle, 200);
+    if (!cliente || !detalle) wkFallar_('Escribe el cliente y lo que aparta.', 'VAL');
+    if (total <= 0) wkFallar_('Escribe el valor total.', 'VAL');
+    if (abono > total) wkFallar_('El abono no puede ser mayor que el total.', 'VAL');
+    return wkConCandado_(function () {
+      var a = { id: wkId_('ap'), tienda_id: tid, cliente: cliente, telefono: wkTxt_(p.telefono, 20).replace(/[^\d+ ]/g, ''), detalle: detalle, total: total, abonado: 0, estado: 'activo', vence: wkTxt_(p.vence, 10), creado: wkAhora_(), usuario: u.nombre || u.id, abonos: '[]' };
+      if (abono > 0) { var m = wkCajaMov_(tid, 'ingreso', p.metodo, abono, 'Abono apartado · ' + cliente, u); a.abonado = abono; a.abonos = JSON.stringify([{ f: m.fecha, v: abono, m: m.metodo }]); }
+      wkAgregar_('WK_Apartados', a);
+      a.abonos = wkJson_(a.abonos, []); return { apartado: a };
+    });
+  },
+
+  'wk.apartado.abonar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); var v = wkNum_(p.valor);
+    if (v <= 0) wkFallar_('Escribe el valor del abono.', 'VAL');
+    return wkConCandado_(function () {
+      var a = wkFilas_('WK_Apartados').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!a || a.estado !== 'activo') wkFallar_('El apartado no está activo.', 'VAL');
+      var saldo = wkNum_(a.total) - wkNum_(a.abonado);
+      if (v > saldo) wkFallar_('El abono supera el saldo ($' + saldo + ').', 'VAL');
+      var m = wkCajaMov_(tid, 'ingreso', p.metodo, v, 'Abono apartado · ' + a.cliente, u);
+      var ab = wkJson_(a.abonos, []); ab.push({ f: m.fecha, v: v, m: m.metodo });
+      a.abonado = wkNum_(a.abonado) + v; a.abonos = JSON.stringify(ab); wkActualizar_('WK_Apartados', a._fila, a);
+      return { abonado: a.abonado, saldo: wkNum_(a.total) - a.abonado };
+    });
+  },
+
+  'wk.apartado.estado': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var est = ['entregado', 'cancelado'].indexOf(p.estado) >= 0 ? p.estado : ''; if (!est) wkFallar_('Estado no válido.', 'VAL');
+    return wkConCandado_(function () {
+      var a = wkFilas_('WK_Apartados').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!a || a.estado !== 'activo') wkFallar_('El apartado no está activo.', 'VAL');
+      if (est === 'entregado' && wkNum_(a.abonado) < wkNum_(a.total)) wkFallar_('Falta pagar $' + (wkNum_(a.total) - wkNum_(a.abonado)) + '. Registra el último abono antes de entregar.', 'VAL');
+      a.estado = est; wkActualizar_('WK_Apartados', a._fila, a);
+      return { estado: est };
+    });
+  },
+
+  /* ======================= COTIZACIONES CON FLETE ======================= */
+  'wk.cots': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    return wkFilas_('WK_Cotizaciones').filter(function (c) { return String(c.tienda_id) === tid; }).reverse().slice(0, 100).map(function (c) { c = wkSinFila_(c); c.items = wkJson_(c.items, []); c.flete = wkNum_(c.flete); c.total = wkNum_(c.total); return c; });
+  },
+
+  'wk.cot.guardar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var items = wkItems_(p.items); if (!items.length) wkFallar_('Agrega al menos un producto.', 'VAL');
+    var flete = Math.max(0, wkNum_(p.flete)); var total = Math.round(wkSumaItems_(items) + flete);
+    return wkConCandado_(function () {
+      var todas = wkFilas_('WK_Cotizaciones').filter(function (c) { return String(c.tienda_id) === tid; });
+      var f = p.id ? todas.filter(function (c) { return c.id === p.id; })[0] : null;
+      if (p.id && !f) wkFallar_('No existe.', 'VAL');
+      if (f && f.estado === 'vendida') wkFallar_('Ya se vendió; crea una nueva.', 'VAL');
+      var obj = { id: f ? f.id : wkId_('cq'), tienda_id: tid, numero: f ? f.numero : 'COT-' + ('0000' + (todas.length + 1)).slice(-4), cliente: wkTxt_(p.cliente, 60), telefono: wkTxt_(p.telefono, 20).replace(/[^\d+ ]/g, ''), direccion: wkTxt_(p.direccion, 160), items: JSON.stringify(items), flete: flete, total: total, estado: ['borrador', 'enviada', 'aceptada'].indexOf(p.estado) >= 0 ? p.estado : 'borrador', solicitud_id: wkTxt_(p.solicitud_id, 40), creado: f ? f.creado : wkAhora_(), usuario: u.nombre || u.id };
+      if (f) wkActualizar_('WK_Cotizaciones', f._fila, obj); else wkAgregar_('WK_Cotizaciones', obj);
+      obj.items = items; return { cotizacion: obj };
+    });
+  },
+
+  'wk.cot.vender': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    return wkConCandado_(function () {
+      var c = wkFilas_('WK_Cotizaciones').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!c) wkFallar_('No existe.', 'VAL'); if (c.estado === 'vendida') wkFallar_('Ya se vendió.', 'VAL');
+      wkCajaMov_(tid, 'venta', p.metodo, wkNum_(c.total), c.numero + ' · ' + (c.cliente || 'Cotización'), u);
+      c.estado = 'vendida'; wkActualizar_('WK_Cotizaciones', c._fila, c);
+      return { estado: 'vendida' };
+    });
+  }
+};
+
+/** La llama wkInstalar(). */
+function wkInstalarV4_() {
+  Object.keys(WK_HOJAS_V4).forEach(function (n) { wkHoja_(n); });
+  console.log('Módulo V4 (chat y tableros) listo.');
+}
+
+/** Opcional (activador de tiempo, una vez al mes): borra los mensajes de chat de más de 180 días. */
+function wkLimpiarChat() {
+  var h = wkHoja_('WK_Chat'); var lim = Date.now() - 180 * 86400000;
+  var filas = wkFilas_('WK_Chat'); var borrar = filas.filter(function (m) { return Number(m.ms) < lim && !m.reporte; }).map(function (m) { return m._fila; }).sort(function (a, b) { return b - a; });
+  borrar.forEach(function (f) { h.deleteRow(f); });
+  console.log('Mensajes borrados: ' + borrar.length);
+}
+
+function wkProbarV4() {
+  var r = wkApi_('wk.tablero.pub', { tienda_id: 'prueba' }, '');
+  console.log(JSON.stringify(r, null, 2));
+  return r;
+}
+
+
+/* ===== WuakaV5.gs ===== */
+/**
+ * ============================================================================
+ *  LA WUAKA · MÓDULO V5 · PUNTO DE VENTA E INVENTARIO (servidor)
+ *
+ *  1. Inventario de cada negocio: código de barras o QR, existencias, mínimo,
+ *     tallas y colores (Almacén), lote y fecha de vencimiento (Farmacia) y
+ *     productos que se venden con fórmula médica.
+ *  2. Punto de venta: vende por código, por QR o por nombre; calcula el cambio,
+ *     descuenta el inventario (primero lo que vence antes) y registra la venta
+ *     en la Caja del día del módulo V2.
+ *  3. Historial de movimientos de inventario y anulación de ventas.
+ *
+ *  Va como un archivo más del proyecto, junto a WuakaV2, V3 y V4.
+ *  No necesita otra línea en tu servidor.
+ *
+ *  El precio de cada producto lo pone el catálogo de siempre (tu servidor):
+ *  el módulo lo pide con la acción "get" y nunca confía en el precio que llega
+ *  del celular. Si el producto controla existencias en el catálogo, al vender
+ *  se descuentan también allí (acción "save" de tu servidor).
+ *  Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+var WK_HOJAS_V5 = {
+  WK_Inventario: ['id', 'tienda_id', 'producto_id', 'nombre', 'variante', 'talla', 'color', 'codigo', 'stock', 'stock_min', 'precio', 'lote', 'vence', 'formula', 'activo', 'actualizado', 'usuario'],
+  WK_InvMov: ['id', 'tienda_id', 'inv_id', 'producto_id', 'fecha', 'tipo', 'cantidad', 'saldo', 'referencia', 'nota', 'usuario'],
+  WK_Ventas: ['id', 'tienda_id', 'numero', 'fecha', 'ms', 'items', 'total', 'metodo', 'recibido', 'cambio', 'formula', 'estado', 'motivo', 'usuario', 'stock_web']
+};
+var WK_CFG_V5 = {
+  POS_DESCONTAR_CATALOGO: 'SI',   // SI = al vender, también baja las existencias del producto en el catálogo de la app
+  POS_DIAS_VENCE: '60'            // días antes del vencimiento en que el inventario avisa
+};
+
+/* ---------------------------------------------------------------------------
+ * Ayudantes
+ * ------------------------------------------------------------------------- */
+function wkEsJefeDe_(u, tid) { return wkEsAdmin_(u) || (wkEsJefe_(u) && String(u.tienda_id) === String(tid)); }
+function wkExigirStaff_(u, tid) { if (!wkEsStaffDe_(u, tid)) wkFallar_('Solo el equipo de este negocio.', 'PERM'); }
+function wkExigirJefe_(u, tid) { if (!wkEsJefeDe_(u, tid)) wkFallar_('Solo el dueño o el administrador del negocio.', 'PERM'); }
+function wkSi_(v) { return v === true || String(v).toUpperCase() === 'SI' || String(v).toLowerCase() === 'true'; }
+function wkFecha_(v) { var s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : ''; }
+function wkSumarDias_(fecha, dias) { var d = new Date(fecha + 'T12:00:00'); d.setDate(d.getDate() + dias); return Utilities.formatDate(d, WK_ZONA, 'yyyy-MM-dd'); }
+function wkCodigo_(v) { return String(v == null ? '' : v).replace(/[^\w\-.:/]/g, '').slice(0, 64); }
+
+/** Llama a TU servidor con el token del usuario. */
+function wkBase_(accion, payload, token) {
+  var fn = wkGlobal_()[WK_FUNCION_SERVIDOR];
+  if (typeof fn !== 'function') wkFallar_('El módulo no encuentra la función del servidor.', 'CFG');
+  return fn(accion, payload, token);
+}
+/** Producto del catálogo, visto con el permiso del usuario. */
+function wkProducto_(id, token, cache) {
+  id = String(id || ''); if (!id) wkFallar_('Falta el producto.', 'VAL');
+  if (cache && cache[id]) return cache[id];
+  var r = wkBase_('get', { e: 'Productos', id: id }, token);
+  if (!r || !r.ok || !r.data) wkFallar_('Ese producto no existe en el catálogo.', 'VAL');
+  if (cache) cache[id] = r.data;
+  return r.data;
+}
+function wkInvPub_(r) {
+  return { id: r.id, producto_id: String(r.producto_id || ''), nombre: wkTextoVer_(r.nombre), variante: wkTextoVer_(r.variante), talla: wkTextoVer_(r.talla), color: wkTextoVer_(r.color),
+    codigo: String(r.codigo || ''), stock: wkNum_(r.stock), stock_min: wkNum_(r.stock_min), precio: wkNum_(r.precio), lote: wkTextoVer_(r.lote), vence: wkFecha_(r.vence),
+    formula: wkSi_(r.formula), activo: String(r.activo) !== 'NO', actualizado: String(r.actualizado || '') };
+}
+function wkInvDe_(tid) { return wkFilas_('WK_Inventario').filter(function (r) { return String(r.tienda_id) === String(tid) && String(r.activo) !== 'NO'; }); }
+function wkMov_(tid, inv, tipo, cantidad, saldo, ref, nota, u) {
+  wkAgregar_('WK_InvMov', { id: wkId_('im'), tienda_id: tid, inv_id: inv.id, producto_id: inv.producto_id, fecha: wkAhora_(), tipo: tipo, cantidad: cantidad, saldo: saldo, referencia: wkTxt_(ref, 40), nota: wkTxt_(nota, 140), usuario: u.nombre || u.id });
+}
+/** Lee un código escaneado: QR propio (WUAKA:I:<id>) o código de barras. */
+function wkLeerCodigo_(v) {
+  var s = String(v || '').trim(); var m = s.match(/^(?:WUAKA|MUAKA):I:([\w-]+)$/i);
+  return m ? { inv_id: m[1] } : { codigo: wkCodigo_(s) };
+}
+
+var WK_ACCIONES_V5 = {
+
+  /* ======================= INVENTARIO ======================= */
+  'wk.inv.list': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var hoy = wkHoy_(); var lim = wkSumarDias_(hoy, Math.max(1, wkNum_(wkCfg_().POS_DIAS_VENCE) || 60));
+    var items = wkInvDe_(tid).map(wkInvPub_);
+    var alertas = { bajos: 0, por_vencer: 0, vencidos: 0 };
+    items.forEach(function (x) {
+      x.bajo = x.stock_min > 0 && x.stock <= x.stock_min;
+      x.vencido = !!x.vence && x.vence < hoy && x.stock > 0;
+      x.por_vencer = !!x.vence && !x.vencido && x.vence <= lim && x.stock > 0;
+      if (x.bajo) alertas.bajos++; if (x.vencido) alertas.vencidos++; if (x.por_vencer) alertas.por_vencer++;
+    });
+    items.sort(function (a, b) { return a.nombre.localeCompare(b.nombre) || a.variante.localeCompare(b.variante) || (a.vence || '9').localeCompare(b.vence || '9'); });
+    return { items: items, alertas: alertas, hoy: hoy, dias_vence: wkNum_(wkCfg_().POS_DIAS_VENCE) || 60 };
+  },
+
+  'wk.inv.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirJefe_(u, tid);
+    var prod = wkProducto_(p.producto_id, t);
+    if (String(prod.tienda_id) !== String(tid)) wkFallar_('Ese producto es de otro negocio.', 'PERM');
+    var talla = wkTxt_(p.talla, 20), color = wkTxt_(p.color, 30);
+    var variante = [talla ? 'Talla ' + String(talla).replace(/^'/, '') : '', String(color).replace(/^'/, '')].filter(String).join(' · ');
+    var codigo = wkCodigo_(p.codigo); var vence = wkFecha_(p.vence);
+    if (p.vence && !vence) wkFallar_('La fecha de vencimiento no es válida.', 'VAL');
+    var stockMin = Math.max(0, wkNum_(p.stock_min)); var precio = Math.max(0, wkNum_(p.precio));
+    return wkConCandado_(function () {
+      var todas = wkFilas_('WK_Inventario').filter(function (r) { return String(r.tienda_id) === tid; });
+      var f = p.id ? todas.filter(function (r) { return r.id === p.id; })[0] : null;
+      if (p.id && !f) wkFallar_('Ese registro de inventario no existe.', 'VAL');
+      if (codigo && todas.some(function (r) { return r.codigo === codigo && String(r.activo) !== 'NO' && (!f || r.id !== f.id) && !(String(r.producto_id) === String(prod.id) && String(r.variante) === wkTxt_(variante, 60)); }))
+        wkFallar_('Ese código ya lo tiene otro producto de tu inventario.', 'VAL');
+      if (!f && todas.length >= 3000) wkFallar_('Máximo 3.000 registros de inventario por negocio.', 'VAL');
+      var obj = { id: f ? f.id : wkId_('iv'), tienda_id: tid, producto_id: String(prod.id), nombre: wkTxt_(prod.nombre, 120), variante: wkTxt_(variante, 60), talla: talla, color: color, codigo: codigo,
+        stock: f ? wkNum_(f.stock) : Math.max(0, wkNum_(p.stock)), stock_min: stockMin, precio: precio, lote: wkTxt_(p.lote, 30), vence: vence, formula: wkSi_(p.formula) ? 'SI' : 'NO', activo: 'SI', actualizado: wkAhora_(), usuario: u.nombre || u.id };
+      if (f) wkActualizar_('WK_Inventario', f._fila, obj); else wkAgregar_('WK_Inventario', obj);
+      if (!f && obj.stock) wkMov_(tid, obj, 'entrada', obj.stock, obj.stock, '', 'Existencias iniciales', u);
+      return { item: wkInvPub_(obj) };
+    });
+  },
+
+  /** Entrada de mercancía (suma) o conteo (deja la cantidad contada). */
+  'wk.inv.mov': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirJefe_(u, tid);
+    var tipo = p.tipo === 'conteo' ? 'conteo' : p.tipo === 'entrada' ? 'entrada' : '';
+    if (!tipo) wkFallar_('Elige entrada o conteo.', 'VAL');
+    var n = wkNum_(p.cantidad);
+    if (tipo === 'entrada' && n <= 0) wkFallar_('Escribe cuántas unidades entraron.', 'VAL');
+    if (tipo === 'conteo' && n < 0) wkFallar_('El conteo no puede ser negativo.', 'VAL');
+    if (n > 1000000) wkFallar_('Esa cantidad es demasiado grande.', 'VAL');
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_Inventario').filter(function (r) { return r.id === p.id && String(r.tienda_id) === tid; })[0];
+      if (!f) wkFallar_('Ese registro de inventario no existe.', 'VAL');
+      var antes = wkNum_(f.stock); var nuevo = tipo === 'entrada' ? antes + n : n;
+      f.stock = nuevo; f.actualizado = wkAhora_(); f.usuario = u.nombre || u.id;
+      if (p.lote !== undefined && tipo === 'entrada') f.lote = wkTxt_(p.lote, 30) || f.lote;
+      if (p.vence && tipo === 'entrada') { var v = wkFecha_(p.vence); if (!v) wkFallar_('La fecha de vencimiento no es válida.', 'VAL'); f.vence = v; }
+      var fila = f._fila; delete f._fila; wkActualizar_('WK_Inventario', fila, f);
+      wkMov_(tid, f, tipo, tipo === 'entrada' ? n : nuevo - antes, nuevo, '', p.nota, u);
+      return { item: wkInvPub_(f), antes: antes };
+    });
+  },
+
+  'wk.inv.borrar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirJefe_(u, tid);
+    return wkConCandado_(function () {
+      var f = wkFilas_('WK_Inventario').filter(function (r) { return r.id === p.id && String(r.tienda_id) === tid; })[0];
+      if (!f) wkFallar_('Ese registro de inventario no existe.', 'VAL');
+      f.activo = 'NO'; f.actualizado = wkAhora_(); var fila = f._fila; delete f._fila; wkActualizar_('WK_Inventario', fila, f);
+      return { ok: true };
+    });
+  },
+
+  'wk.inv.movs': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    return wkFilas_('WK_InvMov').filter(function (m) { return String(m.tienda_id) === tid && (!p.inv_id || m.inv_id === p.inv_id); }).reverse().slice(0, 60)
+      .map(function (m) { return { fecha: String(m.fecha), tipo: m.tipo, cantidad: wkNum_(m.cantidad), saldo: wkNum_(m.saldo), referencia: wkTextoVer_(m.referencia), nota: wkTextoVer_(m.nota), usuario: wkTextoVer_(m.usuario), inv_id: m.inv_id }; });
+  },
+
+  /** Busca lo escaneado o escrito: QR propio, código de barras o nombre. */
+  'wk.inv.buscar': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var q = wkLeerCodigo_(p.q); var inv = wkInvDe_(tid);
+    var hits = q.inv_id ? inv.filter(function (r) { return r.id === q.inv_id; }) : q.codigo ? inv.filter(function (r) { return r.codigo === q.codigo; }) : [];
+    return { items: hits.map(wkInvPub_) };
+  },
+
+  /** Público: tallas y colores con existencias de un producto (sin cantidades exactas). */
+  'wk.inv.pub': function (p) {
+    var pid = String(p.producto_id || ''); if (!pid) return { variantes: [] };
+    var vs = {}; wkFilas_('WK_Inventario').forEach(function (r) {
+      if (String(r.producto_id) !== pid || String(r.activo) === 'NO' || !r.variante || wkNum_(r.stock) <= 0) return;
+      vs[r.variante] = { variante: wkTextoVer_(r.variante), talla: wkTextoVer_(r.talla), color: wkTextoVer_(r.color), pocas: wkNum_(r.stock) <= 2 };
+    });
+    return { variantes: Object.keys(vs).map(function (k) { return vs[k]; }) };
+  },
+
+  /* ======================= PUNTO DE VENTA ======================= */
+  /**
+   * items: [{ inv_id } | { producto_id }, c]. Sin inv_id, vende del primer
+   * registro con existencias que venza antes (o sin control si no hay registro).
+   */
+  'wk.pos.vender': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var pedido = (Array.isArray(p.items) ? p.items : []).slice(0, 80);
+    if (!pedido.length) wkFallar_('Agrega al menos un producto.', 'VAL');
+    var hoy = wkHoy_(); var cache = {};
+    // Precios del catálogo, antes del candado (tu servidor puede usar su propio candado).
+    var mapa = {}; wkInvDe_(tid).forEach(function (r) { mapa[r.id] = String(r.producto_id); });
+    pedido.forEach(function (x) { var pid = x.inv_id ? mapa[x.inv_id] : x.producto_id; if (pid && !cache[pid]) wkProducto_(pid, t, cache); });
+    wkCajaAbierta_(tid);
+    var res = wkConCandado_(function () {
+      wkCajaAbierta_(tid);
+      var filas = wkFilas_('WK_Inventario').filter(function (r) { return String(r.tienda_id) === tid && String(r.activo) !== 'NO'; });
+      var usado = {}; var lineas = []; var total = 0; var conFormula = false;
+      pedido.forEach(function (x) {
+        var c = wkNum_(x.c); if (c <= 0 || c > 9999) wkFallar_('Revisa las cantidades.', 'VAL');
+        var origen = [];
+        if (x.inv_id) {
+          var f = filas.filter(function (r) { return r.id === x.inv_id; })[0];
+          if (!f) wkFallar_('Un producto ya no está en el inventario. Vuelve a buscarlo.', 'VAL');
+          origen = [f];
+        } else {
+          origen = filas.filter(function (r) { return String(r.producto_id) === String(x.producto_id) && !r.variante; })
+            .sort(function (a, b) { return (wkFecha_(a.vence) || '9999').localeCompare(wkFecha_(b.vence) || '9999'); });
+        }
+        var prod = wkProducto_(origen[0] ? origen[0].producto_id : x.producto_id, t, cache);
+        if (String(prod.tienda_id) !== tid) wkFallar_('Hay un producto de otro negocio en la venta.', 'PERM');
+        var nombre = String(prod.nombre || (origen[0] && origen[0].nombre) || 'Producto');
+        if (!origen.length) {   // sin control de inventario en este módulo
+          var pu = wkNum_(prod.precio); if (pu <= 0) wkFallar_('"' + nombre + '" no tiene precio en el catálogo.', 'VAL');
+          lineas.push({ inv_id: '', producto_id: String(prod.id), n: nombre, v: '', lote: '', c: c, p: pu }); total += pu * c; return;
+        }
+        var falta = c;
+        var vivas = origen.filter(function (r) { return !(wkFecha_(r.vence) && wkFecha_(r.vence) < hoy); });
+        if (!vivas.length) wkFallar_('"' + nombre + '" está vencido. No se puede vender.', 'VENCIDO');
+        vivas.forEach(function (r) {
+          if (falta <= 0) return;
+          var disp = wkNum_(r.stock) - (usado[r.id] || 0); if (disp <= 0) return;
+          var toma = Math.min(disp, falta); falta -= toma; usado[r.id] = (usado[r.id] || 0) + toma;
+          var precio = wkNum_(r.precio) || wkNum_(prod.precio); if (precio <= 0) wkFallar_('"' + nombre + '" no tiene precio.', 'VAL');
+          if (wkSi_(r.formula)) conFormula = true;
+          lineas.push({ inv_id: r.id, producto_id: String(prod.id), n: nombre, v: wkTextoVer_(r.variante), lote: wkTextoVer_(r.lote), vence: wkFecha_(r.vence), c: toma, p: precio, rx: wkSi_(r.formula) });
+          total += precio * toma;
+        });
+        if (falta > 0) wkFallar_('No alcanza "' + nombre + '": faltan ' + falta + ' unidades en el inventario.', 'STOCK');
+      });
+      var formula = null;
+      if (conFormula) {
+        var fx = p.formula || {};
+        formula = { numero: wkTxt_(fx.numero, 30), fecha: wkFecha_(fx.fecha), prescriptor: wkTxt_(fx.prescriptor, 80), registro: wkTxt_(fx.registro, 30), verificada: fx.verificada === true };
+        if (!formula.verificada || !formula.numero || !formula.prescriptor || !formula.fecha) wkFallar_('Esta venta tiene productos con fórmula médica: registra el número, la fecha y quién la formuló, y confirma que viste la fórmula.', 'FORMULA');
+        if (formula.fecha > hoy) wkFallar_('La fecha de la fórmula no puede ser futura.', 'FORMULA');
+      }
+      var metodo = wkMetodo_(p.metodo); var recibido = wkNum_(p.recibido);
+      if (metodo === 'efectivo' && recibido && recibido < total) wkFallar_('Lo recibido no alcanza para el total.', 'VAL');
+      var n = wkFilas_('WK_Ventas').filter(function (v) { return String(v.tienda_id) === tid; }).length + 1;
+      var venta = { id: wkId_('vt'), tienda_id: tid, numero: 'V-' + ('00000' + n).slice(-6), fecha: wkAhora_(), ms: wkMs_(), items: JSON.stringify(lineas), total: total, metodo: metodo,
+        recibido: metodo === 'efectivo' ? (recibido || total) : total, cambio: metodo === 'efectivo' && recibido ? recibido - total : 0, formula: formula ? JSON.stringify(formula) : '', estado: 'vigente', motivo: '', usuario: u.nombre || u.id, stock_web: '' };
+      // inventario
+      Object.keys(usado).forEach(function (id) {
+        var f = wkFilas_('WK_Inventario').filter(function (r) { return r.id === id; })[0];
+        var nuevo = wkNum_(f.stock) - usado[id]; f.stock = nuevo; f.actualizado = wkAhora_(); var fila = f._fila; delete f._fila;
+        wkActualizar_('WK_Inventario', fila, f); wkMov_(tid, f, 'venta', -usado[id], nuevo, venta.numero, '', u);
+      });
+      wkCajaMov_(tid, 'venta', metodo, total, 'Venta ' + venta.numero + ' (punto de venta)', u);
+      wkAgregar_('WK_Ventas', venta);
+      return { venta: venta, lineas: lineas };
+    });
+    // Existencias del catálogo de la app, fuera del candado.
+    var web = wkDescontarCatalogo_(res.lineas, t, cache, -1);
+    wkMarcarStockWeb_(res.venta.id, web); res.venta.stock_web = web;
+    return { venta: wkVentaPub_(res.venta) };
+  },
+
+  'wk.pos.ventas': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var dia = wkFecha_(p.fecha) || wkHoy_();
+    var l = wkFilas_('WK_Ventas').filter(function (v) { return String(v.tienda_id) === tid && String(v.fecha).slice(0, 10) === dia; }).reverse().map(wkVentaPub_);
+    var res = { total: 0, cantidad: 0, por_metodo: {} };
+    l.forEach(function (v) { if (v.estado !== 'vigente') return; res.total += v.total; res.cantidad++; res.por_metodo[v.metodo] = (res.por_metodo[v.metodo] || 0) + v.total; });
+    return { fecha: dia, ventas: l, resumen: res };
+  },
+
+  'wk.pos.anular': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirJefe_(u, tid);
+    var motivo = wkTxt_(p.motivo, 140); if (!motivo) wkFallar_('Escribe el motivo de la anulación.', 'VAL');
+    var res = wkConCandado_(function () {
+      var v = wkFilas_('WK_Ventas').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0];
+      if (!v) wkFallar_('Esa venta no existe.', 'VAL');
+      if (v.estado !== 'vigente') wkFallar_('Esa venta ya estaba anulada.', 'VAL');
+      wkCajaAbierta_(tid);
+      var lineas = wkJson_(v.items, []);
+      lineas.forEach(function (l) {
+        if (!l.inv_id) return;
+        var f = wkFilas_('WK_Inventario').filter(function (r) { return r.id === l.inv_id; })[0]; if (!f) return;
+        var nuevo = wkNum_(f.stock) + wkNum_(l.c); f.stock = nuevo; f.actualizado = wkAhora_(); var fila = f._fila; delete f._fila;
+        wkActualizar_('WK_Inventario', fila, f); wkMov_(tid, f, 'anulacion', wkNum_(l.c), nuevo, v.numero, motivo, u);
+      });
+      wkCajaMov_(tid, 'venta', v.metodo, -wkNum_(v.total), 'Anulación ' + v.numero + ': ' + motivo, u);
+      v.estado = 'anulada'; v.motivo = motivo; var fila = v._fila; delete v._fila; wkActualizar_('WK_Ventas', fila, v);
+      return { venta: v, lineas: lineas, devolver: v.stock_web === 'ok' };
+    });
+    if (res.devolver) wkDescontarCatalogo_(res.lineas, t, {}, 1);
+    return { venta: wkVentaPub_(res.venta) };
+  }
+};
+
+function wkMarcarStockWeb_(id, estado) {
+  wkConCandado_(function () {
+    var v = wkFilas_('WK_Ventas').filter(function (x) { return x.id === id; })[0]; if (!v) return;
+    v.stock_web = estado; var fila = v._fila; delete v._fila; wkActualizar_('WK_Ventas', fila, v);
+  });
+}
+function wkVentaPub_(v) {
+  return { id: v.id, numero: v.numero, fecha: String(v.fecha), ms: wkNum_(v.ms), items: typeof v.items === 'string' ? wkJson_(v.items, []) : v.items, total: wkNum_(v.total), metodo: v.metodo,
+    recibido: wkNum_(v.recibido), cambio: wkNum_(v.cambio), formula: v.formula ? (typeof v.formula === 'string' ? wkJson_(v.formula, null) : v.formula) : null,
+    estado: v.estado, motivo: wkTextoVer_(v.motivo), usuario: wkTextoVer_(v.usuario), stock_web: v.stock_web };
+}
+
+/**
+ * Baja (signo -1) o devuelve (signo 1) existencias en el catálogo de tu servidor
+ * para los productos que allí controlan existencias. Si tu servidor no lo
+ * permite, la venta sigue valiendo y se informa "no".
+ */
+function wkDescontarCatalogo_(lineas, token, cache, signo) {
+  if (String(wkCfg_().POS_DESCONTAR_CATALOGO || 'SI').toUpperCase() !== 'SI') return 'apagado';
+  var porProd = {}; lineas.forEach(function (l) { porProd[l.producto_id] = (porProd[l.producto_id] || 0) + wkNum_(l.c); });
+  var estado = 'ok';
+  Object.keys(porProd).forEach(function (pid) {
+    try {
+      var prod = cache[pid] || wkProducto_(pid, token);
+      if (prod.controla_stock !== true && String(prod.controla_stock).toUpperCase() !== 'TRUE') return;
+      var rec = {}; Object.keys(prod).forEach(function (k) { if (!/__/.test(k) && k !== '_fila') rec[k] = prod[k]; });
+      rec.stock = Math.max(0, wkNum_(prod.stock) + signo * porProd[pid]);
+      var r = wkBase_('save', { e: 'Productos', rec: rec }, token);
+      if (!r || !r.ok) estado = 'no';
+      else cache[pid] = Object.assign({}, prod, { stock: rec.stock });
+    } catch (e) { estado = 'no'; }
+  });
+  return estado;
+}
+
+/* ---------------------------------------------------------------------------
+ * Instalación y prueba (se ejecutan desde el editor)
+ * ------------------------------------------------------------------------- */
+function wkInstalarV5_() {
+  Object.keys(WK_HOJAS_V5).forEach(function (n) { wkHoja_(n); });
+  console.log('Módulo V5 (punto de venta e inventario) listo.');
+}
+
+function wkProbarV5() {
+  var r = wkApi_('wk.inv.pub', { producto_id: 'prueba' }, '');
+  console.log(JSON.stringify(r, null, 2));
+  return r;
+}
+
+
+/* ===== WuakiV6.gs ===== */
+/**
+ * ============================================================================
+ *  WUAKI · MÓDULO V6 (servidor, Google Apps Script)
+ *
+ *  1. Videos de producto (máx. 30 s) para el inicio tipo "feed":
+ *     el negocio sube el video → el ORIGINAL queda en Google Drive y la COPIA
+ *     liviana (comprimida en el celular) espera la revisión del administrador.
+ *     Al aprobarlo, el servidor publica la copia en GitHub Pages (misma
+ *     dirección de la app), para que se reproduzca sola y sin cortes.
+ *  2. Domiciliarios aliados (opción A): cada domiciliario se vincula a uno o
+ *     varios negocios y el dueño lo aprueba.
+ *  3. Ofertas de domicilio estilo inDrive: el cliente propone el valor, los
+ *     domiciliarios aliados del negocio aceptan o contraofertan y el cliente elige.
+ *     El domicilio se paga directo al domiciliario: Wuaki no cobra ni recibe dinero.
+ *
+ *  Va como un archivo más del proyecto, DEBAJO de WuakaV2, V3, V4 y V5.
+ *  No necesita otra línea en tu servidor: se suma solo al módulo V2.
+ *
+ *  Propiedades del script (Configuración del proyecto → Propiedades del script):
+ *    WK_GH_TOKEN    token de GitHub (fine-grained, SOLO el repositorio de la app,
+ *                   permiso "Contents: Read and write"). Nunca va en el código.
+ *    WK_GH_REPO     dueño/repositorio            (por defecto adsxervus-ctei/shop)
+ *    WK_GH_RAMA     rama que publica GitHub Pages (por defecto main)
+ *    WK_GH_CARPETA  carpeta de los videos        (por defecto muaka/videos/feed)
+ *    WK_GH_WEB      dirección de GitHub Pages    (por defecto https://adsxervus-ctei.github.io/shop/)
+ *    WK_APP_URL     dirección de la app          (por defecto https://adsxervus-ctei.github.io/shop/muaka/)
+ *  Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+var WK_HOJAS_V6 = {
+  WK_Videos: ['id', 'tienda_id', 'tienda_nombre', 'municipio_id', 'producto_id', 'producto_nombre', 'descripcion', 'duracion', 'formato',
+    'drive_original', 'drive_copia', 'drive_portada', 'portada', 'url', 'ruta_repo', 'sha', 'sha_portada', 'revision', 'motivo',
+    'patrocinado', 'licor', 'vistas', 'compartidos', 'reportes', 'creado', 'usuario', 'revisado', 'revisado_por', 'mini', 'compartir',
+    'tienda_logo', 'drive_tarjeta', 'tarjeta'],  // 6.3: logo del negocio e imagen para compartir (1200 × 630)
+  WK_VideoReportes: ['id', 'video_id', 'fecha', 'motivo', 'detalle', 'usuario_id', 'dispositivo'],
+  WK_DomiNegocios: ['id', 'repartidor_id', 'repartidor_nombre', 'repartidor_tel', 'tienda_id', 'tienda_nombre', 'estado', 'solicitado', 'respondido', 'respondido_por'],
+  WK_DomiPedidos: ['pedido_id', 'codigo', 'tienda_id', 'tienda_nombre', 'cliente_id', 'zona', 'valor_cliente', 'estado', 'creado', 'vence', 'repartidor_id', 'repartidor_nombre', 'valor_final', 'tomado'],
+  WK_Ofertas: ['id', 'pedido_id', 'repartidor_id', 'repartidor_nombre', 'vehiculo', 'valor', 'tipo', 'estado', 'creado', 'actualizado']
+};
+var WK_CFG_V6 = {
+  FEED_ACTIVO: 'SI',              // SI = el inicio del cliente es el feed de videos
+  VIDEO_FEED_MAX_SEG: '30',       // duración máxima del video de producto
+  VIDEO_FEED_MAX_MB: '25',        // peso máximo del video ORIGINAL que se guarda en Drive
+  VIDEOS_POR_NEGOCIO: '3',        // videos activos (en revisión + publicados) por negocio
+  VIDEO_REPORTES_OCULTAR: '3',    // con estos reportes el video se oculta hasta que el administrador lo revise
+  TEMPORADA: 'AUTO',              // AUTO, NINGUNA o una fija: navidad, velitas, anonuevo, carnaval, semanasanta, madre, padre, patria, amistad, halloween, fiestas
+  TEMPORADA_ESTILO: 'NIEVE',      // Navidad: NIEVE (luces y nieve) o CARIBE (luces y estrellas doradas)
+  FIESTAS_LOCALES: '',            // MM-DD|MM-DD|Nombre ; separadas por punto y coma. Ej: 02-01|02-03|Fiestas de la Candelaria
+  OFERTAS_MINUTOS: '10',          // tiempo que el pedido busca domiciliario
+  DOMICILIO_MINIMO: '2000',       // valor mínimo que el cliente puede proponer
+  ESTADOS_EXPLORAR: 'NO',         // SI = vuelve la fila de estados (círculos de los negocios) en Explorar
+  DATOS_EPOCA: ''                 // la pone el reinicio a cero: los celulares borran su carrito y favoritos viejos
+};
+var WK_PUBLICAS_V6 = ['FEED_ACTIVO', 'VIDEO_FEED_MAX_SEG', 'VIDEO_FEED_MAX_MB', 'VIDEOS_POR_NEGOCIO', 'TEMPORADA', 'TEMPORADA_ESTILO', 'FIESTAS_LOCALES', 'OFERTAS_MINUTOS', 'DOMICILIO_MINIMO', 'ESTADOS_EXPLORAR', 'DATOS_EPOCA'];
+
+/* ---------------------------------------------------------------------------
+ * Ayudantes
+ * ------------------------------------------------------------------------- */
+function wk6Props_() { return PropertiesService.getScriptProperties(); }
+function wk6Gh_() {
+  var p = wk6Props_();
+  var web = String(p.getProperty('WK_GH_WEB') || 'https://adsxervus-ctei.github.io/shop/');
+  return {
+    token: p.getProperty('WK_GH_TOKEN') || '',
+    repo: String(p.getProperty('WK_GH_REPO') || 'adsxervus-ctei/shop').replace(/^\/+|\/+$/g, ''),
+    rama: String(p.getProperty('WK_GH_RAMA') || 'main'),
+    carpeta: String(p.getProperty('WK_GH_CARPETA') || 'muaka/videos/feed').replace(/^\/+|\/+$/g, ''),
+    web: web.charAt(web.length - 1) === '/' ? web : web + '/',
+    app: (function (a) { a = String(a || 'https://adsxervus-ctei.github.io/shop/muaka/'); return a.charAt(a.length - 1) === '/' ? a : a + '/'; })(p.getProperty('WK_APP_URL'))
+  };
+}
+/** Llamada a la API de GitHub con el token de las propiedades del script. El token nunca sale del servidor. */
+function wk6GhApi_(metodo, ruta, cuerpo) {
+  var g = wk6Gh_();
+  if (!g.token) wkFallar_('Falta el token de GitHub: agrégalo en Propiedades del script con el nombre WK_GH_TOKEN.', 'CFG');
+  var op = { method: metodo, muteHttpExceptions: true, headers: { Authorization: 'Bearer ' + g.token, Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' } };
+  if (cuerpo) { op.contentType = 'application/json'; op.payload = JSON.stringify(cuerpo); }
+  var r = UrlFetchApp.fetch('https://api.github.com/repos/' + g.repo + ruta, op);
+  var txt = r.getContentText(); var js = null;
+  try { js = txt ? JSON.parse(txt) : null; } catch (e) { js = null; }
+  return { code: r.getResponseCode(), data: js };
+}
+function wk6GhRuta_(nombre) { var g = wk6Gh_(); return g.carpeta + '/' + nombre; }
+function wk6GhUrl_(nombre) { var g = wk6Gh_(); return g.web + wk6GhRuta_(nombre) + '?v=' + Date.now().toString(36); }
+/**
+ * Un solo "commit" con varios archivos (video, portada y página para compartir) y, si hace falta, archivos a borrar.
+ * Así GitHub Pages publica una sola vez por video (Pages publica unas 10 veces por hora como máximo).
+ * archivos: [{ ruta, b64 }]; borrar: [ruta]. Devuelve el sha del commit.
+ */
+function wk6GhCommit_(archivos, borrar, mensaje) {
+  var g = wk6Gh_();
+  for (var intento = 0; intento < 2; intento++) {
+    var ref = wk6GhApi_('get', '/git/ref/heads/' + encodeURIComponent(g.rama));
+    if (ref.code !== 200 || !ref.data || !ref.data.object) wkFallar_(wk6GhError_(ref), 'GH');
+    var base = ref.data.object.sha;
+    var com = wk6GhApi_('get', '/git/commits/' + base);
+    if (com.code !== 200 || !com.data || !com.data.tree) wkFallar_(wk6GhError_(com), 'GH');
+    var arbol = [];
+    (archivos || []).forEach(function (f) {
+      var bl = wk6GhApi_('post', '/git/blobs', { content: f.b64, encoding: 'base64' });
+      if (bl.code !== 201 || !bl.data) wkFallar_(wk6GhError_(bl), 'GH');
+      arbol.push({ path: f.ruta, mode: '100644', type: 'blob', sha: bl.data.sha });
+    });
+    (borrar || []).forEach(function (r) {
+      if (!r) return;
+      var ex = wk6GhApi_('get', '/contents/' + encodeURI(r) + '?ref=' + encodeURIComponent(g.rama));
+      if (ex.code === 200) arbol.push({ path: r, mode: '100644', type: 'blob', sha: null });
+    });
+    if (!arbol.length) return base;
+    var tr = wk6GhApi_('post', '/git/trees', { base_tree: com.data.tree.sha, tree: arbol });
+    if (tr.code !== 201 || !tr.data) wkFallar_(wk6GhError_(tr), 'GH');
+    var nc = wk6GhApi_('post', '/git/commits', { message: mensaje, tree: tr.data.sha, parents: [base] });
+    if (nc.code !== 201 || !nc.data) wkFallar_(wk6GhError_(nc), 'GH');
+    var up = wk6GhApi_('patch', '/git/refs/heads/' + encodeURIComponent(g.rama), { sha: nc.data.sha, force: false });
+    if (up.code === 200) return nc.data.sha;
+    if (up.code !== 422 && up.code !== 409) wkFallar_(wk6GhError_(up), 'GH'); // 422: alguien más publicó al tiempo → se repite
+  }
+  wkFallar_('GitHub estaba ocupado publicando otra cosa. Intenta de nuevo en un minuto.', 'GH');
+}
+/** Rutas del repositorio de un video: video, portada y página para compartir. */
+function wk6Rutas_(v) {
+  var base = v.ruta_repo ? String(v.ruta_repo).replace(/\.\w+$/, '') : wk6GhRuta_(v.id);
+  return [v.ruta_repo || '', base + '.jpg', base + '-c.jpg', base + '.html'].filter(String);
+}
+function wk6Https_(u) { u = String(u || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) && u.length <= 600 ? u : ''; }
+function wk6Esc_(t) { return String(t || '').replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+/** Página mínima para compartir: WhatsApp y Facebook leen su foto y su título, y lleva a la app en ese video. */
+function wk6PaginaCompartir_(v, urlVideo, urlPortada, urlPagina, esTarjeta) {
+  var g = wk6Gh_(); var nom = (wkCfg_().APP_NOMBRE && !/^la wuaka$/i.test(wkCfg_().APP_NOMBRE)) ? wkCfg_().APP_NOMBRE : 'Wuaki';
+  var destino = g.app + '#/feed/' + v.id;
+  var tit = (v.producto_nombre || v.descripcion || 'Video') + ' · ' + (v.tienda_nombre || '');
+  var des = (v.descripcion ? v.descripcion + ' · ' : '') + 'Míralo en ' + nom + ': los negocios de tu pueblo en videos.';
+  return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
+    '<title>' + wk6Esc_(tit) + ' | ' + wk6Esc_(nom) + '</title>' +
+    '<meta property="og:type" content="video.other"><meta property="og:site_name" content="' + wk6Esc_(nom) + '"><meta property="og:locale" content="es_CO">' +
+    '<meta property="og:title" content="' + wk6Esc_(tit) + '"><meta property="og:description" content="' + wk6Esc_(des) + '">' +
+    (urlPortada ? '<meta property="og:image" content="' + wk6Esc_(urlPortada) + '"><meta property="og:image:type" content="image/jpeg"><meta property="og:image:alt" content="' + wk6Esc_(tit) + '">' +
+      (esTarjeta ? '<meta property="og:image:width" content="1200"><meta property="og:image:height" content="630">' : '') : '') +
+    '<meta property="og:video" content="' + wk6Esc_(urlVideo) + '"><meta property="og:url" content="' + wk6Esc_(urlPagina) + '"><meta name="twitter:card" content="summary_large_image">' +
+    '<meta http-equiv="refresh" content="0;url=' + wk6Esc_(destino) + '"><style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#062a2e;color:#fff;font:16px system-ui,sans-serif}a{color:#c6f432}</style></head>' +
+    '<body><p>Abriendo ' + wk6Esc_(nom) + '… <a href="' + wk6Esc_(destino) + '">toca aquí si no abre</a></p><script>location.replace(' + JSON.stringify(destino) + ')</script></body></html>';
+}
+/** 6.3: la imagen para compartir (si hay) y la página que leen WhatsApp y Facebook, listas para el mismo "commit" del video. */
+function wk6ArchivosCompartir_(v, nombreVideo) {
+  var g = wk6Gh_(); var limpio = function (n) { return g.web + wk6GhRuta_(n); };
+  var archivos = []; var img = ''; var esTarjeta = false;
+  if (v.drive_tarjeta) {
+    try { archivos.push({ ruta: wk6GhRuta_(v.id + '-c.jpg'), b64: Utilities.base64Encode(DriveApp.getFileById(v.drive_tarjeta).getBlob().getBytes()) }); img = limpio(v.id + '-c.jpg'); esTarjeta = true; } catch (e) { /* la borraron de Drive: queda la portada */ }
+  }
+  if (!img && v.drive_portada) img = limpio(v.id + '.jpg');
+  var pagina = limpio(v.id + '.html');
+  archivos.push({ ruta: wk6GhRuta_(v.id + '.html'), b64: Utilities.base64Encode(wk6PaginaCompartir_(v, limpio(nombreVideo), img, pagina, esTarjeta), Utilities.Charset.UTF_8) });
+  return { archivos: archivos, pagina: pagina, tarjeta: esTarjeta ? img : '' };
+}
+function wk6GhError_(r) {
+  if (r.code === 401) return 'GitHub rechazó el token (vencido o mal copiado). Crea uno nuevo y cámbialo en WK_GH_TOKEN.';
+  if (r.code === 403) return 'El token de GitHub no tiene permiso de escritura en el repositorio (Contents: Read and write).';
+  if (r.code === 404) return 'GitHub no encuentra el repositorio o la rama. Revisa WK_GH_REPO y WK_GH_RAMA.';
+  if (r.code === 409 || r.code === 422) return 'GitHub no aceptó el archivo (' + r.code + '). Intenta de nuevo en un minuto.';
+  return 'GitHub respondió ' + r.code + '. Intenta de nuevo.';
+}
+
+/** Carpeta de Drive de los videos (se crea la primera vez). */
+function wk6Carpeta_() {
+  var p = wk6Props_(); var id = p.getProperty('WK_DRIVE_VIDEOS');
+  if (id) { try { return DriveApp.getFolderById(id); } catch (e) { /* la borraron: se crea otra */ } }
+  var f = DriveApp.createFolder('Wuaki · Videos de productos');
+  p.setProperty('WK_DRIVE_VIDEOS', f.getId());
+  return f;
+}
+/** data:...;base64,XXXX → { mime, b64, bytes } */
+function wk6Data_(dataUrl, tipos, maxMB) {
+  var m = /^data:([\w.+\-]+\/[\w.+\-]+)(?:;[\w=.\-]+)*;base64,([A-Za-z0-9+\/=\s]+)$/.exec(String(dataUrl || ''));
+  if (!m) wkFallar_('El archivo no llegó completo. Intenta de nuevo.', 'VAL');
+  var mime = m[1].toLowerCase();
+  if (tipos.indexOf(mime) < 0) wkFallar_('Formato no permitido: ' + mime + '.', 'VAL');
+  var b64 = m[2].replace(/\s/g, '');
+  var bytes = Math.floor(b64.length * 3 / 4);
+  if (bytes > maxMB * 1048576) wkFallar_('El archivo pesa más de ' + maxMB + ' MB.', 'VAL');
+  return { mime: mime, b64: b64, bytes: bytes };
+}
+function wk6GuardarDrive_(d, nombre, publico) {
+  var blob = Utilities.newBlob(Utilities.base64Decode(d.b64), d.mime, nombre);
+  var f = wk6Carpeta_().createFile(blob);
+  if (publico) { try { f.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW); } catch (e) { /* dominio restringido */ } }
+  return f.getId();
+}
+var WK6_VIDEO_MIME = ['video/mp4', 'video/webm', 'video/quicktime'];
+var WK6_IMG_MIME = ['image/jpeg', 'image/png', 'image/webp'];
+function wk6Ext_(mime) { return mime === 'video/webm' ? 'webm' : mime === 'video/quicktime' ? 'mov' : mime === 'image/png' ? 'png' : mime === 'image/webp' ? 'webp' : mime === 'image/jpeg' ? 'jpg' : 'mp4'; }
+
+function wk6Video_(id) {
+  var v = null; wkFilas_('WK_Videos').forEach(function (r) { if (String(r.id) === String(id)) v = r; });
+  if (!v) wkFallar_('Ese video no existe.', 'VAL');
+  return v;
+}
+/** Lo que ve el público de un video: nunca los enlaces de Drive ni los datos de quién lo subió. */
+function wk6VideoPub_(r) {
+  return { id: String(r.id), tienda_id: String(r.tienda_id), tienda_nombre: String(r.tienda_nombre), municipio_id: String(r.municipio_id || ''),
+    producto_id: String(r.producto_id || ''), producto_nombre: String(r.producto_nombre || ''), descripcion: String(r.descripcion || ''),
+    duracion: Number(r.duracion) || 0, portada: String(r.portada || ''), url: String(r.url || ''), compartir: String(r.compartir || ''), patrocinado: wkSi_(r.patrocinado), licor: wkSi_(r.licor), creado: String(r.creado || ''),
+    tienda_logo: wk6Https_(r.tienda_logo) };
+}
+function wk6VideoStaff_(r) {
+  var o = wk6VideoPub_(r);
+  o.revision = String(r.revision); o.motivo = String(r.motivo || ''); o.vistas = Number(r.vistas) || 0; o.compartidos = Number(r.compartidos) || 0; o.reportes = Number(r.reportes) || 0;
+  o.formato = String(r.formato || ''); o.tiene_original = !!r.drive_original; o.tiene_tarjeta = !!r.drive_tarjeta; o.tarjeta = String(r.tarjeta || '');
+  o.vista_previa = r.drive_copia ? 'https://drive.google.com/file/d/' + r.drive_copia + '/preview' : '';
+  o.portada_previa = r.portada || String(r.mini || '') || (r.drive_portada ? 'https://drive.google.com/thumbnail?id=' + r.drive_portada + '&sz=w640' : '');
+  return o;
+}
+/** Misma lista de palabras del módulo V2 (PALABRAS_LICOR): marca el video para mayores de 18. */
+function wk6EsLicor_(texto, c) {
+  var n = ' ' + String(texto || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ') + ' ';
+  return String(c.PALABRAS_LICOR || '').split(',').some(function (w) { w = w.trim().toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); return w && n.indexOf(' ' + w + ' ') >= 0; });
+}
+function wk6Activo_(r) { return ['pendiente', 'aprobado', 'revisar'].indexOf(String(r.revision)) >= 0; }
+
+/** Negocios a los que está vinculado (y aprobado) un domiciliario. */
+function wk6NegociosDe_(uid) {
+  var out = {}; wkFilas_('WK_DomiNegocios').forEach(function (r) { if (String(r.repartidor_id) === String(uid) && r.estado === 'activo') out[String(r.tienda_id)] = true; });
+  return out;
+}
+function wk6Pedido_(id, token) {
+  var r = wkBase_('get', { e: 'Pedidos', id: String(id || '') }, token);
+  if (!r || !r.ok || !r.data) wkFallar_('No encontramos ese pedido.', 'VAL');
+  return r.data;
+}
+function wk6Vencido_(r) { return (Number(r.vence) || 0) < Date.now(); }  // vence en milisegundos: un número no lo convierte Sheets en fecha
+function wk6DomiPed_(pid) { var x = null; wkFilas_('WK_DomiPedidos').forEach(function (r) { if (String(r.pedido_id) === String(pid)) x = r; }); return x; }
+
+/* ---------------------------------------------------------------------------
+ * Acciones
+ * ------------------------------------------------------------------------- */
+var WK_ACCIONES_V6 = {
+
+  /* ===== Feed público ===== */
+  'wk.feed': function (p) {
+    var mun = String(p.municipio_id || '');
+    var lista = wkFilas_('WK_Videos').filter(function (r) { return r.revision === 'aprobado' && r.url && (!mun || !r.municipio_id || String(r.municipio_id) === mun); });
+    lista.sort(function (a, b) { return (wkSi_(b.patrocinado) - wkSi_(a.patrocinado)) || String(b.revisado || b.creado).localeCompare(String(a.revisado || a.creado)); });
+    // Que no salgan dos seguidos del mismo negocio
+    var out = []; var resto = lista.slice();
+    while (resto.length) {
+      var i = 0; var ult = out.length ? out[out.length - 1].tienda_id : '';
+      while (i < resto.length && String(resto[i].tienda_id) === String(ult)) i++;
+      if (i >= resto.length) i = 0;
+      out.push(resto.splice(i, 1)[0]);
+    }
+    return { videos: out.slice(0, 60).map(wk6VideoPub_) };
+  },
+
+  /** Vistas y compartidos en lote (la app los acumula y los manda cada rato). */
+  'wk.video.contar': function (p) {
+    var vis = p.vistas || {}; var com = p.compartidos || {};
+    var ids = Object.keys(vis).concat(Object.keys(com)); if (!ids.length) return { ok: true };
+    return wkConCandado_(function () {
+      wkFilas_('WK_Videos').forEach(function (r) {
+        var a = Math.min(50, Number(vis[r.id]) || 0); var b = Math.min(20, Number(com[r.id]) || 0);
+        if (a || b) { r.vistas = (Number(r.vistas) || 0) + a; r.compartidos = (Number(r.compartidos) || 0) + b; wkActualizar_('WK_Videos', r._fila, r); }
+      });
+      return { ok: true };
+    });
+  },
+
+  'wk.video.reportar': function (p, t) {
+    var u = wkUsuario_(t);
+    var motivo = wkTxt_(p.motivo, 60); if (!motivo) wkFallar_('Elige el motivo del reporte.', 'VAL');
+    var dev = wkTxt_(p.dispositivo, 40);
+    return wkConCandado_(function () {
+      var v = wk6Video_(p.id);
+      var ya = wkFilas_('WK_VideoReportes').some(function (r) { return String(r.video_id) === String(v.id) && ((u && String(r.usuario_id) === u.id) || (dev && String(r.dispositivo) === dev)); });
+      if (!ya) {
+        wkAgregar_('WK_VideoReportes', { id: wkId_('VR'), video_id: v.id, fecha: wkAhora_(), motivo: motivo, detalle: wkTxt_(p.detalle, 300), usuario_id: u ? u.id : '', dispositivo: dev });
+        v.reportes = (Number(v.reportes) || 0) + 1;
+        if (v.revision === 'aprobado' && v.reportes >= (Number(wkCfg_().VIDEO_REPORTES_OCULTAR) || 3)) v.revision = 'revisar';
+        wkActualizar_('WK_Videos', v._fila, v);
+      }
+      return { ok: true };
+    });
+  },
+
+  /* ===== Negocio: sus videos ===== */
+  'wk.videos.mios': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    var c = wkCfg_();
+    var l = wkFilas_('WK_Videos').filter(function (r) { return String(r.tienda_id) === tid && r.revision !== 'borrado'; }).reverse().map(wk6VideoStaff_);
+    return { videos: l, max: Number(c.VIDEOS_POR_NEGOCIO) || 3, max_seg: Number(c.VIDEO_FEED_MAX_SEG) || 30, max_mb: Number(c.VIDEO_FEED_MAX_MB) || 25 };
+  },
+
+  /** Recibe la copia liviana (y la portada). El original llega aparte con wk.video.original. */
+  'wk.video.subir': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wkEsAdmin_(u) && !wkEsJefe_(u)) wkFallar_('Solo el dueño o el administrador del negocio sube videos.', 'PERM');
+    var c = wkCfg_(); var maxSeg = Number(c.VIDEO_FEED_MAX_SEG) || 30;
+    var dur = Number(p.duracion) || 0;
+    if (dur <= 0 || dur > maxSeg + 0.6) wkFallar_('El video debe durar máximo ' + maxSeg + ' segundos.', 'VAL');
+    var copia = wk6Data_(p.copia, WK6_VIDEO_MIME, 12);
+    var portada = wk6Data_(p.portada, WK6_IMG_MIME, 2);
+    var prod = p.producto_id ? wkProducto_(p.producto_id, t) : null;
+    if (prod && String(prod.tienda_id) !== tid) wkFallar_('Ese producto no es de tu negocio.', 'PERM');
+    var tienda = wkBase_('get', { e: 'Tiendas', id: tid }, t); var td = tienda && tienda.ok ? tienda.data : {};
+    var activos = wkFilas_('WK_Videos').filter(function (r) { return String(r.tienda_id) === tid && wk6Activo_(r); }).length;
+    if (activos >= (Number(c.VIDEOS_POR_NEGOCIO) || 3)) wkFallar_('Ya tienes ' + activos + ' videos activos. Borra uno para subir otro.', 'LIM');
+    var id = wkId_('VD');
+    var idCopia = wk6GuardarDrive_(copia, id + '-copia.' + wk6Ext_(copia.mime), true);
+    var idPortada = wk6GuardarDrive_(portada, id + '-portada.' + wk6Ext_(portada.mime), true);
+    var idTarjeta = p.tarjeta ? wk6GuardarDrive_(wk6Data_(p.tarjeta, ['image/jpeg'], 1), id + '-compartir.jpg', false) : '';
+    var licor = wkSi_(p.licor) || wk6EsLicor_((prod ? prod.nombre + ' ' : '') + (p.descripcion || ''), c);
+    var v = { id: id, tienda_id: tid, tienda_nombre: String(td.nombre || p.tienda_nombre || ''), municipio_id: String(td.municipio_id || ''),
+      producto_id: prod ? String(prod.id) : '', producto_nombre: prod ? String(prod.nombre) : '', descripcion: wkTxt_(p.descripcion, 160),
+      duracion: Math.round(dur * 10) / 10, formato: copia.mime, drive_original: '', drive_copia: idCopia, drive_portada: idPortada, portada: '', url: '',
+      ruta_repo: '', sha: '', sha_portada: '', revision: 'pendiente', motivo: '', patrocinado: 'NO', licor: licor ? 'SI' : 'NO', vistas: 0, compartidos: 0, reportes: 0,
+      creado: wkAhora_(), usuario: u.id, revisado: '', revisado_por: '', compartir: '',
+      tienda_logo: wk6Https_(td.logo || td.logo_url || ''), drive_tarjeta: idTarjeta, tarjeta: '',
+      mini: /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+\/=]+$/.test(String(p.mini || '')) && String(p.mini).length < 45000 ? String(p.mini) : '' };
+    wkConCandado_(function () { wkAgregar_('WK_Videos', v); });
+    return wk6VideoStaff_(v);
+  },
+
+  'wk.video.original': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var v = wk6Video_(p.id);
+    if (!wkEsAdmin_(u) && !(wkEsJefe_(u) && String(u.tienda_id) === String(v.tienda_id))) wkFallar_('Sin permiso.', 'PERM');
+    var d = wk6Data_(p.data, WK6_VIDEO_MIME, Number(wkCfg_().VIDEO_FEED_MAX_MB) || 25);
+    var idOri = wk6GuardarDrive_(d, v.id + '-original.' + wk6Ext_(d.mime), false);
+    return wkConCandado_(function () { var x = wk6Video_(p.id); x.drive_original = idOri; wkActualizar_('WK_Videos', x._fila, x); return { ok: true }; });
+  },
+
+  'wk.video.borrar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkConCandado_(function () {
+      var v = wk6Video_(p.id);
+      if (!wkEsAdmin_(u) && !(wkEsJefe_(u) && String(u.tienda_id) === String(v.tienda_id))) wkFallar_('Sin permiso.', 'PERM');
+      if (v.ruta_repo) { try { wk6GhCommit_([], wk6Rutas_(v), 'Wuaki: retira video ' + v.id); } catch (e) { /* sin token: queda en el repositorio */ } }
+      v.revision = 'borrado'; v.url = ''; v.compartir = ''; v.revisado = wkAhora_(); v.revisado_por = u.id;
+      wkActualizar_('WK_Videos', v._fila, v);
+      return { ok: true };
+    });
+  },
+
+  /** Vista previa para el dueño y la administración: la copia liviana, sin depender del reproductor de Drive. */
+  'wk.video.ver': function (p, t) {
+    var u = wkExigirSesion_(t); var v = wk6Video_(p.id);
+    if (!wkEsAdmin_(u) && !(u.rol === 'vendedor' && String(u.tienda_id) === String(v.tienda_id))) wkFallar_('Sin permiso.', 'PERM');
+    if (v.url) return { url: String(v.url) };
+    if (!v.drive_copia) wkFallar_('Este video no tiene copia.', 'VAL');
+    var b = DriveApp.getFileById(v.drive_copia).getBlob();
+    return { data: 'data:' + (v.formato || 'video/mp4') + ';base64,' + Utilities.base64Encode(b.getBytes()) };
+  },
+
+  /* ===== Administración: revisión y publicación ===== */
+  'wk.videos.revision': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var est = String(p.estado || 'pendiente');
+    var l = wkFilas_('WK_Videos').filter(function (r) { return est === 'todos' ? r.revision !== 'borrado' : est === 'pendiente' ? (r.revision === 'pendiente' || r.revision === 'revisar') : r.revision === est; }).reverse();
+    var gh = wk6Gh_();
+    return { videos: l.map(wk6VideoStaff_), github: { configurado: !!gh.token, repo: gh.repo, rama: gh.rama, carpeta: gh.carpeta, web: gh.web } };
+  },
+
+  'wk.video.aprobar': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var v = wk6Video_(p.id);
+    if (!v.drive_copia) wkFallar_('El video no tiene copia para publicar.', 'VAL');
+    // 6.3: si el video es de antes, la app del administrador manda la imagen para compartir junto con la aprobación
+    var nuevaTarjeta = p.tarjeta ? wk6GuardarDrive_(wk6Data_(p.tarjeta, ['image/jpeg'], 1), v.id + '-compartir.jpg', false) : '';
+    if (nuevaTarjeta) v.drive_tarjeta = nuevaTarjeta;
+    var ext = v.formato === 'video/webm' ? 'webm' : 'mp4';
+    var nombre = v.id + '.' + ext; var ruta = wk6GhRuta_(nombre);
+    var archivos = [{ ruta: ruta, b64: Utilities.base64Encode(DriveApp.getFileById(v.drive_copia).getBlob().getBytes()) }];
+    if (v.drive_portada) archivos.push({ ruta: wk6GhRuta_(v.id + '.jpg'), b64: Utilities.base64Encode(DriveApp.getFileById(v.drive_portada).getBlob().getBytes()) });
+    var pub = wk6ArchivosCompartir_(v, nombre);
+    archivos = archivos.concat(pub.archivos);
+    var sha = wk6GhCommit_(archivos, [], 'Wuaki: publica video ' + v.id + ' (' + v.tienda_nombre + ')');
+    return wkConCandado_(function () {
+      var x = wk6Video_(p.id);
+      x.ruta_repo = ruta; x.sha = sha; x.sha_portada = ''; x.url = wk6GhUrl_(nombre); x.portada = v.drive_portada ? wk6GhUrl_(v.id + '.jpg') : ''; x.compartir = pub.pagina; x.tarjeta = pub.tarjeta;
+      if (nuevaTarjeta) x.drive_tarjeta = nuevaTarjeta;
+      x.revision = 'aprobado'; x.motivo = ''; x.patrocinado = wkSi_(p.patrocinado) ? 'SI' : 'NO'; if (p.licor !== undefined) x.licor = wkSi_(p.licor) ? 'SI' : 'NO';
+      x.revisado = wkAhora_(); x.revisado_por = u.id;
+      wkActualizar_('WK_Videos', x._fila, x);
+      return wk6VideoStaff_(x);
+    });
+  },
+
+  /** 6.3: la portada del video (para que la app arme la imagen para compartir sin depender de Drive). */
+  'wk.video.portada': function (p, t) {
+    var u = wkExigirSesion_(t); var v = wk6Video_(p.id);
+    if (!wkEsAdmin_(u) && !(u.rol === 'vendedor' && String(u.tienda_id) === String(v.tienda_id))) wkFallar_('Sin permiso.', 'PERM');
+    if (!v.drive_portada) wkFallar_('Este video no tiene portada.', 'VAL');
+    var b = DriveApp.getFileById(v.drive_portada).getBlob();
+    return { data: 'data:' + (b.getContentType() || 'image/jpeg') + ';base64,' + Utilities.base64Encode(b.getBytes()), tienda_logo: wk6Https_(v.tienda_logo) };
+  },
+
+  /** 6.3: guarda (o cambia) la imagen para compartir de un video. Si ya está publicado, la sube a GitHub con su página. */
+  'wk.video.tarjeta': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var v = wk6Video_(p.id);
+    var d = wk6Data_(p.data, ['image/jpeg'], 1);
+    var nuevo = wk6GuardarDrive_(d, v.id + '-compartir.jpg', false);
+    var viejo = String(v.drive_tarjeta || '');
+    v.drive_tarjeta = nuevo;
+    var pub = null;
+    if ((v.revision === 'aprobado' || v.revision === 'revisar') && v.ruta_repo) {   // "revisar": oculto por reportes, pero sigue en GitHub
+      pub = wk6ArchivosCompartir_(v, String(v.ruta_repo).split('/').pop());
+      wk6GhCommit_(pub.archivos, [], 'Wuaki: imagen para compartir del video ' + v.id);
+    }
+    if (viejo) { try { DriveApp.getFileById(viejo).setTrashed(true); } catch (e) { /* ya no está */ } }
+    return wkConCandado_(function () {
+      var x = wk6Video_(p.id); x.drive_tarjeta = nuevo;
+      if (pub) { x.tarjeta = pub.tarjeta; x.compartir = pub.pagina; }
+      wkActualizar_('WK_Videos', x._fila, x);
+      return wk6VideoStaff_(x);
+    });
+  },
+
+  'wk.video.rechazar': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var motivo = wkTxt_(p.motivo, 200); if (!motivo) wkFallar_('Escribe el motivo para que el negocio lo corrija.', 'VAL');
+    return wkConCandado_(function () {
+      var v = wk6Video_(p.id);
+      if (v.ruta_repo) { try { wk6GhCommit_([], wk6Rutas_(v), 'Wuaki: retira video ' + v.id); } catch (e) { /* sigue */ } }
+      v.revision = 'rechazado'; v.motivo = motivo; v.url = ''; v.compartir = ''; v.revisado = wkAhora_(); v.revisado_por = u.id;
+      wkActualizar_('WK_Videos', v._fila, v);
+      return wk6VideoStaff_(v);
+    });
+  },
+
+  /** Revisa que el token y el repositorio funcionen (no devuelve el token). */
+  'wk.gh.probar': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var g = wk6Gh_(); if (!g.token) return { ok: false, mensaje: 'Falta WK_GH_TOKEN en las propiedades del script.' };
+    var r = wk6GhApi_('get', '');
+    if (r.code !== 200) return { ok: false, mensaje: wk6GhError_(r) };
+    var puede = r.data && r.data.permissions ? !!r.data.permissions.push : true;
+    return { ok: puede, mensaje: puede ? 'Conectado a ' + g.repo + ' (rama ' + g.rama + '). Los videos irán a ' + g.web + g.carpeta + '/' : 'El token puede leer pero no escribir: dale "Contents: Read and write".' };
+  },
+
+  /* ===== Domiciliarios aliados (opción A) ===== */
+  'wk.domi.vinculos': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var l = wkFilas_('WK_DomiNegocios').filter(function (r) {
+      if (r.estado === 'retirado') return false;
+      if (u.rol === 'repartidor') return String(r.repartidor_id) === u.id;
+      if (wkEsAdmin_(u)) return !p.tienda_id || String(r.tienda_id) === String(p.tienda_id);
+      return u.rol === 'vendedor' && String(r.tienda_id) === u.tienda_id;
+    });
+    return l.map(function (r) { return { id: r.id, repartidor_id: r.repartidor_id, repartidor_nombre: r.repartidor_nombre, repartidor_tel: wkEsJefe_(u) || wkEsAdmin_(u) ? r.repartidor_tel : '', tienda_id: r.tienda_id, tienda_nombre: r.tienda_nombre, estado: r.estado, solicitado: r.solicitado }; });
+  },
+
+  'wk.domi.vincular': function (p, t) {
+    var u = wkExigirSesion_(t); if (u.rol !== 'repartidor') wkFallar_('Solo para domiciliarios.', 'PERM');
+    var tid = String(p.tienda_id || ''); if (!tid) wkFallar_('Elige el negocio.', 'VAL');
+    var r = wkBase_('get', { e: 'Tiendas', id: tid }, t); if (!r || !r.ok || !r.data) wkFallar_('Ese negocio no existe.', 'VAL');
+    return wkConCandado_(function () {
+      var ya = null; wkFilas_('WK_DomiNegocios').forEach(function (x) { if (String(x.repartidor_id) === u.id && String(x.tienda_id) === tid) ya = x; });
+      if (ya && ya.estado !== 'retirado') return { id: ya.id, estado: ya.estado };
+      var o = { id: wkId_('DN'), repartidor_id: u.id, repartidor_nombre: u.nombre, repartidor_tel: u.telefono, tienda_id: tid, tienda_nombre: String(r.data.nombre || ''), estado: 'pendiente', solicitado: wkAhora_(), respondido: '', respondido_por: '' };
+      if (ya) { o.id = ya.id; wkActualizar_('WK_DomiNegocios', ya._fila, o); } else wkAgregar_('WK_DomiNegocios', o);
+      return { id: o.id, estado: o.estado };
+    });
+  },
+
+  /** El dueño aprueba, rechaza o retira a un domiciliario aliado. El domiciliario también puede retirarse. */
+  'wk.domi.responder': function (p, t) {
+    var u = wkExigirSesion_(t); var acc = String(p.accion || '');
+    if (['aprobar', 'rechazar', 'retirar'].indexOf(acc) < 0) wkFallar_('Acción no válida.', 'VAL');
+    return wkConCandado_(function () {
+      var x = null; wkFilas_('WK_DomiNegocios').forEach(function (r) { if (String(r.id) === String(p.id)) x = r; });
+      if (!x) wkFallar_('Ese vínculo no existe.', 'VAL');
+      var esDomi = u.rol === 'repartidor' && String(x.repartidor_id) === u.id;
+      if (!(wkEsAdmin_(u) || (wkEsJefe_(u) && String(u.tienda_id) === String(x.tienda_id)) || (esDomi && acc === 'retirar'))) wkFallar_('Sin permiso.', 'PERM');
+      x.estado = acc === 'aprobar' ? 'activo' : 'retirado'; x.respondido = wkAhora_(); x.respondido_por = u.id;
+      wkActualizar_('WK_DomiNegocios', x._fila, x);
+      return { id: x.id, estado: x.estado };
+    });
+  },
+
+  /* ===== Ofertas de domicilio (estilo inDrive) ===== */
+  /** El cliente, recién hecho el pedido, propone el valor del domicilio. */
+  'wk.domi.solicitar': function (p, t) {
+    var u = wkExigirSesion_(t); var c = wkCfg_();
+    var o = wk6Pedido_(p.pedido_id, t);
+    if (String(o.cliente_id) !== u.id) wkFallar_('Ese pedido no es tuyo.', 'PERM');
+    if (o.tipo_entrega && o.tipo_entrega !== 'domicilio') wkFallar_('Ese pedido es para recoger en tienda.', 'VAL');
+    var valor = wkNum_(p.valor); var min = Number(c.DOMICILIO_MINIMO) || 0;
+    if (valor < min) wkFallar_('El valor mínimo que puedes proponer es $' + min + '.', 'VAL');
+    var mins = Number(c.OFERTAS_MINUTOS) || 10;
+    var vence = Date.now() + mins * 60000;
+    return wkConCandado_(function () {
+      var x = wk6DomiPed_(o.id);
+      var fila = { pedido_id: String(o.id), codigo: String(o.codigo || ''), tienda_id: String(o.tienda_id), tienda_nombre: String(o.tienda_nombre || ''), cliente_id: u.id,
+        zona: wkTxt_(p.zona || o.zona_id__n || '', 60), valor_cliente: valor, estado: 'buscando', creado: wkAhora_(), vence: vence, repartidor_id: '', repartidor_nombre: '', valor_final: '', tomado: '' };
+      if (x) { if (x.estado === 'asignado') wkFallar_('Ese pedido ya tiene domiciliario.', 'VAL'); wkActualizar_('WK_DomiPedidos', x._fila, fila); } else wkAgregar_('WK_DomiPedidos', fila);
+      return { pedido_id: fila.pedido_id, estado: 'buscando', vence: vence, valor: valor };
+    });
+  },
+
+  /** Lo que ve el cliente mientras busca: ofertas recibidas. */
+  'wk.domi.ofertas': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var x = wk6DomiPed_(p.pedido_id); if (!x) return { estado: 'sin_solicitud', ofertas: [] };
+    if (String(x.cliente_id) !== u.id && !wkEsAdmin_(u) && !(u.rol === 'vendedor' && String(u.tienda_id) === String(x.tienda_id))) wkFallar_('Sin permiso.', 'PERM');
+    var est = x.estado === 'buscando' && wk6Vencido_(x) ? 'vencido' : x.estado;
+    var of = wkFilas_('WK_Ofertas').filter(function (r) { return String(r.pedido_id) === String(x.pedido_id) && (r.estado === 'abierta' || r.estado === 'elegida'); })
+      .map(function (r) { return { id: r.id, repartidor_id: r.repartidor_id, repartidor_nombre: r.repartidor_nombre, vehiculo: r.vehiculo, valor: Number(r.valor) || 0, tipo: r.tipo, estado: r.estado, creado: r.creado }; });
+    return { estado: est, valor_cliente: Number(x.valor_cliente) || 0, vence: x.vence, ofertas: of, repartidor_nombre: x.repartidor_nombre, valor_final: Number(x.valor_final) || 0, tomado: !!x.tomado };
+  },
+
+  /** Lo que ve el domiciliario: pedidos de SUS negocios aliados buscando domiciliario (sin dirección exacta ni teléfono). */
+  'wk.domi.disponibles': function (p, t) {
+    var u = wkExigirSesion_(t); if (u.rol !== 'repartidor') wkFallar_('Solo para domiciliarios.', 'PERM');
+    var neg = wk6NegociosDe_(u.id);
+    var mias = {}; wkFilas_('WK_Ofertas').forEach(function (r) { if (String(r.repartidor_id) === u.id) mias[String(r.pedido_id)] = r; });
+    var lista = wkFilas_('WK_DomiPedidos').filter(function (r) { return neg[String(r.tienda_id)] && r.estado === 'buscando' && !wk6Vencido_(r); })
+      .map(function (r) { var m = mias[String(r.pedido_id)]; return { pedido_id: r.pedido_id, codigo: r.codigo, tienda_id: r.tienda_id, tienda_nombre: r.tienda_nombre, zona: r.zona, valor_cliente: Number(r.valor_cliente) || 0, creado: r.creado, vence: r.vence, mi_oferta: m && m.estado === 'abierta' ? Number(m.valor) : 0 }; });
+    var elegidos = wkFilas_('WK_DomiPedidos').filter(function (r) { return String(r.repartidor_id) === u.id && r.estado === 'asignado' && !r.tomado; })
+      .map(function (r) { return { pedido_id: r.pedido_id, codigo: r.codigo, tienda_nombre: r.tienda_nombre, valor_final: Number(r.valor_final) || 0 }; });
+    return { pedidos: lista, elegidos: elegidos, negocios: Object.keys(neg).length };
+  },
+
+  'wk.domi.ofertar': function (p, t) {
+    var u = wkExigirSesion_(t); if (u.rol !== 'repartidor') wkFallar_('Solo para domiciliarios.', 'PERM');
+    var valor = wkNum_(p.valor);
+    return wkConCandado_(function () {
+      var x = wk6DomiPed_(p.pedido_id);
+      if (!x || x.estado !== 'buscando' || wk6Vencido_(x)) wkFallar_('Este pedido ya no está buscando domiciliario.', 'VAL');
+      if (!wk6NegociosDe_(u.id)[String(x.tienda_id)]) wkFallar_('Solo los domiciliarios aliados de ' + x.tienda_nombre + ' pueden ofertar.', 'PERM');
+      var base = Number(x.valor_cliente) || 0;
+      if (valor < base) valor = base;                    // nadie oferta por debajo de lo que propuso el cliente
+      if (valor > base * 3 + 20000) wkFallar_('La contraoferta es demasiado alta.', 'VAL');
+      var ya = null; wkFilas_('WK_Ofertas').forEach(function (r) { if (String(r.pedido_id) === String(x.pedido_id) && String(r.repartidor_id) === u.id) ya = r; });
+      var o = { id: ya ? ya.id : wkId_('OF'), pedido_id: x.pedido_id, repartidor_id: u.id, repartidor_nombre: u.nombre, vehiculo: wkTxt_(p.vehiculo, 20),
+        valor: valor, tipo: valor === base ? 'acepta' : 'contraoferta', estado: 'abierta', creado: ya ? ya.creado : wkAhora_(), actualizado: wkAhora_() };
+      if (ya) wkActualizar_('WK_Ofertas', ya._fila, o); else wkAgregar_('WK_Ofertas', o);
+      return { id: o.id, valor: o.valor, tipo: o.tipo };
+    });
+  },
+
+  'wk.domi.retirar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkConCandado_(function () {
+      wkFilas_('WK_Ofertas').forEach(function (r) { if (String(r.pedido_id) === String(p.pedido_id) && String(r.repartidor_id) === u.id && r.estado === 'abierta') { r.estado = 'retirada'; r.actualizado = wkAhora_(); wkActualizar_('WK_Ofertas', r._fila, r); } });
+      return { ok: true };
+    });
+  },
+
+  /** El cliente elige una oferta. */
+  'wk.domi.elegir': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkConCandado_(function () {
+      var of = null; wkFilas_('WK_Ofertas').forEach(function (r) { if (String(r.id) === String(p.oferta_id)) of = r; });
+      if (!of || of.estado !== 'abierta') wkFallar_('Esa oferta ya no está disponible.', 'VAL');
+      var x = wk6DomiPed_(of.pedido_id);
+      if (!x || String(x.cliente_id) !== u.id) wkFallar_('Sin permiso.', 'PERM');
+      if (x.estado !== 'buscando') wkFallar_('Ya elegiste domiciliario para este pedido.', 'VAL');
+      wkFilas_('WK_Ofertas').forEach(function (r) {
+        if (String(r.pedido_id) !== String(x.pedido_id) || r.estado !== 'abierta') return;
+        r.estado = String(r.id) === String(of.id) ? 'elegida' : 'descartada'; r.actualizado = wkAhora_(); wkActualizar_('WK_Ofertas', r._fila, r);
+      });
+      x.estado = 'asignado'; x.repartidor_id = of.repartidor_id; x.repartidor_nombre = of.repartidor_nombre; x.valor_final = of.valor;
+      wkActualizar_('WK_DomiPedidos', x._fila, x);
+      return { pedido_id: x.pedido_id, repartidor_nombre: x.repartidor_nombre, valor_final: Number(x.valor_final) };
+    });
+  },
+
+  /** El domiciliario elegido confirma que ya tomó el pedido en la app (acción "tomar" del servidor). */
+  'wk.domi.tomado': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkConCandado_(function () {
+      var x = wk6DomiPed_(p.pedido_id);
+      if (!x || String(x.repartidor_id) !== u.id) wkFallar_('Ese pedido no te fue asignado.', 'PERM');
+      x.tomado = wkAhora_(); wkActualizar_('WK_DomiPedidos', x._fila, x);
+      return { ok: true };
+    });
+  },
+
+  /** El cliente cancela la búsqueda (por ejemplo, para recoger en tienda). */
+  'wk.domi.cancelar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    return wkConCandado_(function () {
+      var x = wk6DomiPed_(p.pedido_id);
+      if (!x || (String(x.cliente_id) !== u.id && !wkEsAdmin_(u))) wkFallar_('Sin permiso.', 'PERM');
+      if (x.estado === 'buscando') { x.estado = 'cancelado'; wkActualizar_('WK_DomiPedidos', x._fila, x); }
+      return { estado: x.estado };
+    });
+  },
+
+  /** Para el negocio: a quién eligió el cliente (se muestra al asignar domiciliario). */
+  'wk.domi.elegido': function (p, t) {
+    var u = wkExigirSesion_(t);
+    var x = wk6DomiPed_(p.pedido_id); if (!x) return null;
+    if (!wkEsAdmin_(u) && !(u.rol === 'vendedor' && String(u.tienda_id) === String(x.tienda_id))) wkFallar_('Sin permiso.', 'PERM');
+    return { estado: x.estado, repartidor_id: x.repartidor_id, repartidor_nombre: x.repartidor_nombre, valor_final: Number(x.valor_final) || 0, valor_cliente: Number(x.valor_cliente) || 0 };
+  }
+};
+
+/* ---------------------------------------------------------------------------
+ * Corrección para V2 a V5: WuakaV5.gs redefinió wkFecha_ solo para textos y, como
+ * en Apps Script gana la última definición, las celdas que Sheets convierte en fecha
+ * (por ejemplo, el vencimiento "2027-01-15" del inventario) se leían vacías.
+ * Esta versión acepta las dos cosas y, por ir en el último archivo, es la que queda.
+ * ------------------------------------------------------------------------- */
+function wkFecha_(v) {
+  if (Object.prototype.toString.call(v) === '[object Date]') return isNaN(v.getTime()) ? '' : Utilities.formatDate(v, WK_ZONA, "yyyy-MM-dd'T'HH:mm:ss");
+  var s = String(v || '').slice(0, 10); return /^\d{4}-\d{2}-\d{2}$/.test(s) ? s : '';
+}
+
+/* ---------------------------------------------------------------------------
+ * Instalación y prueba (ejecútalas una vez desde el editor)
+ * ------------------------------------------------------------------------- */
+function wkInstalarV6() {
+  Object.keys(WK_HOJAS_V6).forEach(function (n) { wkHoja_(n); });
+  var f = wk6Carpeta_();
+  console.log('Módulo V6 listo. Hojas creadas y carpeta de Drive: ' + f.getUrl());
+  var g = wk6Gh_();
+  console.log(g.token ? 'Token de GitHub encontrado. Prueba la conexión con wkProbarGitHub().' : 'Aún no hay token de GitHub (WK_GH_TOKEN). Los videos se guardan, pero no se publican hasta que lo agregues.');
+}
+function wkProbarGitHub() {
+  var g = wk6Gh_(); if (!g.token) { console.log('Falta WK_GH_TOKEN.'); return; }
+  var r = wk6GhApi_('get', '');
+  console.log(r.code === 200 ? 'OK: ' + g.repo + ' · escribir: ' + (r.data && r.data.permissions ? r.data.permissions.push : '¿?') : wk6GhError_(r));
+}
+
+/* ---------------------------------------------------------------------------
+ * Conexión con el módulo V2 (sin tocar WuakaV2.gs). Va al final: aquí ya existen las acciones de arriba.
+ * ------------------------------------------------------------------------- */
+(function () {
+  if (typeof WK_ACCIONES === 'undefined' || typeof WK_HOJAS === 'undefined') return; // WuakiV6 debe ir debajo de WuakaV2
+  Object.keys(WK_HOJAS_V6).forEach(function (k) { WK_HOJAS[k] = WK_HOJAS_V6[k]; });
+  Object.keys(WK_CFG_V6).forEach(function (k) { if (!(k in WK_CFG_DEFECTO)) WK_CFG_DEFECTO[k] = WK_CFG_V6[k]; });
+  WK_PUBLICAS_V6.forEach(function (k) { if (WK_CLAVES_PUBLICAS.indexOf(k) < 0) WK_CLAVES_PUBLICAS.push(k); });
+  Object.keys(WK_ACCIONES_V6).forEach(function (k) { WK_ACCIONES[k] = WK_ACCIONES_V6[k]; });
+})();
+
+
+/* ===== WuakiReinicio.gs ===== */
+/**
+ * ============================================================================
+ *  WUAKI · REINICIO A CERO (versión 6.3)
+ *
+ *  Borra los datos de prueba y deja la app como nueva, con un solo usuario:
+ *  el superadministrador. Se queda la configuración (pestañas Configuracion y
+ *  WK_Config), los municipios, localidades y zonas, las categorías, los tipos
+ *  de negocio y las pautas del carrusel de Explorar.
+ *
+ *  CÓMO SE USA (una sola vez):
+ *   1. Escribe el correo del superadministrador en WK_REINICIO_CORREO (abajo).
+ *   2. Arriba, en la lista de funciones, elige wkReinicioRevisar y pulsa
+ *      Ejecutar. NO BORRA NADA: muestra en el registro qué va a hacer con
+ *      cada pestaña, cuántas filas quita y cuántos archivos manda a la papelera.
+ *   3. Si todo está bien, elige wkReinicioCero y pulsa Ejecutar. Primero guarda
+ *      una COPIA COMPLETA de la hoja en tu Drive; después borra.
+ *   4. Cuando termine, borra este archivo del proyecto (ya no se necesita).
+ *
+ *  - Las pestañas que no están en las listas de abajo NO se tocan.
+ *  - Los archivos de Drive (videos, fotos y logos de los datos borrados) van a
+ *    la PAPELERA: se pueden recuperar durante 30 días.
+ *  - Las copias de los videos en GitHub se borran en un solo cambio.
+ *  - La app no puede ejecutar estas funciones: solo se corren desde el editor.
+ *  Va en el mismo proyecto, debajo de WuakaV2 … WuakiV6. Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+var WK_REINICIO_CORREO = '';   // ← escribe aquí el correo del superadministrador, entre las comillas
+
+var WK_REINICIO = {
+  // Se quedan como están (configuración del sistema)
+  DEJAR: ['Configuracion', 'WK_Config', 'Municipios', 'Localidades', 'Zonas', 'Categorias', 'WK_Tipos', 'WK_PautaExtra'],
+  // Se vacían (queda solo la fila de títulos)
+  VACIAR: [
+    'Tiendas', 'WK_TiendaPerfil', 'WK_TiendaLegal', 'WK_TableroCfg', 'WK_Recursos', 'WK_Cover',          // negocios
+    'Productos', 'WK_Inventario', 'WK_InvMov',                                                          // productos
+    'Pedidos', 'WK_Ventas', 'WK_Caja', 'WK_CajaMov', 'WK_Cuentas', 'WK_FiadoClientes', 'WK_FiadoMov',   // ventas y dinero
+    'WK_Apartados', 'WK_Cotizaciones', 'WK_Solicitudes', 'Cupones', 'Cuotas',
+    'WK_DomiNegocios', 'WK_DomiPedidos', 'WK_Ofertas',                                                  // domicilios
+    'WK_Videos', 'WK_VideoReportes',                                                                    // videos
+    'WK_Chat', 'WK_ChatLeido', 'Notificaciones', 'Estados',                                             // mensajes y avisos
+    'WK_PQR', 'Tickets', 'Asistencia'                                                                   // soporte
+  ],
+  USUARIOS: 'Usuarios',                    // se queda solo la fila del superadministrador
+  CONSENTIMIENTOS: 'WK_Consentimientos',   // se queda solo el consentimiento del superadministrador
+  AUDITORIA: 'Auditoria',                  // se vacía y queda una línea con el reinicio
+  PAUTAS: 'WK_PautaExtra'                  // se queda, pero sin el enlace a negocios que ya no existen
+};
+
+/* ---------------------------------------------------------------------------
+ * Ayudantes (terminan en _ para que no salgan en la lista de "Ejecutar")
+ * ------------------------------------------------------------------------- */
+function wkRzTabla_(h) {
+  var nr = h.getLastRow(), nc = h.getLastColumn();
+  if (nr < 1 || nc < 1) return { cab: [], filas: [] };
+  var v = h.getRange(1, 1, nr, nc).getValues();
+  return { cab: v[0].map(function (x) { return String(x).trim(); }), filas: v.slice(1) };
+}
+function wkRzN_(n) { return n + (n === 1 ? ' fila' : ' filas'); }
+function wkRzCol_(cab, re) { for (var i = 0; i < cab.length; i++) if (re.test(cab[i])) return i; return -1; }
+function wkRzCorreo_() {
+  var c = String(WK_REINICIO_CORREO || '').trim().toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c)) throw new Error('Escribe el correo del superadministrador en WK_REINICIO_CORREO (arriba del archivo) y vuelve a ejecutar.');
+  return c;
+}
+var WK_RZ_DRIVE = /(?:\/d\/|[?&]id=|\/file\/d\/|\/folders\/)([-\w]{25,})/g;
+function wkRzIdsDrive_(valores, salida) {
+  valores.forEach(function (fila) {
+    fila.forEach(function (x) {
+      var s = String(x == null ? '' : x); var m; WK_RZ_DRIVE.lastIndex = 0;
+      while ((m = WK_RZ_DRIVE.exec(s))) salida[m[1]] = true;
+    });
+  });
+  return salida;
+}
+
+/**
+ * Arma el plan: qué pasa con cada pestaña. No cambia nada.
+ */
+function wkRzPlan_() {
+  var correo = wkRzCorreo_();
+  var libro = wkLibro_();
+  var hojas = libro.getSheets();
+  var plan = { correo: correo, libro: libro, pestanas: [], sinTocar: [], drive: {}, conservar: {}, tiendas: {}, superadmin: null, errores: [] };
+
+  // 1. Usuarios: el superadministrador tiene que existir
+  var hu = libro.getSheetByName(WK_REINICIO.USUARIOS);
+  if (!hu) throw new Error('No encontré la pestaña ' + WK_REINICIO.USUARIOS + '.');
+  var tu = wkRzTabla_(hu);
+  var cEmail = wkRzCol_(tu.cab, /^(e-?mail|correo|correo_electronico)$/i);
+  var cId = wkRzCol_(tu.cab, /^id$/i);
+  var cRol = wkRzCol_(tu.cab, /^rol$/i);
+  var filaSa = -1;
+  tu.filas.forEach(function (f, i) {
+    if (filaSa >= 0) return;
+    var hay = cEmail >= 0 ? String(f[cEmail]).trim().toLowerCase() === correo : f.some(function (x) { return String(x).trim().toLowerCase() === correo; });
+    if (hay) filaSa = i;
+  });
+  if (filaSa < 0) throw new Error('No encontré a ' + correo + ' en la pestaña Usuarios. Revisa que el correo esté bien escrito. No se borró nada.');
+  plan.superadmin = { fila: tu.filas[filaSa], id: cId >= 0 ? String(tu.filas[filaSa][cId]) : '', rol: cRol >= 0 ? String(tu.filas[filaSa][cRol]) : '' };
+  if (plan.superadmin.rol && !/admin/i.test(plan.superadmin.rol)) throw new Error(correo + ' aparece con el rol "' + plan.superadmin.rol + '", no como administrador. No se borró nada.');
+  var otros = tu.filas.length - 1;
+  plan.pestanas.push({ nombre: WK_REINICIO.USUARIOS, filas: tu.filas.length, quita: otros, accion: 'Quedan solo los títulos y el superadministrador (' + correo + '). Se borran ' + otros + ' usuarios.' });
+  wkRzIdsDrive_(tu.filas.filter(function (f, i) { return i !== filaSa; }), plan.drive);
+  wkRzIdsDrive_([plan.superadmin.fila], plan.conservar);
+
+  // 2. Negocios que se borran (para limpiar enlaces de las pautas y filas de negocio en las pestañas que se quedan)
+  var ht = libro.getSheetByName('Tiendas');
+  if (ht) { var tt = wkRzTabla_(ht); var ci = wkRzCol_(tt.cab, /^id$/i); if (ci >= 0) tt.filas.forEach(function (f) { if (String(f[ci]).trim()) plan.tiendas[String(f[ci]).trim()] = true; }); }
+
+  // 3. Cada pestaña del libro
+  hojas.forEach(function (h) {
+    var n = h.getName();
+    if (n === WK_REINICIO.USUARIOS) return;
+    var t = wkRzTabla_(h);
+    if (WK_REINICIO.VACIAR.indexOf(n) >= 0) {
+      plan.pestanas.push({ nombre: n, filas: t.filas.length, quita: t.filas.length, accion: t.filas.length ? 'Se vacía (' + wkRzN_(t.filas.length) + ').' : 'Ya está vacía.' });
+      wkRzIdsDrive_(t.filas, plan.drive);
+      if (n === 'WK_Videos') {
+        ['drive_original', 'drive_copia', 'drive_portada', 'drive_tarjeta'].forEach(function (k) {
+          var c = wkRzCol_(t.cab, new RegExp('^' + k + '$')); if (c >= 0) t.filas.forEach(function (f) { var id = String(f[c]).trim(); if (/^[-\w]{20,}$/.test(id)) plan.drive[id] = true; });
+        });
+      }
+    } else if (n === WK_REINICIO.CONSENTIMIENTOS) {
+      var cu = wkRzCol_(t.cab, /^usuario_id$/i), ce = wkRzCol_(t.cab, /^(e-?mail|correo)$/i);
+      var quedan = t.filas.filter(function (f) { return (ce >= 0 && String(f[ce]).trim().toLowerCase() === correo) || (cu >= 0 && plan.superadmin.id && String(f[cu]) === plan.superadmin.id); });
+      plan.pestanas.push({ nombre: n, filas: t.filas.length, quita: t.filas.length - quedan.length, accion: 'Queda solo el consentimiento del superadministrador. Se borran ' + (t.filas.length - quedan.length) + '.', quedan: quedan });
+    } else if (n === WK_REINICIO.AUDITORIA) {
+      plan.pestanas.push({ nombre: n, filas: t.filas.length, quita: t.filas.length, accion: 'Se vacía (' + wkRzN_(t.filas.length) + ') y queda una línea que registra este reinicio.' });
+    } else if (WK_REINICIO.DEJAR.indexOf(n) >= 0) {
+      wkRzIdsDrive_(t.filas, plan.conservar);
+      var ct = wkRzCol_(t.cab, /^tienda_id$/i); var conTienda = ct >= 0 ? t.filas.filter(function (f) { return String(f[ct]).trim(); }).length : 0;
+      var enlaces = 0;
+      if (n !== WK_REINICIO.PAUTAS && ct < 0) t.filas.forEach(function (f) { f.forEach(function (x) { if (wkRzEnlaceTienda_(x, plan.tiendas)) enlaces++; }); });
+      var acc = 'Se queda.';
+      if (n === WK_REINICIO.PAUTAS && conTienda) acc = 'Se queda; a ' + conTienda + ' pauta(s) se les quita el enlace al negocio.';
+      else if (conTienda) acc = 'Se queda, pero se quitan ' + wkRzN_(conTienda) + ' que eran de un negocio.';
+      else if (enlaces) acc = 'Se queda; se borran ' + enlaces + ' enlace(s) a negocios que ya no van a existir.';
+      plan.pestanas.push({ nombre: n, filas: t.filas.length, quita: n === WK_REINICIO.PAUTAS ? 0 : conTienda, accion: acc, deja: true, colTienda: ct, enlaces: enlaces, cambia: conTienda > 0 || enlaces > 0 });
+    } else {
+      plan.sinTocar.push(n + ' (' + wkRzN_(t.filas.length) + ')');
+    }
+  });
+  // 4. Archivos de Drive: los de los datos borrados, menos los que siguen en uso, la hoja y la carpeta de videos
+  var carpeta = '';
+  try { var idc = PropertiesService.getScriptProperties().getProperty('WK_DRIVE_VIDEOS'); if (idc) carpeta = idc; } catch (e) { /* sin carpeta */ }
+  Object.keys(plan.conservar).concat([libro.getId(), carpeta]).forEach(function (id) { delete plan.drive[id]; });
+  plan.carpetaVideos = carpeta;
+  return plan;
+}
+function wkRzEnlaceTienda_(x, tiendas) {
+  var s = String(x == null ? '' : x).trim(); if (!s) return false;
+  if (tiendas[s]) return true;
+  var m = /#\/t\/([\w-]+)/.exec(s); return !!(m && tiendas[m[1]]);
+}
+
+/** Paso 2: revisa sin borrar nada. */
+function wkReinicioRevisar() {
+  var plan = wkRzPlan_();
+  var l = ['REVISIÓN DEL REINICIO A CERO (no se borró nada)', 'Superadministrador: ' + plan.correo + (plan.superadmin.rol ? ' · rol ' + plan.superadmin.rol : ''), ''];
+  plan.pestanas.forEach(function (p) { l.push('• ' + p.nombre + ': ' + p.accion); });
+  l.push('');
+  l.push(plan.sinTocar.length ? 'Pestañas que NO se tocan (no están en ninguna lista): ' + plan.sinTocar.join(', ') : 'Todas las pestañas están en alguna lista.');
+  l.push('Archivos de Drive que irán a la papelera (recuperables 30 días): ' + Object.keys(plan.drive).length + (plan.carpetaVideos ? ' + los que estén en la carpeta "Wuaki · Videos de productos"' : '') + '.');
+  var g = wk6Gh_(); l.push(g.token ? 'GitHub: se borran los videos de ' + g.repo + '/' + g.carpeta + ' (queda LEEME.txt).' : 'GitHub: no hay token (WK_GH_TOKEN); los videos publicados quedarían en el repositorio.');
+  l.push(''); l.push('Si todo está bien, ejecuta wkReinicioCero.');
+  console.log(l.join('\n'));
+  return { pestanas: plan.pestanas.map(function (p) { return { nombre: p.nombre, filas: p.filas, quita: p.quita, accion: p.accion }; }), sinTocar: plan.sinTocar, drive: Object.keys(plan.drive).length };
+}
+
+/** Paso 3: respaldo y reinicio. */
+function wkReinicioCero() {
+  var plan = wkRzPlan_();   // si falta el correo o el superadministrador, se detiene aquí sin tocar nada
+  var libro = plan.libro;
+  var log = ['REINICIO A CERO · ' + wkAhora_() + ' · superadministrador ' + plan.correo];
+  var lock = LockService.getScriptLock(); if (!lock.tryLock(30000)) throw new Error('El servidor está ocupado. Intenta en un minuto.');
+  try {
+    // 1. Copia completa de la hoja
+    var copia = DriveApp.getFileById(libro.getId()).makeCopy('Wuaki · RESPALDO antes del reinicio · ' + wkAhora_().replace('T', ' '));
+    log.push('1. Respaldo guardado en tu Drive: ' + copia.getUrl());
+
+    // 2. Pestañas
+    plan.pestanas.forEach(function (p) {
+      var h = libro.getSheetByName(p.nombre); if (!h) return;
+      var nr = h.getLastRow(), nc = h.getLastColumn();
+      if (p.nombre === WK_REINICIO.USUARIOS) {
+        if (nr > 1) h.getRange(2, 1, nr - 1, nc).clearContent();
+        h.getRange(2, 1, 1, plan.superadmin.fila.length).setValues([plan.superadmin.fila]);
+      } else if (p.nombre === WK_REINICIO.CONSENTIMIENTOS) {
+        if (nr > 1) h.getRange(2, 1, nr - 1, nc).clearContent();
+        if (p.quedan.length) h.getRange(2, 1, p.quedan.length, p.quedan[0].length).setValues(p.quedan);
+      } else if (p.deja) {
+        if (!p.cambia) return;
+        var t = wkRzTabla_(h);
+        if (p.nombre === WK_REINICIO.PAUTAS) t.filas.forEach(function (f) { f[p.colTienda] = ''; });
+        else if (p.colTienda >= 0) t.filas = t.filas.filter(function (f) { return !String(f[p.colTienda]).trim(); });
+        else t.filas.forEach(function (f) { f.forEach(function (x, j) { if (wkRzEnlaceTienda_(x, plan.tiendas)) f[j] = ''; }); });
+        if (nr > 1) h.getRange(2, 1, nr - 1, nc).clearContent();
+        if (t.filas.length) h.getRange(2, 1, t.filas.length, nc).setValues(t.filas);
+      } else if (nr > 1) {
+        h.getRange(2, 1, nr - 1, nc).clearContent();
+      }
+    });
+    log.push('2. Pestañas: ' + plan.pestanas.map(function (p) { return p.nombre + (p.quita ? ' (−' + p.quita + ')' : ''); }).join(', ') + '.');
+
+    // 3. Auditoría: una línea con el reinicio
+    var ha = libro.getSheetByName(WK_REINICIO.AUDITORIA);
+    if (ha) {
+      var cab = wkRzTabla_(ha).cab; var fila = cab.map(function () { return ''; }); var puesto = false;
+      cab.forEach(function (c, j) {
+        if (/fecha|hora|creado/i.test(c)) { fila[j] = wkAhora_(); puesto = true; }
+        else if (/usuario|email|correo|quien|actor/i.test(c)) fila[j] = plan.correo;
+        else if (/accion|acción|evento|tipo/i.test(c)) fila[j] = 'REINICIO_A_CERO';
+        else if (/detalle|descrip|nota|mensaje/i.test(c)) fila[j] = 'Se borraron los datos de prueba. Respaldo: ' + copia.getUrl();
+      });
+      if (!puesto) fila = [wkAhora_(), plan.correo, 'REINICIO_A_CERO', 'Se borraron los datos de prueba. Respaldo: ' + copia.getUrl()];
+      ha.appendRow(fila);
+    }
+
+    // 4. Drive: a la papelera
+    var ok = 0, no = 0;
+    Object.keys(plan.drive).forEach(function (id) { try { DriveApp.getFileById(id).setTrashed(true); ok++; } catch (e) { no++; } });
+    if (plan.carpetaVideos) {
+      try { var it = DriveApp.getFolderById(plan.carpetaVideos).getFiles(); while (it.hasNext()) { var fa = it.next(); if (plan.conservar[fa.getId()]) continue; try { fa.setTrashed(true); ok++; } catch (e) { no++; } } } catch (e) { /* no está la carpeta */ }
+    }
+    log.push('3. Drive: ' + ok + ' archivo(s) a la papelera' + (no ? '; ' + no + ' no se pudieron (no son tuyos o ya no existen)' : '') + '.');
+
+    // 5. GitHub: los videos publicados
+    var g = wk6Gh_();
+    if (g.token) {
+      try {
+        var r = wk6GhApi_('get', '/contents/' + encodeURI(g.carpeta) + '?ref=' + encodeURIComponent(g.rama));
+        var rutas = r.code === 200 && r.data && r.data.length ? r.data.filter(function (f) { return f.type === 'file' && !/LEEME\.txt$/i.test(f.path); }).map(function (f) { return f.path; }) : [];
+        if (rutas.length) wk6GhCommit_([], rutas, 'Wuaki: reinicio a cero (borra ' + rutas.length + ' archivos de videos de prueba)');
+        log.push('4. GitHub: ' + rutas.length + ' archivo(s) borrados de ' + g.carpeta + '.');
+      } catch (e) { log.push('4. GitHub: no se pudo (' + e.message + '). Bórralos a mano en ' + g.repo + '/' + g.carpeta + '.'); }
+    } else log.push('4. GitHub: sin token; si había videos publicados, bórralos a mano.');
+
+    // 6. Los celulares olvidan su carrito y favoritos viejos; la vitrina se vuelve a armar
+    var hc = wkHoja_('WK_Config'); var tc = wkFilas_('WK_Config'); var epoca = String(Date.now());
+    var ya = tc.filter(function (x) { return x.clave === 'DATOS_EPOCA'; })[0];
+    if (ya) wkActualizar_('WK_Config', ya._fila, { clave: 'DATOS_EPOCA', valor: epoca, actualizado: wkAhora_(), usuario: plan.correo });
+    else wkAgregar_('WK_Config', { clave: 'DATOS_EPOCA', valor: epoca, actualizado: wkAhora_(), usuario: plan.correo });
+    try { if (typeof wkOlvidarVitrina_ === 'function') wkOlvidarVitrina_(''); } catch (e) { /* sin caché */ }
+    log.push('5. Los celulares borran su carrito y favoritos viejos la próxima vez que abran la app. En 10 minutos se vencen las sesiones guardadas.');
+    if (plan.sinTocar.length) log.push('No se tocaron: ' + plan.sinTocar.join(', ') + '.');
+    log.push('Listo. Ya puedes borrar este archivo (WuakiReinicio) del proyecto.');
+    console.log(log.join('\n'));
+    return { ok: true, respaldo: copia.getUrl(), log: log };
+  } finally { lock.releaseLock(); }
+}
+
+
+/* ===== WuakiV68.gs ===== */
+/**
+ * ============================================================================
+ *  WUAKI · MÓDULO 6.8 (servidor, Google Apps Script)
+ *
+ *  Mejoras que salen de la comparación con Puvesoft. Wuaki NO emite factura
+ *  electrónica: deja los datos listos para conectar un proveedor por API.
+ *
+ *  1. Datos fiscales
+ *     - Perfil fiscal del negocio: si está obligado a facturar, régimen,
+ *       si entrega factura electrónica por su cuenta y su NIT.
+ *     - Tarifa de cada producto: excluido, exento, IVA 5 %, IVA 19 % o
+ *       impuesto al consumo 8 %.
+ *     - El comprador puede pedir factura al hacer el pedido: tipo y número
+ *       de documento, DV, nombre y correo. El negocio la ve en "Impuestos y
+ *       factura" y la marca como entregada.
+ *  2. Planes y precios públicos (WK_Config) y demo sin registro (en la app).
+ *  3. Referidos: código por usuario, negocio referido y su estado.
+ *  4. Venta sin señal: la caja guarda la venta en el teléfono con un número
+ *     propio (cid) y la envía al volver internet. El servidor nunca registra
+ *     dos veces la misma venta.
+ *
+ *  Va como un archivo más del proyecto, DEBAJO de todos los demás
+ *  (WuakaV2 … WuakiV6 y WuakiReinicio). No necesita otra línea en tu servidor.
+ *  Después de pegarlo: ejecuta una vez wkInstalarV68() y publica una
+ *  versión nueva de la implementación.
+ *  Powered by AXERVUS CTeI
+ * ============================================================================
+ */
+
+var WK_HOJAS_V68 = {
+  WK_TiendaFiscal: ['tienda_id', 'obligado', 'regimen', 'entrega_factura', 'nit', 'actualizado', 'usuario'],
+  WK_ProdFiscal: ['producto_id', 'tienda_id', 'tarifa', 'actualizado', 'usuario'],
+  WK_PedidoFiscal: ['id', 'pedido_id', 'codigo', 'tienda_id', 'tienda_nombre', 'cliente_id', 'tipo_doc', 'numero', 'dv', 'nombre', 'correo', 'estado', 'creado', 'entregada', 'usuario'],
+  WK_RefCodigos: ['usuario_id', 'codigo', 'nombre', 'creado'],
+  WK_Referidos: ['id', 'codigo', 'dueno_id', 'dueno_nombre', 'referido_id', 'referido_nombre', 'tienda_id', 'tienda_nombre', 'estado', 'creado', 'actualizado', 'usuario'],
+  WK_VentasCid: ['cid', 'tienda_id', 'venta_id', 'numero', 'fecha_local', 'sincronizado', 'usuario']
+};
+var WK_CFG_V68 = {
+  PLAN_VITRINA_PRECIO: '',          // texto libre, ej: $30.000 / mes. Vacío = "Pregunta por el precio"
+  PLAN_NEGOCIO_PRECIO: '',
+  PLAN_FACTURA_PRECIO: '',
+  PLANES_PRUEBA_DIAS: '15',         // días de prueba gratis
+  PLANES_NOTA: 'Sin cobro automático al terminar la prueba.',
+  CONTACTO_WHATSAPP: '',            // número para "Escríbenos" (solo dígitos, con o sin 57)
+  DEMO_ACTIVA: 'SI',                // SI = botón "Probar sin registrarme"
+  REFERIDOS_ACTIVO: 'SI',
+  REFERIDOS_PREMIO: 'Un mes gratis cuando el negocio que invitaste pague su primera mensualidad.',
+  FACTURA_PEDIDO: 'SI'              // SI = el comprador puede pedir factura en el pedido
+};
+var WK_PUBLICAS_V68 = Object.keys(WK_CFG_V68);
+
+var WK68_TARIFAS = { '': 'Sin definir', EXCL: 'Excluido', EXEN: 'Exento (0 %)', IVA5: 'IVA 5 %', IVA19: 'IVA 19 %', INC8: 'Impuesto al consumo 8 %' };
+var WK68_DOCS = ['CC', 'NIT', 'CE', 'PP', 'TI'];
+var WK68_REF_ESTADOS = ['registrado', 'activo', 'pago', 'premiado', 'anulado'];
+
+/* ---------------------------------------------------------------------------
+ * Ayudantes
+ * ------------------------------------------------------------------------- */
+function wk68Accion_(nombre) {
+  var fn = WK_ACCIONES[nombre] || wkExtra_('acciones')[nombre];
+  if (!fn) wkFallar_('Falta el módulo que tiene la acción ' + nombre + '.', 'CFG');
+  return fn;
+}
+function wk68EsJefeDe_(u, tid) { return wkEsAdmin_(u) || (wkEsJefe_(u) && String(u.tienda_id) === String(tid)); }
+function wk68Perfil_(tid) {
+  var r = wkFilas_('WK_TiendaFiscal').filter(function (x) { return String(x.tienda_id) === String(tid); })[0];
+  return r || null;
+}
+function wk68PerfilPub_(r) {
+  return r ? { obligado: String(r.obligado || ''), regimen: String(r.regimen || ''), entrega_factura: wkSi_(r.entrega_factura), nit: String(r.nit || ''), actualizado: String(r.actualizado || '') }
+    : { obligado: '', regimen: '', entrega_factura: false, nit: '', actualizado: '' };
+}
+function wk68Correo_(v) { var s = String(v || '').trim().toLowerCase().slice(0, 120); return /^[^\s@<>"']+@[^\s@<>"']+\.[a-z]{2,}$/.test(s) ? s : ''; }
+function wk68Digitos_(v, max) { return String(v == null ? '' : v).replace(/\D/g, '').slice(0, max || 15); }
+function wk68PedFiscalPub_(r) {
+  return { id: r.id, pedido_id: String(r.pedido_id), codigo: String(r.codigo || ''), tipo_doc: String(r.tipo_doc), numero: String(r.numero), dv: String(r.dv || ''), nombre: String(r.nombre),
+    correo: String(r.correo), estado: String(r.estado || 'pendiente'), creado: String(r.creado || ''), entregada: String(r.entregada || '') };
+}
+/** Lista de productos del negocio con el permiso del usuario (servidor de siempre). */
+function wk68Productos_(tid, token) {
+  var r = wkBase_('list', { e: 'Productos', g: 1, f: { tienda_id: tid }, q: '', s: 'nombre', d: 1, n: 500, p: 1 }, token);
+  if (!r || !r.ok || !r.data) return [];
+  var d = r.data; var c = d.c || []; var filas = d.r || [];
+  return filas.map(function (f) { var o = {}; c.forEach(function (k, i) { o[k] = f[i]; }); return o; });
+}
+function wk68CodigoNuevo_() {
+  var usados = {}; wkFilas_('WK_RefCodigos').forEach(function (r) { usados[String(r.codigo)] = true; });
+  var abc = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  for (var i = 0; i < 50; i++) {
+    var s = 'WK-'; var hex = Utilities.getUuid().replace(/-/g, '');
+    for (var j = 0; j < 6; j++) s += abc.charAt(parseInt(hex.substr(j * 2, 2), 16) % abc.length);
+    if (!usados[s]) return s;
+  }
+  wkFallar_('No se pudo crear el código. Intenta de nuevo.', 'SRV');
+}
+function wk68Codigo_(v) { return String(v || '').toUpperCase().replace(/[^A-Z0-9-]/g, '').slice(0, 12); }
+function wk68RefPub_(r) { return { id: r.id, tienda_nombre: String(r.tienda_nombre || ''), referido_nombre: String(r.referido_nombre || ''), estado: String(r.estado || 'registrado'), creado: String(r.creado || '') }; }
+function wk68PrimerNombre_(n) { return String(n || '').trim().split(/\s+/)[0].slice(0, 30); }
+
+/* ---------------------------------------------------------------------------
+ * Acciones
+ * ------------------------------------------------------------------------- */
+var WK_ACCIONES_V68 = {
+
+  /* ===== 1. Datos fiscales del negocio ===== */
+  /** Perfil fiscal, tarifa de cada producto y pedidos en los que el cliente pidió factura. */
+  'wk.fiscal.datos': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var tarifas = {};
+    wkFilas_('WK_ProdFiscal').forEach(function (r) { if (String(r.tienda_id) === tid) tarifas[String(r.producto_id)] = String(r.tarifa || ''); });
+    var pedidos = wkFilas_('WK_PedidoFiscal').filter(function (r) { return String(r.tienda_id) === tid; }).reverse().slice(0, 200).map(wk68PedFiscalPub_);
+    return { perfil: wk68PerfilPub_(wk68Perfil_(tid)), tarifas: tarifas, pedidos: pedidos, nombres: WK68_TARIFAS, puede: wk68EsJefeDe_(u, tid) };
+  },
+
+  'wk.fiscal.perfil.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wk68EsJefeDe_(u, tid)) wkFallar_('Solo el dueño o el administrador del negocio cambia estos datos.', 'PERM');
+    var obligado = ['si', 'no', 'nose'].indexOf(String(p.obligado)) >= 0 ? String(p.obligado) : '';
+    var regimen = ['no_responsable', 'responsable', 'simple', 'nose'].indexOf(String(p.regimen)) >= 0 ? String(p.regimen) : '';
+    var nit = wk68Digitos_(p.nit, 12);
+    if (nit && nit.length < 6) wkFallar_('Revisa el NIT o la cédula: parece incompleto.', 'VAL');
+    return wkConCandado_(function () {
+      var r = wk68Perfil_(tid);
+      var obj = { tienda_id: tid, obligado: obligado, regimen: regimen, entrega_factura: p.entrega_factura === true ? 'SI' : 'NO', nit: nit, actualizado: wkAhora_(), usuario: u.nombre || u.id };
+      if (r) wkActualizar_('WK_TiendaFiscal', r._fila, obj); else wkAgregar_('WK_TiendaFiscal', obj);
+      return { perfil: wk68PerfilPub_(obj) };
+    });
+  },
+
+  /** Tarifa de uno o varios productos del negocio: { items: [{ producto_id, tarifa }] } */
+  'wk.fiscal.tarifas.set': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p);
+    if (!wk68EsJefeDe_(u, tid)) wkFallar_('Solo el dueño o el administrador del negocio cambia las tarifas.', 'PERM');
+    var items = (Array.isArray(p.items) ? p.items : []).slice(0, 500);
+    if (!items.length) wkFallar_('No hay cambios para guardar.', 'VAL');
+    items.forEach(function (x) { if (!(String(x.tarifa || '') in WK68_TARIFAS)) wkFallar_('Tarifa no válida: ' + String(x.tarifa).slice(0, 10), 'VAL'); });
+    var mios = {}; wk68Productos_(tid, t).forEach(function (x) { if (String(x.tienda_id || tid) === tid) mios[String(x.id)] = true; });
+    items.forEach(function (x) { if (!mios[String(x.producto_id)]) wkFallar_('Hay un producto que no es de tu negocio.', 'PERM'); });
+    return wkConCandado_(function () {
+      var filas = wkFilas_('WK_ProdFiscal'); var hechas = 0;
+      items.forEach(function (x) {
+        var pid = String(x.producto_id); var tar = String(x.tarifa || '');
+        var f = filas.filter(function (r) { return String(r.producto_id) === pid && String(r.tienda_id) === tid; })[0];
+        var obj = { producto_id: pid, tienda_id: tid, tarifa: tar, actualizado: wkAhora_(), usuario: u.nombre || u.id };
+        if (f) wkActualizar_('WK_ProdFiscal', f._fila, obj); else { wkAgregar_('WK_ProdFiscal', obj); filas = wkFilas_('WK_ProdFiscal'); }
+        hechas++;
+      });
+      return { guardadas: hechas };
+    });
+  },
+
+  /** Tarifas públicas de unos productos (para mostrar "IVA incluido" en la ficha). */
+  'wk.fiscal.pub': function (p) {
+    var ids = (Array.isArray(p.ids) ? p.ids : []).slice(0, 200).map(String); var out = {};
+    if (!ids.length) return { tarifas: out };
+    wkFilas_('WK_ProdFiscal').forEach(function (r) { if (ids.indexOf(String(r.producto_id)) >= 0 && r.tarifa) out[String(r.producto_id)] = String(r.tarifa); });
+    return { tarifas: out };
+  },
+
+  /* ===== 1b. El comprador pide factura en su pedido ===== */
+  'wk.pedido.fiscal': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkSi_(wkCfg_().FACTURA_PEDIDO)) wkFallar_('Pedir factura no está activo.', 'OFF');
+    var tipo = WK68_DOCS.indexOf(String(p.tipo_doc)) >= 0 ? String(p.tipo_doc) : '';
+    var numero = String(p.tipo_doc) === 'PP' ? String(p.numero || '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 15) : wk68Digitos_(p.numero, 15);
+    var dv = tipo === 'NIT' ? wk68Digitos_(p.dv, 1) : '';
+    var nombre = wkTxt_(p.nombre, 120); var correo = wk68Correo_(p.correo);
+    if (!tipo) wkFallar_('Elige el tipo de documento.', 'VAL');
+    if (numero.length < 5) wkFallar_('Escribe el número de documento completo.', 'VAL');
+    if (tipo === 'NIT' && dv === '') wkFallar_('Escribe el dígito de verificación (DV) del NIT.', 'VAL');
+    if (nombre.length < 3) wkFallar_('Escribe el nombre o la razón social como aparece en el RUT.', 'VAL');
+    if (!correo) wkFallar_('Escribe un correo válido: allí llega la factura.', 'VAL');
+    var ped = wk6Pedido_(p.pedido_id, t);
+    if (String(ped.cliente_id || '') !== u.id) wkFallar_('Ese pedido no es tuyo.', 'PERM');
+    return wkConCandado_(function () {
+      var r = wkFilas_('WK_PedidoFiscal').filter(function (x) { return String(x.pedido_id) === String(ped.id); })[0];
+      var obj = { id: r ? r.id : wkId_('PF'), pedido_id: String(ped.id), codigo: String(ped.codigo || ''), tienda_id: String(ped.tienda_id || ''), tienda_nombre: wkTxt_(ped.tienda_nombre, 80),
+        cliente_id: u.id, tipo_doc: tipo, numero: numero, dv: dv, nombre: nombre, correo: correo, estado: r ? r.estado : 'pendiente', creado: r ? r.creado : wkAhora_(), entregada: r ? r.entregada : '', usuario: u.nombre || u.id };
+      if (r) wkActualizar_('WK_PedidoFiscal', r._fila, obj); else wkAgregar_('WK_PedidoFiscal', obj);
+      var perfil = wk68Perfil_(obj.tienda_id);
+      return { ok: true, entrega: !!(perfil && wkSi_(perfil.entrega_factura)) };
+    });
+  },
+
+  'wk.factura.estado': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var est = ['pendiente', 'entregada', 'no_aplica'].indexOf(String(p.estado)) >= 0 ? String(p.estado) : '';
+    if (!est) wkFallar_('Estado no válido.', 'VAL');
+    return wkConCandado_(function () {
+      var r = wkFilas_('WK_PedidoFiscal').filter(function (x) { return x.id === String(p.id) && String(x.tienda_id) === tid; })[0];
+      if (!r) wkFallar_('No encontramos esa solicitud de factura.', 'VAL');
+      r.estado = est; r.entregada = est === 'entregada' ? wkAhora_() : ''; r.usuario = u.nombre || u.id;
+      var fila = r._fila; delete r._fila; wkActualizar_('WK_PedidoFiscal', fila, r);
+      return { solicitud: wk68PedFiscalPub_(r) };
+    });
+  },
+
+  /* ===== 3. Referidos ===== */
+  'wk.ref.mio': function (p, t) {
+    var u = wkExigirSesion_(t); var c = wkCfg_();
+    var fila = wkFilas_('WK_RefCodigos').filter(function (r) { return String(r.usuario_id) === u.id; })[0];
+    var codigo = fila ? String(fila.codigo) : '';
+    if (!codigo && wkSi_(c.REFERIDOS_ACTIVO)) {
+      codigo = wkConCandado_(function () {
+        var otra = wkFilas_('WK_RefCodigos').filter(function (r) { return String(r.usuario_id) === u.id; })[0];
+        if (otra) return String(otra.codigo);
+        var nuevo = wk68CodigoNuevo_();
+        wkAgregar_('WK_RefCodigos', { usuario_id: u.id, codigo: nuevo, nombre: wkTxt_(u.nombre, 80), creado: wkAhora_() });
+        return nuevo;
+      });
+    }
+    var mios = wkFilas_('WK_Referidos').filter(function (r) { return String(r.dueno_id) === u.id && r.estado !== 'anulado'; }).reverse().map(wk68RefPub_);
+    var yo = u.tienda_id ? wkFilas_('WK_Referidos').filter(function (r) { return String(r.tienda_id) === String(u.tienda_id) && r.estado !== 'anulado'; })[0] : null;
+    return { activo: wkSi_(c.REFERIDOS_ACTIVO), codigo: codigo, premio: String(c.REFERIDOS_PREMIO || ''), referidos: mios,
+      me_refirio: yo ? wk68PrimerNombre_(yo.dueno_nombre) : '', puede_usar: !!(u.tienda_id && wkEsJefe_(u) && !yo) };
+  },
+
+  /** Público: nombre de pila de quien invita (para el saludo del enlace). */
+  'wk.ref.quien': function (p) {
+    var cod = wk68Codigo_(p.codigo); if (!cod) return { nombre: '' };
+    var r = wkFilas_('WK_RefCodigos').filter(function (x) { return String(x.codigo) === cod; })[0];
+    return { nombre: r ? wk68PrimerNombre_(r.nombre) : '', valido: !!r };
+  },
+
+  /** El dueño de un negocio nuevo dice quién lo invitó (una sola vez por negocio). */
+  'wk.ref.usar': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!wkSi_(wkCfg_().REFERIDOS_ACTIVO)) wkFallar_('El programa de referidos no está activo.', 'OFF');
+    if (!(wkEsJefe_(u) && u.tienda_id)) wkFallar_('El código de invitación lo registra el dueño de un negocio.', 'PERM');
+    wkLimite_('ref_' + u.id, 8, 600);
+    var cod = wk68Codigo_(p.codigo); if (!cod) wkFallar_('Escribe el código que te compartieron.', 'VAL');
+    return wkConCandado_(function () {
+      var dueno = wkFilas_('WK_RefCodigos').filter(function (x) { return String(x.codigo) === cod; })[0];
+      if (!dueno) wkFallar_('Ese código no existe. Revísalo con quien te invitó.', 'VAL');
+      if (String(dueno.usuario_id) === u.id) wkFallar_('No puedes usar tu propio código.', 'VAL');
+      var ya = wkFilas_('WK_Referidos').filter(function (r) { return String(r.tienda_id) === String(u.tienda_id) && r.estado !== 'anulado'; })[0];
+      if (ya) wkFallar_('Tu negocio ya tiene registrado quién lo invitó.', 'VAL');
+      var tn = wkTxt_(p.tienda_nombre, 80);
+      wkAgregar_('WK_Referidos', { id: wkId_('RF'), codigo: cod, dueno_id: String(dueno.usuario_id), dueno_nombre: String(dueno.nombre || ''), referido_id: u.id, referido_nombre: wkTxt_(u.nombre, 80),
+        tienda_id: String(u.tienda_id), tienda_nombre: tn, estado: 'registrado', creado: wkAhora_(), actualizado: wkAhora_(), usuario: u.nombre || u.id });
+      return { ok: true, quien: wk68PrimerNombre_(dueno.nombre) };
+    });
+  },
+
+  'wk.ref.lista': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var l = wkFilas_('WK_Referidos').reverse().map(function (r) {
+      return { id: r.id, codigo: String(r.codigo), dueno_nombre: String(r.dueno_nombre || ''), referido_nombre: String(r.referido_nombre || ''), tienda_id: String(r.tienda_id || ''), tienda_nombre: String(r.tienda_nombre || ''), estado: String(r.estado), creado: String(r.creado || ''), actualizado: String(r.actualizado || '') };
+    });
+    return { referidos: l, estados: WK68_REF_ESTADOS };
+  },
+
+  'wk.ref.estado': function (p, t) {
+    var u = wkExigirSesion_(t); if (!wkEsAdmin_(u)) wkFallar_('Solo la administración.', 'PERM');
+    var est = String(p.estado || ''); if (WK68_REF_ESTADOS.indexOf(est) < 0) wkFallar_('Estado no válido.', 'VAL');
+    return wkConCandado_(function () {
+      var r = wkFilas_('WK_Referidos').filter(function (x) { return x.id === String(p.id); })[0];
+      if (!r) wkFallar_('No encontramos ese referido.', 'VAL');
+      r.estado = est; r.actualizado = wkAhora_(); r.usuario = u.nombre || u.id;
+      var fila = r._fila; delete r._fila; wkActualizar_('WK_Referidos', fila, r);
+      return { ok: true };
+    });
+  },
+
+  /* ===== 4. Venta sin señal ===== */
+  /**
+   * Igual que wk.pos.vender, pero con un número propio de la venta (cid) que pone el teléfono.
+   * Si la misma venta llega dos veces (se cortó la señal en la respuesta), devuelve la primera.
+   */
+  'wk.pos.sinc': function (p, t) {
+    var u = wkExigirSesion_(t); var tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    var cid = String(p.cid || '').replace(/[^\w-]/g, '').slice(0, 40);
+    if (cid.length < 8) wkFallar_('Falta el número de la venta.', 'VAL');
+    var previa = function () {
+      var h = wkFilas_('WK_VentasCid').filter(function (r) { return String(r.cid) === cid; })[0];
+      if (!h) return null;
+      var v = wkFilas_('WK_Ventas').filter(function (x) { return x.id === String(h.venta_id); })[0];
+      return { venta: v ? wkVentaPub_(v) : { id: String(h.venta_id), numero: String(h.numero) }, repetida: true, cid: cid };
+    };
+    var ya = previa(); if (ya) return ya;
+    var cache = CacheService.getScriptCache(); var k = 'wk68_cid_' + cid;
+    if (cache.get(k)) wkFallar_('Esta venta se está registrando. Espera un momento.', 'BUSY');
+    cache.put(k, '1', 120);
+    try {
+      ya = previa(); if (ya) return ya;
+      var r = wk68Accion_('wk.pos.vender')(p, t);
+      wkConCandado_(function () {
+        wkAgregar_('WK_VentasCid', { cid: cid, tienda_id: tid, venta_id: r.venta.id, numero: r.venta.numero, fecha_local: wkTxt_(p.fecha_local, 25), sincronizado: wkAhora_(), usuario: u.nombre || u.id });
+      });
+      r.cid = cid; r.repetida = false;
+      return r;
+    } finally { cache.remove(k); }
+  }
+};
+
+/* ---------------------------------------------------------------------------
+ * Instalación y prueba (ejecútalas una vez desde el editor)
+ * ------------------------------------------------------------------------- */
+function wkInstalarV68() {
+  Object.keys(WK_HOJAS_V68).forEach(function (n) { wkHoja_(n); });
+  console.log('Módulo 6.8 listo: hojas ' + Object.keys(WK_HOJAS_V68).join(', ') + '. Publica una versión nueva de la implementación.');
+}
+function wkProbarV68() {
+  var r = wkApi_('wk.boot', {}, '');
+  console.log(r && r.ok ? 'OK. Precio plan Negocio: "' + (r.data.cfg.PLAN_NEGOCIO_PRECIO || '(sin precio)') + '" · prueba: ' + r.data.cfg.PLANES_PRUEBA_DIAS + ' días' : JSON.stringify(r));
+}
+
+/* ---------------------------------------------------------------------------
+ * Conexión con el módulo V2 (sin tocar WuakaV2.gs). Va al final.
+ * ------------------------------------------------------------------------- */
+(function () {
+  if (typeof WK_ACCIONES === 'undefined' || typeof WK_HOJAS === 'undefined') return; // WuakiV68 debe ir debajo de WuakaV2
+  Object.keys(WK_HOJAS_V68).forEach(function (k) { WK_HOJAS[k] = WK_HOJAS_V68[k]; });
+  Object.keys(WK_CFG_V68).forEach(function (k) { if (!(k in WK_CFG_DEFECTO)) WK_CFG_DEFECTO[k] = WK_CFG_V68[k]; });
+  WK_PUBLICAS_V68.forEach(function (k) { if (WK_CLAVES_PUBLICAS.indexOf(k) < 0) WK_CLAVES_PUBLICAS.push(k); });
+  Object.keys(WK_ACCIONES_V68).forEach(function (k) { WK_ACCIONES[k] = WK_ACCIONES_V68[k]; });
+  // El reinicio a cero también vacía las hojas nuevas (si WuakiReinicio.gs está en el proyecto)
+  if (typeof WK_REINICIO !== 'undefined' && WK_REINICIO.VACIAR) ['WK_TiendaFiscal', 'WK_ProdFiscal', 'WK_PedidoFiscal', 'WK_Referidos', 'WK_RefCodigos', 'WK_VentasCid'].forEach(function (n) { if (WK_REINICIO.VACIAR.indexOf(n) < 0) WK_REINICIO.VACIAR.push(n); });
+})();
+
+
+/* ===== datos de la maqueta (negocios de ejemplo) ===== */
+var DATOS = (function () {
+// Maqueta de prueba con 8 negocios de ejemplo (fotos libres de Pexels, ver img/creditos.csv). Datos simulados: no tocan el servidor real.
+/** Datos mínimos que imitan al servidor actual de La Wuaka (solo para pruebas). */
+const ahora = () => new Date().toISOString();
+const tabla = (c, filas) => ({ c, r: filas.map(o => c.map(k => o[k] === undefined ? '' : o[k])), t: filas.length, p: 1, n: filas.length });
+
+const USUARIOS = {
+  'tok-admin': { id: 'u1', rol: 'admin', nombre: 'Equipo Wuaki', email: 'admin@wuaki.co', telefono: '3000000001' },
+  'tok-cli': { id: 'u4', rol: 'cliente', nombre: 'Ana Cliente', email: 'ana@correo.co', telefono: '3000000004' },
+  'tok-domi': { id: 'u6', rol: 'repartidor', nombre: 'Carlos Domi', email: 'carlos@domi.co', telefono: '3000000006' },
+  // Droguería con dos sedes: cada sede tiene su propio administrador (hasta que exista el selector de sucursal)
+  'tok-esp-centro': { id: 'u20', rol: 'vendedor', cargo: 'dueno', tienda_id: 't20', nombre: 'Marlene Ortiz', email: 'centro@laesperanza.demo', telefono: '3000000020' },
+  'tok-esp-flores': { id: 'u21', rol: 'vendedor', cargo: 'dueno', tienda_id: 't21', nombre: 'Andrés Pérez', email: 'flores@laesperanza.demo', telefono: '3000000021' },
+  'tok-esp-dueno': { id: 'u30', rol: 'vendedor', cargo: 'dueno', tienda_id: 't20', nombre: 'Gloria Díaz', email: 'gloria@laesperanza.demo', telefono: '3000000030' },
+  'tok-gloria-flores': { id: 'u30', rol: 'vendedor', cargo: 'dueno', tienda_id: 't21', nombre: 'Gloria Díaz', email: 'gloria@laesperanza.demo', telefono: '3000000030' },
+  'tok-esp-caja': { id: 'u26', rol: 'vendedor', cargo: 'vendedor', tienda_id: 't20', nombre: 'Cajera Sofía', email: 'caja@laesperanza.demo', telefono: '3000000026' },
+  'tok-piston': { id: 'u22', rol: 'vendedor', cargo: 'dueno', tienda_id: 't22', nombre: 'Mauricio Cerpa', email: 'mauricio@elpiston.demo', telefono: '3000000022' },
+  'tok-chepe': { id: 'u23', rol: 'vendedor', cargo: 'dueno', tienda_id: 't23', nombre: 'Chepe', email: 'chepe@tienda.demo', telefono: '3000000023' },
+  'tok-billar': { id: 'u24', rol: 'vendedor', cargo: 'dueno', tienda_id: 't24', nombre: 'Don Cano', email: 'cano@dondekno.demo', telefono: '3000000024' },
+  'tok-esquina': { id: 'u25', rol: 'vendedor', cargo: 'dueno', tienda_id: 't25', nombre: 'Yesenia', email: 'yesenia@esquina.demo', telefono: '3000000025' },
+  'tok-friorico': { id: 'u27', rol: 'vendedor', cargo: 'dueno', tienda_id: 't26', nombre: 'Camila', email: 'camila@friorico.demo', telefono: '3000000027' },
+  'tok-rancho': { id: 'u29', rol: 'vendedor', cargo: 'dueno', tienda_id: 't28', nombre: 'Don Efraín', email: 'efrain@ranchocosteno.demo', telefono: '3000000029' },
+  'tok-vibe': { id: 'u31', rol: 'vendedor', cargo: 'dueno', tienda_id: 't29', nombre: 'Sebastián Ruiz', email: 'sebastian@vibemobile.demo', telefono: '3000000031' },
+  'tok-cosecha': { id: 'u28', rol: 'vendedor', cargo: 'dueno', tienda_id: 't27', nombre: 'Don Hernando', email: 'hernando@lacosecha.demo', telefono: '3000000028' }
+};
+const IMG = n => 'https://img.wuaka.test/' + n + '.webp';
+const TIENDAS = [
+  { id: 't20', nombre: 'Droguería La Esperanza · Sede Centro', rubro: 'Farmacia', portada: IMG('botiquin'), descripcion: 'Sede principal. Medicamentos de venta libre, cuidado personal y equipos de salud.', direccion: 'Calle Real # 4-12, Hatillo de Loba', horario: 'Abierto hasta las 9 p. m.', rating: 4.8, rating_n: 31, tiempo_prep: 10 },
+  { id: 't21', nombre: 'Droguería La Esperanza · Sede Las Flores', rubro: 'Farmacia', portada: IMG('tensiometro'), descripcion: 'Segunda sede, con su propio inventario y su propio administrador.', direccion: 'Barrio Las Flores, Cra. 2 # 9-30', horario: 'Abierto hasta las 8 p. m.', rating: 4.7, rating_n: 14, tiempo_prep: 10 },
+  { id: 't22', nombre: 'MotoRepuestos y Taller El Pistón', rubro: 'Ferretería', portada: IMG('llanta-moto'), descripcion: 'Repuestos para moto y taller: mantenimiento, cambio de aceite, frenos y kit de arrastre.', direccion: 'Salida a Barranco de Loba, km 1', horario: 'Abierto hasta las 6 p. m.', rating: 4.6, rating_n: 22, tiempo_prep: 45 },
+  { id: 't23', nombre: 'Tienda Donde Chepe', rubro: 'Comercio', portada: IMG('huevos'), descripcion: 'La tienda del barrio: granos, huevos, pan del día y lo de la casa.', direccion: 'Barrio Abajo, Calle 6 # 3-18', horario: 'Abierto hasta las 10 p. m.', rating: 4.9, rating_n: 57, tiempo_prep: 15 },
+  { id: 't24', nombre: 'Billares Donde Kno', rubro: 'Billares', portada: IMG('mesa-pool'), descripcion: '6 mesas: 4 de pool y 2 de tres bandas. Tinto y gaseosa en la mesa.', direccion: 'Plaza principal, local 3', horario: 'Abierto hasta la medianoche', rating: 4.5, rating_n: 18, tiempo_prep: 5 },
+  { id: 't25', nombre: 'Comidas Rápidas La Esquina del Sabor', rubro: 'Gastronomía', portada: IMG('hamburguesa'), descripcion: 'Hamburguesas, perros, salchipapas y jugos naturales. Domicilio y para llevar.', direccion: 'Esquina del parque, Hatillo de Loba', horario: 'Abierto de 5 p. m. a 11 p. m.', rating: 4.8, rating_n: 64, tiempo_prep: 25 },
+  { id: 't26', nombre: 'La Estación · Coctelería y bebidas frías', rubro: 'Gastronomía', portada: IMG('postre-vaso'), descripcion: 'Malteadas, batidos, frappés y postres en vaso.', direccion: 'Calle del Comercio # 5-40', horario: 'Abierto hasta las 10 p. m.', rating: 4.9, rating_n: 40, tiempo_prep: 12 },
+  { id: 't27', nombre: 'Súper Fruver La Cosecha', rubro: 'Comercio', portada: IMG('canasta-frutas'), descripcion: 'Frutas y verduras frescas de la región, todos los días.', direccion: 'Mercado municipal, puesto 12', horario: 'Abierto hasta las 7 p. m.', rating: 4.7, rating_n: 29, tiempo_prep: 20 },
+  { id: 't28', nombre: 'Restaurante Rancho Costeño', rubro: 'Gastronomía', portada: IMG('mojarra-frita'), descripcion: 'Comida costeña al fogón: mojarra frita, sancocho y carne asada. Mesas al aire libre.', direccion: 'Calle del Puerto, Hatillo de Loba', horario: 'Abierto de 11 a. m. a 9 p. m.', rating: 4.9, rating_n: 48, tiempo_prep: 30 },
+  { id: 't29', nombre: 'Vibe Mobile · Celulares y accesorios', rubro: 'Comercio', portada: IMG('tecnico-microscopio'), descripcion: 'Celulares, accesorios y soporte técnico: cambio de pantalla, batería, puerto de carga y software. Garantía en cada reparación.', direccion: 'Calle del Comercio # 6-15, Hatillo de Loba', horario: 'Abierto hasta las 8 p. m.', rating: 4.8, rating_n: 36, tiempo_prep: 20 }
+].map(t => Object.assign({ abierta: true, logo: '', municipio_id: 'm1', estado: 'publicada', demo: true }, t));
+// [id, nombre, precio, precio_antes, foto, tienda, categoría, vendidos, existencias, descripción]
+const PRODUCTOS = [
+  ['p201', 'Termómetro digital', 18000, 22000, 'termometro-digital', 't20', 'c5', 35, 9, 'Lectura en 60 segundos, punta flexible.'],
+  ['p202', 'Tapabocas desechables caja x 50', 12000, 0, 'tapabocas', 't20', 'c5', 48, 40, 'Tres capas, con elástico.'],
+  ['p203', 'Botiquín básico de primeros auxilios', 45000, 52000, 'botiquin', 't20', 'c5', 12, 6, 'Gasas, curitas, vendas, esparadrapo y tijeras.'],
+  ['p211', 'Gel antibacterial 500 ml', 9500, 0, 'gel-antibacterial', 't21', 'c5', 30, 25, 'Alcohol al 70 %, con dosificador.'],
+  ['p212', 'Vitamina C x 100 tabletas', 24000, 28000, 'vitaminas', 't21', 'c5', 19, 14, 'Suplemento de venta libre.'],
+  ['p213', 'Tensiómetro digital de brazo', 115000, 0, 'tensiometro', 't21', 'c5', 7, 3, 'Brazalete ajustable y memoria de lecturas.'],
+  ['p221', 'Llanta trasera 90/90-18', 115000, 128000, 'llanta-moto', 't22', 'c6', 16, 8, 'Para uso urbano y destapado.'],
+  ['p222', 'Kit de arrastre (cadena, piñón y corona)', 98000, 0, 'kit-arrastre', 't22', 'c6', 11, 5, 'Incluye la instalación en el taller.'],
+  ['p223', 'Casco abierto con visera', 145000, 0, 'casco', 't22', 'c6', 9, 4, 'Certificado, tallas M, L y XL.'],
+  ['p224', 'Mantenimiento general de la moto (servicio)', 35000, 0, 'mantenimiento-moto', 't22', 'c6', 26, 0, 'Revisión de frenos, cadena, luces y ajuste general. Mano de obra.'],
+  ['p231', 'Arroz blanco 500 g', 3200, 0, 'arroz', 't23', 'c1', 80, 60, ''],
+  ['p232', 'Huevos AA cubeta x 30', 18500, 19500, 'huevos', 't23', 'c1', 41, 12, ''],
+  ['p233', 'Pan campesino del día', 2500, 0, 'pan', 't23', 'c1', 66, 30, ''],
+  ['p234', 'Aceite vegetal 3 L', 24900, 0, 'aceite', 't23', 'c1', 14, 9, ''],
+  ['p241', 'Hora de mesa de pool', 8000, 0, 'mesa-pool', 't24', 'c7', 120, 0, 'Se cobra por tiempo desde que se abre la mesa.'],
+  ['p242', 'Hora de mesa de tres bandas', 10000, 0, 'mesa-tres-bandas', 't24', 'c7', 64, 0, 'Mesa de carambola, sin troneras.'],
+  ['p243', 'Tinto', 1000, 0, 'tinto', 't24', 'c3', 210, 0, ''],
+  ['p244', 'Gaseosa personal', 2500, 0, 'gaseosa', 't24', 'c3', 95, 48, ''],
+  ['p251', 'Hamburguesa con papas', 16000, 18000, 'hamburguesa', 't25', 'c2', 88, 0, 'Carne a la plancha, queso, lechuga, tomate y papas a la francesa.'],
+  ['p252', 'Perro caliente sencillo', 7000, 0, 'perro-caliente', 't25', 'c2', 73, 0, 'Salchicha, salsas y papita triturada.'],
+  ['p253', 'Salchipapa personal', 12000, 0, 'salchipapa', 't25', 'c2', 59, 0, 'Papa a la francesa con salchicha y salsas.'],
+  ['p254', 'Jugo natural en agua', 4000, 0, 'jugo-natural', 't25', 'c3', 44, 0, 'Naranja, mango, maracuyá o guayaba.'],
+  ['p261', 'Malteada de fresa', 11000, 0, 'malteada-fresa', 't26', 'c9', 52, 0, 'Con helado, crema batida y fresa.'],
+  ['p262', 'Batido de mango', 7000, 0, 'batido-mango', 't26', 'c9', 38, 0, 'En leche o en agua.'],
+  ['p263', 'Postre de banano en vaso', 8500, 9500, 'postre-vaso', 't26', 'c9', 27, 12, 'Capas de crema, galleta y banano.'],
+  ['p264', 'Frappé de café', 9500, 0, 'frappe-cafe', 't26', 'c9', 31, 0, 'Café frío licuado con hielo y leche.'],
+  ['p271', 'Canasta de frutas tropicales', 35000, 40000, 'canasta-frutas', 't27', 'c8', 15, 6, 'Surtido de temporada, ideal para regalar.'],
+  ['p272', 'Plátano verde x 3', 2500, 0, 'platano', 't27', 'c8', 90, 120, ''],
+  ['p273', 'Aguacate (unidad)', 3000, 0, 'aguacate', 't27', 'c8', 47, 35, ''],
+  ['p274', 'Tomate chonto por libra', 2800, 0, 'tomate', 't27', 'c8', 63, 40, ''],
+  ['p281', 'Mojarra frita con patacón y arroz', 28000, 0, 'mojarra-frita', 't28', 'c10', 77, 0, 'Mojarra del río, arroz con coco, patacón y ensalada.'],
+  ['p282', 'Sancocho de gallina (plato)', 18000, 0, 'sancocho', 't28', 'c10', 54, 0, 'Con yuca, ñame, mazorca y arroz aparte. Los fines de semana.'],
+  ['p283', 'Carne asada con arroz', 24000, 26000, 'carne-asada', 't28', 'c10', 39, 0, 'Al carbón, con arroz, ensalada y patacón.'],
+  ['p284', 'Limonada natural', 4500, 0, 'limonada', 't28', 'c3', 66, 0, 'De limón, de coco o cerezada.'],
+  ['p291', 'Celular gama media 128 GB', 649000, 699000, 'celular', 't29', 'c11', 14, 6, 'Libre para cualquier operador. Doble SIM, cámara de 50 MP y batería de 5.000 mAh. Garantía de un año.'],
+  ['p292', 'Audífonos inalámbricos', 89000, 0, 'audifonos', 't29', 'c11', 41, 18, 'Bluetooth 5.3 y estuche de carga. Hasta 24 horas de batería.'],
+  ['p293', 'Cargador rápido con cable USB-C', 35000, 42000, 'cargador', 't29', 'c11', 63, 30, 'Carga rápida de 25 W. Sirve para la mayoría de celulares.'],
+  ['p294', 'Forro + vidrio templado instalado', 25000, 0, 'tienda-forros', 't29', 'c11', 88, 50, 'Escoge el color. El vidrio te lo instalamos en el momento.'],
+  ['p295', 'Cambio de pantalla (servicio)', 120000, 0, 'reparacion', 't29', 'c12', 22, 0, 'Precio desde. Depende del modelo. Repuesto de calidad y garantía de 3 meses.'],
+  ['p296', 'Diagnóstico técnico (servicio)', 10000, 0, 'tecnico-microscopio', 't29', 'c12', 57, 0, 'Revisamos tu celular y te decimos qué tiene. Si lo reparas aquí, el diagnóstico es gratis.']
+].map(x => { const t = TIENDAS.find(y => y.id === x[5]); return { id: x[0], nombre: x[1], precio: x[2], precio_antes: x[3], imagen: IMG(x[4]), tienda_id: x[5], tienda_id__n: t.nombre, tienda_logo: '', categoria_id: x[6], vendidos: x[7], stock: x[8], controla_stock: x[8] > 0, tienda_abierta: true, descripcion: x[9], activo: true }; });
+const CATS = [{ id: 'c1', nombre: 'Mercado', icono: 'bag' }, { id: 'c2', nombre: 'Comidas rápidas', icono: 'bag' }, { id: 'c3', nombre: 'Bebidas', icono: 'bag' }, { id: 'c5', nombre: 'Salud y cuidado', icono: 'bag' }, { id: 'c6', nombre: 'Motos y taller', icono: 'bag' }, { id: 'c7', nombre: 'Billar', icono: 'bag' }, { id: 'c8', nombre: 'Frutas y verduras', icono: 'bag' }, { id: 'c9', nombre: 'Postres y bebidas frías', icono: 'bag' }, { id: 'c10', nombre: 'Comida costeña', icono: 'bag' }, { id: 'c11', nombre: 'Celulares y accesorios', icono: 'bag' }, { id: 'c12', nombre: 'Soporte técnico', icono: 'bag' }];
+const PEDIDOS = [
+  { id: 'pd1', codigo: 'A-101', tienda_id: 't23', tienda_nombre: 'Tienda Donde Chepe', estado: 'entregado', total: 25000, subtotal: 22000, descuento: 0, envio: 3000, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana', items: '[]' },
+  { id: 'pd2', codigo: 'A-102', tienda_id: 't23', tienda_nombre: 'Tienda Donde Chepe', estado: 'entregado', total: 13000, subtotal: 13000, descuento: 1000, envio: 0, metodo_pago: 'Transferencia (Nequi/Daviplata)', creado: ahora(), cliente_nombre: 'Luis', items: '[]' },
+  { id: 'pd3', codigo: 'R-201', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'en_camino', total: 39000, subtotal: 36000, descuento: 0, envio: 3000, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana Cliente', cliente_id: 'u4', cliente_tel: '3000000004', items: '[["p251","Hamburguesa con papas",16000,2,""]]', tipo_entrega: 'domicilio', direccion: 'Calle 5 # 3-20', repartidor_id: 'u6', repartidor_nombre: 'Carlos Domi', vehiculo: 'moto', historial: '[]', upd: Date.now() },
+  { id: 'pd4', codigo: 'R-150', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'entregado', total: 18000, subtotal: 18000, descuento: 0, envio: 0, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana Cliente', cliente_id: 'u4', items: '[]', tipo_entrega: 'recoger', historial: '[]', upd: Date.now() - 5 * 86400000 },
+  { id: 'pd5', codigo: 'R-202', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'preparando', total: 5000, subtotal: 5000, descuento: 0, envio: 0, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Luis Cliente', cliente_id: 'u10', items: '[]', tipo_entrega: 'recoger', historial: '[]', upd: Date.now() }
+];
+const verPedido = (o, u) => !!u && (u.rol === 'admin' || o.cliente_id === u.id || (u.rol === 'vendedor' && o.tienda_id === u.tienda_id) || (u.rol === 'repartidor' && o.repartidor_id === u.id));
+
+const CFG = {
+  APP_NOMBRE: 'Wuaki', APP_ESLOGAN: 'Lo que conecta al Zode de Loba', MONEDA: 'COP', LOCALE: 'es-CO', WHATSAPP_SOPORTE: '3001234567', EMAIL_SOPORTE: 'prod.axv@gail.com',
+  RUBROS: 'Comercio,Gastronomía,Cantinas,Discotecas,Almacén,Ferretería,Hoteles,Carnicería,Farmacia,Depósitos,Gastro bar',
+  BANNER_1: 'Malteadas y batidos | Frío Rico: malteada de fresa, batido de mango y frappé. | Ver la carta | #/t/t26 | https://img.wuaka.test/malteada-fresa.webp | #2a1420 |  | ', BANNER_2: 'Hamburguesa con papas | La Esquina del Sabor: hoy a $16.000. | Pídela ya | #/t/t25 | https://img.wuaka.test/hamburguesa.webp | #3a1d0f |  | ',
+  METODOS_PAGO: 'Efectivo contra entrega,Transferencia (Nequi/Daviplata),Datáfono', REGISTRO_ABIERTO: 'SI', SOLICITUD_TIENDA: 'SI', TERMINOS_URL: '', PAGINA_TAM: '24', SYNC_SEGUNDOS: '600', ENVIO_GRATIS_DESDE: '0', FEED_ACTIVO: 'NO'
+};
+const META = { Usuarios: { fields: [] }, Tiendas: { fields: [{ k: 'rubro', l: 'Rubro', t: 'sel', opts: ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar'] }], title: 'nombre', can: { l: 1, c: 1, u: 1, d: 1 } }, Productos: { fields: [{ k: 'nombre', l: 'Nombre', t: 'text' }, { k: 'precio', l: 'Precio', t: 'money' }, { k: 'stock', l: 'Existencias', t: 'num' }, { k: 'activo', l: 'Activo', t: 'bool' }], title: 'nombre', can: { l: 1, c: 1, u: 1, d: 1 } }, Pedidos: { fields: [], can: {} } };
+// (pruebas de apariencia) los listados de gestión necesitan saber qué columnas mostrar
+Object.assign(META.Tiendas, { label: 'Tiendas', icon: 'store' }); Object.assign(META.Productos, { label: 'Productos', icon: 'bag' }); META.Productos.fields.forEach(f => { f.f = f.t === 'bool'; f.o = f.k === 'precio'; });
+META.Tiendas.fields = META.Tiendas.fields.concat([{ k: 'nombre', l: 'Nombre', t: 'text' }, { k: 'estado', l: 'Estado', t: 'sel', opts: ['pendiente', 'aprobada', 'activa', 'suspendida'] }]);
+
+// Un estado con video guardado en Google Drive (como lo guarda el servidor al subir un video).
+const ESTADOS = [{ id: 'e1', tienda_id: 't25', tienda_id__n: 'Comidas Rápidas La Esquina del Sabor', tipo: 'video', media: 'https://drive.google.com/uc?export=download&id=1AbCdEfGhIjKlMnOpQrStUvWxYz0123456', portada: 'https://img.wuaka.test/salchipapa.webp', descripcion: 'Salchipapa + jugo natural a $14.000 este fin de semana.', cta: 'ninguno', producto_id: '', creado: new Date().toISOString(), aprobado: new Date().toISOString() }];
+const ULTIMO = {};
+function datosApp(action, p, user) {
+  const ok = data => ({ ok: true, data });
+  switch (action) {
+    case 'boot': return ok({ cfg: CFG, meta: META, cats: tabla(['id', 'nombre', 'icono'], CATS), zonas: tabla(['id', 'nombre'], [{ id: 'z1', nombre: 'Centro' }]), muns: tabla(['id', 'nombre'], [{ id: 'm1', nombre: 'Barranco de Loba' }]), locs: tabla(['id', 'nombre', 'municipio_id'], []), sop: [], user: user ? Object.assign({ municipio_id: 'm1' }, user) : null, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v: {} });
+    case 'list': {
+      const f = p.f || {};
+      if (p.e === 'Tiendas') return ok(tabla(['id', 'nombre', 'rubro', 'abierta', 'logo', 'portada', 'municipio_id', 'rating', 'rating_n'], TIENDAS.filter(t => !f.rubro || t.rubro === f.rubro)));
+      if (p.e === 'Productos') {
+        const propio = user && user.rol === 'vendedor' && (p.g || (Number(p.n) === 1 && !Object.keys(f).filter(k => k !== '_mun').length)) && user.tienda_id ? user.tienda_id : '';
+        let l = PRODUCTOS.filter(x => (!propio || x.tienda_id === propio) && (!f.tienda_id || x.tienda_id === f.tienda_id) && (!f.categoria_id || x.categoria_id === f.categoria_id) && (!f.precio_antes__gte || Number(x.precio_antes) >= f.precio_antes__gte));
+        if (p.s === 'vendidos') l = l.slice().sort((a, b) => b.vendidos - a.vendidos);
+        const tot = l.length; if (p.n) l = l.slice(0, p.n);
+        const t = tabla(['id', 'nombre', 'precio', 'precio_antes', 'imagen', 'tienda_id', 'tienda_id__n', 'tienda_logo', 'categoria_id', 'stock', 'controla_stock', 'vendidos', 'tienda_abierta'], l); t.t = tot; return ok(t);
+      }
+      if (p.e === 'Estados') return ok(tabla(['id', 'tienda_id', 'tienda_id__n', 'tipo', 'media', 'portada', 'descripcion', 'cta', 'producto_id', 'creado', 'aprobado'], ESTADOS));
+      if (p.e === 'Pedidos') return ok(tabla(['id', 'codigo', 'tienda_id', 'tienda_nombre', 'estado', 'total', 'subtotal', 'descuento', 'envio', 'metodo_pago', 'creado', 'cliente_nombre', 'cliente_id', 'items', 'tipo_entrega', 'repartidor_id', 'repartidor_nombre', 'historial', 'upd'], PEDIDOS.filter(x => verPedido(x, user) && (!f.estado__in || f.estado__in.split(',').includes(x.estado)))));
+      return ok(tabla(['id', 'nombre'], []));
+    }
+    case 'get': {
+      if (p.e === 'Tiendas') { const t = TIENDAS.find(x => x.id === p.id); return t ? ok(Object.assign({ whatsapp: '3001112233', metodos_pago: 'Efectivo,Nequi,Daviplata' }, t)) : { ok: false, error: 'No existe' }; }
+      if (p.e === 'Productos') { const x = PRODUCTOS.find(y => y.id === p.id); return x ? ok(x) : { ok: false, error: 'No existe' }; }
+      if (p.e === 'Pedidos') { const x = PEDIDOS.find(y => y.id === p.id); return x && verPedido(x, user) ? ok(Object.assign({}, x)) : { ok: false, error: 'No tienes acceso a este pedido.' }; }
+      return { ok: false, error: 'No existe' };
+    }
+    case 'save': {
+      if (p.e !== 'Productos' || !p.rec || !p.rec.id) return { ok: false, error: 'No soportado en la prueba' };
+      const x = PRODUCTOS.find(y => y.id === p.rec.id); if (!x) return { ok: false, error: 'No existe' };
+      if (!user || !(user.rol === 'admin' || (user.rol === 'vendedor' && user.tienda_id === x.tienda_id))) return { ok: false, error: 'Sin permiso' };
+      Object.assign(x, p.rec); ULTIMO.save = p.rec; return ok(Object.assign({}, x));
+    }
+    case 'registro': { const tok = 'tok-nuevo-' + Date.now(); const u = { id: 'u9', rol: 'cliente', nombre: p.nombre, email: p.email, telefono: p.telefono }; USUARIOS[tok] = u; ULTIMO.registro = p; return ok({ tok, user: u }); }
+    case 'login': return ok({ tok: 'tok-cli', user: USUARIOS['tok-cli'] });
+    case 'checkout': { ULTIMO.checkout = p; const id = 'pd' + (9 + PEDIDOS.length); const ped = { id, codigo: 'A-9' + PEDIDOS.length, tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'pendiente', total: 18000, subtotal: 18000, descuento: 0, envio: 3000, metodo_pago: p.metodo_pago, creado: ahora(), cliente_nombre: user ? user.nombre : '', cliente_id: user ? user.id : '', items: '[]', tipo_entrega: p.tipo_entrega, zona_id: p.zona_id, nota: p.nota }; PEDIDOS.push(ped); return ok({ pedidos: [{ id, codigo: ped.codigo, tienda_id: 't25', nota_recibida: p.nota }] }); }
+    case 'tomar': { const x = PEDIDOS.find(y => y.id === p.id); if (!x || !user || user.rol !== 'repartidor') return { ok: false, error: 'No se pudo tomar' }; x.repartidor_id = user.id; x.repartidor_nombre = user.nombre; ULTIMO.tomar = p; return ok(Object.assign({}, x)); }
+    case 'viajeros': return ok({ local: true, list: [] });
+    case 'registroDomi': return ok({ id: 'r1' });
+    case 'upload': return ok({ url: 'https://img.wuaka.test/r-efrain.jpg' });
+    case 'pautaSave': CFG[p.k] = [p.titulo, p.sub, p.cta, p.href, p.img, p.color, p.video, p.audio ? 'audio' : ''].join(' | '); return ok({});
+    case 'cfgList': return ok(Object.keys(CFG).map(k => ({ k, v: CFG[k] })));
+    case 'dash': {
+      const dias = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.UTC(2026, 10, 20 + i)); return [d.toISOString().slice(0, 10), String(d.getUTCDate()), [0, 35000, 82000, 41000, 0, 120000, 96000, 54000, 30000, 0, 77000, 140000, 65000, 88000][i]]; });
+      const negocio = user && user.rol === 'vendedor'; const mios = negocio ? PRODUCTOS.filter(x => x.tienda_id === user.tienda_id) : [];
+      return ok({ st: { nuevo: 2, preparando: 1, en_camino: 1, entregado: 9 }, k: negocio ? [['pend', 'Pedidos nuevos', 2, 'n', 'package'], ['vHoy', 'Ventas de hoy', 88000, 'm', 'cash'], ['prod', 'Productos publicados', mios.length, 'n', 'bag'], ['cli', 'Clientes del mes', 37, 'n', 'users']] : [['pend', 'Pedidos nuevos', 2, 'n', 'package'], ['vHoy', 'Ventas de hoy', 88000, 'm', 'cash'], ['tPend', 'Tiendas por revisar', 3, 'n', 'store'], ['usr', 'Usuarios', 14, 'n', 'users']], s: dias, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v14: [], top: { tiendas: negocio ? [] : [['Comidas Rápidas La Esquina del Sabor', 420000, 't25'], ['Tienda Donde Chepe', 310000, 't23']], productos: (negocio ? mios : PRODUCTOS).slice().sort((a, b) => b.vendidos - a.vendidos).slice(0, 3).map(x => [x.nombre, x.vendidos, x.id]) }, bajo: (negocio ? mios : PRODUCTOS).filter(x => x.controla_stock && x.stock < 10).slice(0, 3).map(x => [x.id, x.nombre, x.stock]), roles: negocio ? undefined : { cliente: 9, vendedor: 4, repartidor: 1 } });
+    }
+    default: return ok({});
+  }
+}
+return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS };
+
+})();
+var USUARIOS = DATOS.USUARIOS;
+function api(action, payload, token) {
+  var wk = wkApi_(action, payload, token); if (wk) return wk;
+  return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
+}
+function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
+var LISTO = false, BASE = '';
+function iniciar() {
+  try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
+  try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }
+  try {
+    const L = (a, p, t) => { const r = llamar(a, p, t); if (!r.ok) console.log('semilla', a, r.error); return r.data; };
+    [['Mesa 1', 'Pool', 8000], ['Mesa 2', 'Pool', 8000], ['Mesa 3', 'Pool', 8000], ['Mesa 4', 'Pool', 8000], ['Mesa 5', 'Tres bandas', 10000], ['Mesa 6', 'Tres bandas', 10000]].forEach(([n, d, t]) => L('wk.recurso.set', { tipo: 'billar', nombre: n, detalle: d, tarifa: t }, 'tok-billar'));
+    // Mesas de comidas rápidas (4) y del rancho (6), algunas ocupadas
+    for (const [tok, n, det] of [['tok-esquina', 4, '4 puestos'], ['tok-rancho', 6, 'Al aire libre']]) { L('wk.tablero.cfg.set', { cfg: { mesas_publicas: true, paso_a_paso: true } }, tok); for (let i = 1; i <= n; i++) L('wk.recurso.set', { tipo: 'mesa', nombre: 'Mesa ' + i, detalle: det }, tok); const rr = (L('wk.recursos', {}, tok) || {}).recursos || []; [0, 2].forEach(i => { if (rr[i]) L('wk.cuenta.abrir', { recurso_id: rr[i].id, items: tok === 'tok-rancho' ? [{ id: 'p281', n: 'Mojarra frita con patacón y arroz', p: 28000, c: 2, e: 'servido' }, { id: 'p284', n: 'Limonada natural', p: 4500, c: 2, e: 'pedido' }] : [{ id: 'p251', n: 'Hamburguesa con papas', p: 16000, c: 1, e: 'servido' }, { id: 'p254', n: 'Jugo natural en agua', p: 4000, c: 1, e: 'servido' }] }, tok); }); if (rr[3]) L('wk.recurso.estado', { id: rr[3].id, estado: 'reservada' }, tok); }
+    const recs = (L('wk.recursos', {}, 'tok-billar') || {}).recursos || [];
+    [[0, [['p243', 'Tinto', 1000, 2]]], [2, [['p244', 'Gaseosa personal', 2500, 3]]], [4, []]].forEach(([i, it]) => { if (recs[i]) L('wk.cuenta.abrir', { recurso_id: recs[i].id, items: it.map(x => ({ id: x[0], n: x[1], p: x[2], c: x[3], e: 'servido' })) }, 'tok-billar'); });
+    { const h = LIBRO.getSheetByName('WK_Cuentas'); if (h) { const d = h._datos, c = d[0].indexOf('apertura_ms'); const atras = [47, 85, 12, 35, 22, 9]; d.slice(1).forEach((f, i) => { if (c >= 0 && f[c]) f[c] = Number(f[c]) - atras[i % atras.length] * 60000; }); } }
+  } catch (e) { console.warn('semillas', e); }
+  // cajas del día abiertas en los negocios con caja (la Sede Las Flores queda cerrada a propósito)
+  [['tok-esp-caja', 100000], ['tok-chepe', 50000], ['tok-billar', 80000], ['tok-esquina', 60000], ['tok-rancho', 80000], ['tok-friorico', 50000], ['tok-cosecha', 60000], ['tok-piston', 100000], ['tok-vibe', 150000]].forEach(function (x) { try { llamar('wk.caja.abrir', { base: x[1] }, x[0]); } catch (e) { } });
+  // las personas de la maqueta ya aceptaron los términos (para no pedirlo en cada cambio de persona)
+  Object.keys(USUARIOS).forEach(function (t) { try { llamar('wk.consent', { acepta_terminos: true, acepta_datos: true, mayor_edad: true, canal: 'maqueta' }, t); } catch (e) { } });
+  LISTO = true;
+}
+self.onmessage = function (ev) {
+  var m = ev.data || {};
+  if (m.tipo === 'init') { BASE = m.base || ''; if (!LISTO) iniciar(); self.postMessage({ tipo: 'listo' }); return; }
+  var txt;
+  try { txt = JSON.stringify(api(m.a, m.p || {}, m.t || '')); }
+  catch (e) { txt = JSON.stringify({ ok: false, error: (e && e.message) || 'Error en la maqueta', code: (e && e.code) || 'ERR' }); }
+  txt = txt.split('https://img.wuaka.test/').join(BASE + 'img/');
+  self.postMessage({ id: m.id, txt: txt });
+};
