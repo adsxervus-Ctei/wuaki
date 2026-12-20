@@ -361,7 +361,7 @@ var WK_ACCIONES = {
 
   'wk.cfg.set': function (p, t) {
     var u = wkExigirSesion_(t);
-    if (!wkEsAdmin_(u)) wkFallar_('Solo la administración cambia estos datos.', 'PERM');
+    if (!u || u.rol !== 'admin') wkFallar_('Solo el superadministrador cambia la configuración.', 'PERM');
     var cambios = p.cambios || {};
     return wkConCandado_(function () {
       var filas = wkFilas_('WK_Config'); var hechas = [];
@@ -766,7 +766,7 @@ var WK_HOJAS_V3 = {
 var WK_CFG_V3 = {
   PAUTAS_SOLO_IMAGEN: 'OCULTAR',   // OCULTAR = las pautas que son solo una imagen con el texto pegado no salen en el slider animado
   FOTOS_MUESTRA: 'SI',             // SI = mientras no haya fotos reales, se usan fotos de referencia marcadas como tales
-  BOTON_INICIO: 'Entra a la vitrina del pueblo'   // texto del botón grande de la bienvenida (se cambia en Tipos de negocio)
+  BOTON_INICIO: 'Entra a la vitrina del territorio'   // texto del botón grande de la bienvenida (se cambia en Tipos de negocio)
 };
 
 /** Los tipos de negocio del ZODE de Loba (nov. 2026), en el orden de la portada. */
@@ -1949,7 +1949,7 @@ function wk6PaginaCompartir_(v, urlVideo, urlPortada, urlPagina, esTarjeta) {
   var g = wk6Gh_(); var nom = (wkCfg_().APP_NOMBRE && !/^la wuaka$/i.test(wkCfg_().APP_NOMBRE)) ? wkCfg_().APP_NOMBRE : 'Wuaki';
   var destino = g.app + '#/feed/' + v.id;
   var tit = (v.producto_nombre || v.descripcion || 'Video') + ' · ' + (v.tienda_nombre || '');
-  var des = (v.descripcion ? v.descripcion + ' · ' : '') + 'Míralo en ' + nom + ': los negocios de tu pueblo en videos.';
+  var des = (v.descripcion ? v.descripcion + ' · ' : '') + 'Míralo en ' + nom + ': los negocios de tu territorio en videos.';
   return '<!DOCTYPE html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">' +
     '<title>' + wk6Esc_(tit) + ' | ' + wk6Esc_(nom) + '</title>' +
     '<meta property="og:type" content="video.other"><meta property="og:site_name" content="' + wk6Esc_(nom) + '"><meta property="og:locale" content="es_CO">' +
@@ -2747,9 +2747,9 @@ var WK_HOJAS_V68 = {
   WK_VentasCid: ['cid', 'tienda_id', 'venta_id', 'numero', 'fecha_local', 'sincronizado', 'usuario']
 };
 var WK_CFG_V68 = {
-  PLAN_VITRINA_PRECIO: '',          // texto libre, ej: $30.000 / mes. Vacío = "Pregunta por el precio"
-  PLAN_NEGOCIO_PRECIO: '',
-  PLAN_FACTURA_PRECIO: '',
+  PLAN_VITRINA_PRECIO: '$26.900',   // cabecera municipal, mensual. Texto libre. Vacío = "Pregunta por el precio"
+  PLAN_NEGOCIO_PRECIO: '$44.900',
+  PLAN_FACTURA_PRECIO: 'desde $64.900',
   PLANES_PRUEBA_DIAS: '15',         // días de prueba gratis
   PLANES_NOTA: 'Sin cobro automático al terminar la prueba.',
   CONTACTO_WHATSAPP: '',            // número para "Escríbenos" (solo dígitos, con o sin 57)
@@ -3030,6 +3030,90 @@ function wkProbarV68() {
 })();
 
 
+/* ===========================================================================
+ * Wuaki 6.10 · Plan y zona de cada negocio
+ * Precios por zona (rural, cabecera, urbana), anual (12 por 10) y precio fundador.
+ * Con el plan Vitrina el negocio sale con fotos y recibe pedidos para recoger:
+ * no publica videos en el feed ni ofrece domicilios.
+ * Powered by AXERVUS CTeI
+ * ------------------------------------------------------------------------- */
+var WK_HOJAS_V610 = { WK_TiendaPlan: ['tienda_id', 'plan', 'zona', 'fundador', 'actualizado', 'usuario'] };
+var WK610_PLANES = ['vitrina', 'negocio', 'factura'];
+var WK610_ZONAS = ['rural', 'cabecera', 'urbana'];
+var WK_CFG_V610 = {
+  // mensual por zona (la cabecera usa PLAN_*_PRECIO)
+  PLAN_VITRINA_RURAL: '$19.900', PLAN_NEGOCIO_RURAL: '$33.900', PLAN_FACTURA_RURAL: 'desde $48.900',
+  PLAN_VITRINA_URBANA: '$33.900', PLAN_NEGOCIO_URBANA: '$55.900', PLAN_FACTURA_URBANA: 'A consultar',
+  // anual: 12 meses por el precio de 10
+  PLAN_VITRINA_ANUAL: '$269.000', PLAN_NEGOCIO_ANUAL: '$449.000', PLAN_FACTURA_ANUAL: 'desde $649.000',
+  PLAN_VITRINA_ANUAL_RURAL: '$199.000', PLAN_NEGOCIO_ANUAL_RURAL: '$339.000', PLAN_FACTURA_ANUAL_RURAL: 'desde $489.000',
+  PLAN_VITRINA_ANUAL_URBANA: '$339.000', PLAN_NEGOCIO_ANUAL_URBANA: '$559.000', PLAN_FACTURA_ANUAL_URBANA: 'A consultar',
+  // precio fundador (los primeros negocios, durante unos meses). Vacío = no aplica en esa zona
+  FUNDADOR_ACTIVO: 'SI', FUNDADOR_CUPO: '50', FUNDADOR_MESES: '12',
+  // saludo de Wuaki: tres (por defecto), tilde o grave
+  WUAKI_SALUDO: 'tres',
+  FUNDADOR_VITRINA: '$24.900', FUNDADOR_NEGOCIO: '$42.900',
+  FUNDADOR_VITRINA_RURAL: '$17.400', FUNDADOR_NEGOCIO_RURAL: '$29.900',
+  FUNDADOR_VITRINA_URBANA: '', FUNDADOR_NEGOCIO_URBANA: ''
+};
+function wk610Plan_(tid) {
+  var r = null; wkFilas_('WK_TiendaPlan').forEach(function (x) { if (String(x.tienda_id) === String(tid)) r = x; });
+  var plan = r && WK610_PLANES.indexOf(String(r.plan)) >= 0 ? String(r.plan) : 'negocio';
+  var zona = r && WK610_ZONAS.indexOf(String(r.zona)) >= 0 ? String(r.zona) : 'cabecera';
+  return { plan: plan, zona: zona, fundador: !!(r && wkSi_(r.fundador)) };
+}
+function wk610EsVitrina_(tid) { return !!tid && wk610Plan_(tid).plan === 'vitrina'; }
+var WK610_MSG_VIDEO = 'Los videos en el feed son del plan Negocio. Con Vitrina tu negocio sale con fotos y recibe pedidos para recoger.';
+var WK_ACCIONES_V610 = {
+  /** Plan y zona de todos los negocios (público: la app lo usa para mostrar "solo para recoger"). */
+  'wk.plan.tiendas': function () {
+    var out = {}; var usados = 0;
+    wkFilas_('WK_TiendaPlan').forEach(function (r) { var x = wk610Plan_(r.tienda_id); out[String(r.tienda_id)] = x; if (x.fundador) usados++; });
+    return { planes: out, defecto: { plan: 'negocio', zona: 'cabecera', fundador: false }, fundadores: usados };
+  },
+  /** La administración cambia el plan, la zona o el precio fundador de un negocio. */
+  'wk.plan.set': function (p, t) {
+    var u = wkExigirSesion_(t);
+    if (!u || u.rol !== 'admin') wkFallar_('Solo el superadministrador cambia el plan de un negocio.', 'PERM');
+    var tid = String(p.tienda_id || ''); if (!tid) wkFallar_('Elige el negocio.', 'VAL');
+    var plan = String(p.plan || ''); var zona = String(p.zona || '');
+    if (WK610_PLANES.indexOf(plan) < 0) wkFallar_('Ese plan no existe.', 'VAL');
+    if (WK610_ZONAS.indexOf(zona) < 0) wkFallar_('Esa zona no existe.', 'VAL');
+    return wkConCandado_(function () {
+      var f = null; wkFilas_('WK_TiendaPlan').forEach(function (x) { if (String(x.tienda_id) === tid) f = x; });
+      var fund = p.fundador === true || wkSi_(p.fundador);
+      if (fund && !(f && wkSi_(f.fundador))) {
+        var cupo = Number(wkCfg_().FUNDADOR_CUPO) || 0;
+        var usados = wkFilas_('WK_TiendaPlan').filter(function (x) { return wkSi_(x.fundador); }).length;
+        if (cupo && usados >= cupo) wkFallar_('Ya se usaron los ' + cupo + ' cupos de precio fundador.', 'LIM');
+      }
+      var obj = { tienda_id: tid, plan: plan, zona: zona, fundador: fund ? 'SI' : 'NO', actualizado: wkAhora_(), usuario: u.nombre || u.id };
+      if (f) wkActualizar_('WK_TiendaPlan', f._fila, obj); else wkAgregar_('WK_TiendaPlan', obj);
+      return { tienda_id: tid, plan: wk610Plan_(tid) };
+    });
+  }
+};
+function wkInstalarV610() { Object.keys(WK_HOJAS_V610).forEach(function (n) { wkHoja_(n); }); }
+(function () {
+  if (typeof WK_ACCIONES === 'undefined' || typeof WK_HOJAS === 'undefined') return;
+  Object.keys(WK_HOJAS_V610).forEach(function (k) { WK_HOJAS[k] = WK_HOJAS_V610[k]; });
+  Object.keys(WK_CFG_V610).forEach(function (k) { if (!(k in WK_CFG_DEFECTO)) WK_CFG_DEFECTO[k] = WK_CFG_V610[k]; });
+  Object.keys(WK_CFG_V610).forEach(function (k) { if (WK_CLAVES_PUBLICAS.indexOf(k) < 0) WK_CLAVES_PUBLICAS.push(k); });
+  Object.keys(WK_ACCIONES_V610).forEach(function (k) { WK_ACCIONES[k] = WK_ACCIONES_V610[k]; });
+  // Vitrina: no sube videos, y sus videos no salen en el feed
+  var subir = WK_ACCIONES['wk.video.subir'];
+  if (subir) WK_ACCIONES['wk.video.subir'] = function (p, t) { var u = wkExigirSesion_(t); if (!wkEsAdmin_(u) && wk610EsVitrina_(wkTiendaDe_(u, p))) wkFallar_(WK610_MSG_VIDEO, 'PLAN'); return subir(p, t); };
+  var feed = WK_ACCIONES['wk.feed'];
+  if (feed) WK_ACCIONES['wk.feed'] = function (p, t) { var r = feed(p, t); if (r && r.videos) r.videos = r.videos.filter(function (v) { return !wk610EsVitrina_(v.tienda_id); }); return r; };
+  // Vitrina: no se vincula con domiciliarios aliados
+  var vinc = WK_ACCIONES['wk.domi.vincular'];
+  if (vinc) WK_ACCIONES['wk.domi.vincular'] = function (p, t) { if (wk610EsVitrina_(p && p.tienda_id)) wkFallar_('Ese negocio tiene el plan Vitrina: recibe pedidos para recoger, sin domicilios.', 'PLAN'); return vinc(p, t); };
+  var sol = WK_ACCIONES['wk.domi.solicitar'];
+  if (sol) WK_ACCIONES['wk.domi.solicitar'] = function (p, t) { var o = wk6Pedido_(p.pedido_id, t); if (wk610EsVitrina_(o.tienda_id)) wkFallar_('Ese negocio tiene el plan Vitrina: recibe pedidos para recoger, sin domicilios.', 'PLAN'); return sol(p, t); };
+  if (typeof WK_REINICIO !== 'undefined' && WK_REINICIO.VACIAR && WK_REINICIO.VACIAR.indexOf('WK_TiendaPlan') < 0) WK_REINICIO.VACIAR.push('WK_TiendaPlan');
+})();
+
+
 /* ===== datos de la maqueta (negocios de ejemplo) ===== */
 var DATOS = (function () {
 // Maqueta de prueba con 8 negocios de ejemplo (fotos libres de Pexels, ver img/creditos.csv). Datos simulados: no tocan el servidor real.
@@ -3038,7 +3122,8 @@ const ahora = () => new Date().toISOString();
 const tabla = (c, filas) => ({ c, r: filas.map(o => c.map(k => o[k] === undefined ? '' : o[k])), t: filas.length, p: 1, n: filas.length });
 
 const USUARIOS = {
-  'tok-admin': { id: 'u1', rol: 'admin', nombre: 'Equipo Wuaki', email: 'admin@wuaki.co', telefono: '3000000001' },
+  'tok-admin': { id: 'u1', rol: 'admin', nombre: 'Jorge Castro', email: 'admin@wuaki.co', telefono: '3000000001' },  // superadministrador
+  'tok-gestor': { id: 'u2', rol: 'gestor', nombre: 'Marcela Ospino', email: 'gestion@wuaki.co', telefono: '3000000002' },  // administradora de la plataforma
   'tok-cli': { id: 'u4', rol: 'cliente', nombre: 'Ana Cliente', email: 'ana@correo.co', telefono: '3000000004' },
   'tok-domi': { id: 'u6', rol: 'repartidor', nombre: 'Carlos Domi', email: 'carlos@domi.co', telefono: '3000000006' },
   'tok-domi2': { id: 'u7', rol: 'repartidor', nombre: 'Luis Mejía', email: 'luis@domi.co', telefono: '3000000007' },
@@ -3159,7 +3244,7 @@ const verPedido = (o, u) => !!u && (u.rol === 'admin' || o.cliente_id === u.id |
 const CFG = {
   APP_NOMBRE: 'Wuaki', APP_ESLOGAN: 'Lo que conecta al Zode de Loba', MONEDA: 'COP', LOCALE: 'es-CO', WHATSAPP_SOPORTE: '3001234567', EMAIL_SOPORTE: 'prod.axv@gail.com',
   RUBROS: 'Comercio,Gastronomía,Cantinas,Discotecas,Almacén,Ferretería,Hoteles,Carnicería,Farmacia,Depósitos,Gastro bar',
-  BANNER_1: 'Todo nuestro comercio en la palma de tu mano | Tiendas, droguerías, restaurantes, billares, talleres y más del Zode de Loba. | Explorar negocios | #/tiendas | https://img.wuaka.test/portada-pueblo.webp | #0d3b40 |  | ', BANNER_2: 'Malteadas y batidos | La Estación: malteada de fresa, batido de mango y frappé. | Ver la carta | #/t/t26 | https://img.wuaka.test/malteada-fresa.webp | #4a1530 |  | ', BANNER_3: 'Hamburguesa con papas | La Esquina del Sabor: hoy a $16.000. | Pídela ya | #/t/t25 | https://img.wuaka.test/hamburguesa.webp | #3a1d0f |  | ', PROMO_1: 'Mercado a domicilio | Tiendas y fruvers del pueblo | Ver tiendas | #/tiendas | https://img.wuaka.test/canasta-frutas.webp | #1e5a32', PROMO_2: '¿Tienes un negocio? | Vende en línea y lleva tu caja en el celular | Registrar mi negocio | #/vender | https://img.wuaka.test/negocio-caja.webp | #14181b',
+  BANNER_1: 'Todo nuestro comercio en la palma de tu mano | Tiendas, droguerías, restaurantes, billares, talleres y más del Zode de Loba. | Explorar negocios | #/tiendas | https://img.wuaka.test/portada-pueblo.webp | #0d3b40 |  | ', BANNER_2: 'Malteadas y batidos | La Estación: malteada de fresa, batido de mango y frappé. | Ver la carta | #/t/t26 | https://img.wuaka.test/malteada-fresa.webp | #4a1530 |  | ', BANNER_3: 'Hamburguesa con papas | La Esquina del Sabor: hoy a $16.000. | Pídela ya | #/t/t25 | https://img.wuaka.test/hamburguesa.webp | #3a1d0f |  | ', PROMO_1: 'Mercado a domicilio | Tiendas y fruvers del territorio | Ver tiendas | #/tiendas | https://img.wuaka.test/canasta-frutas.webp | #1e5a32', PROMO_2: '¿Tienes un negocio? | Vende en línea y lleva tu caja en el celular | Registrar mi negocio | #/vender | https://img.wuaka.test/negocio-caja.webp | #14181b',
   METODOS_PAGO: 'Efectivo contra entrega,Transferencia (Nequi/Daviplata),Datáfono', REGISTRO_ABIERTO: 'SI', SOLICITUD_TIENDA: 'SI', TERMINOS_URL: '', PAGINA_TAM: '24', SYNC_SEGUNDOS: '600', ENVIO_GRATIS_DESDE: '0', FEED_ACTIVO: 'SI'
 };
 const META = { Usuarios: { fields: [] }, Tiendas: { fields: [{ k: 'rubro', l: 'Rubro', t: 'sel', opts: ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar'] }], title: 'nombre', can: { l: 1, c: 1, u: 1, d: 1 } }, Productos: { fields: [{ k: 'nombre', l: 'Nombre', t: 'text' }, { k: 'precio', l: 'Precio', t: 'money' }, { k: 'stock', l: 'Existencias', t: 'num' }, { k: 'activo', l: 'Activo', t: 'bool' }], title: 'nombre', can: { l: 1, c: 1, u: 1, d: 1 } }, Pedidos: { fields: [], can: {} } };
@@ -3242,6 +3327,7 @@ function mqApi(action, p, user) {
     case 'mq.domi.pedir': {
       if (!user || !(user.rol === 'vendedor' || user.rol === 'admin')) return mqErr('Solo el negocio pide domiciliario.');
       var pd = PEDIDOS.filter(function (x) { return x.id === p.pedido_id; })[0]; if (!pd) return mqErr('No existe el pedido.');
+      if (wk610EsVitrina_(pd.tienda_id)) return mqErr('Con el plan Vitrina los pedidos son para recoger. Pasa a Negocio para tener domicilios.');
       MQ.solis = MQ.solis.filter(function (x) { return x.pedido_id !== pd.id; });
       var s = { id: 'sd' + (++MQ.seq), pedido_id: pd.id, codigo: pd.codigo, tienda_id: pd.tienda_id, tienda_nombre: pd.tienda_nombre, cliente: pd.cliente_nombre, direccion: pd.direccion || 'Barrio Centro, frente al parque', km: 1.2, oferta: Math.max(1500, Number(p.oferta) || 3000), confianza: !!p.confianza, todos: !p.confianza, estado: 'buscando', creado: Date.now(), ofertas: [], total: pd.total, items: JSON.parse(pd.items || '[]').length };
       MQ.solis.push(s); return ok(s);
@@ -3316,7 +3402,9 @@ function datosApp(action, p, user) {
     }
     case 'registro': { const tok = 'tok-nuevo-' + Date.now(); const u = { id: 'u9', rol: 'cliente', nombre: p.nombre, email: p.email, telefono: p.telefono }; USUARIOS[tok] = u; ULTIMO.registro = p; return ok({ tok, user: u }); }
     case 'login': return ok({ tok: 'tok-cli', user: USUARIOS['tok-cli'] });
-    case 'checkout': { ULTIMO.checkout = p; const out = crearPedidos(p, user); return ok({ pedidos: out }); }
+    case 'checkout': { ULTIMO.checkout = p;
+      if (p.tipo_entrega === 'domicilio') { const vit = [...new Set((p.items || []).map(i => (PRODUCTOS.find(x => x.id === i.id) || {}).tienda_id).filter(Boolean))].filter(tid => wk610EsVitrina_(tid)); if (vit.length) return mqErr(vit.map(tid => (TIENDAS.find(x => x.id === tid) || {}).nombre || 'Un negocio').join(', ') + ' recibe pedidos para recoger en la tienda. Elige "Recoger en tienda" o haz su pedido aparte.'); }
+      const out = crearPedidos(p, user); return ok({ pedidos: out }); }
     case 'estado': {
       const x = PEDIDOS.find(y => y.id === p.id); if (!x || !verPedido(x, user)) return { ok: false, error: 'No tienes acceso a este pedido.' };
       const h = JSON.parse(x.historial || '[]'); h.push([p.estado, ahora(), user ? user.nombre : '']); x.historial = JSON.stringify(h); x.estado = p.estado; x.upd = Date.now();
@@ -3359,6 +3447,10 @@ var LECTURA = /^(list|get|boot|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mi
 function iniciar() {
   try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
   try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }
+  try { wkInstalarV610();
+    // plan de cada negocio de ejemplo: Súper Fruver La Cosecha queda en Vitrina; la droguería y Vibes Mobile facturan; Chepe tiene precio fundador
+    [['t20', 'factura', 'cabecera', 'NO'], ['t21', 'factura', 'cabecera', 'NO'], ['t22', 'negocio', 'cabecera', 'NO'], ['t23', 'negocio', 'cabecera', 'SI'], ['t24', 'negocio', 'cabecera', 'NO'], ['t25', 'negocio', 'cabecera', 'SI'], ['t26', 'negocio', 'cabecera', 'NO'], ['t27', 'vitrina', 'cabecera', 'NO'], ['t28', 'negocio', 'rural', 'NO'], ['t29', 'factura', 'cabecera', 'NO']].forEach(function (x) { wkAgregar_('WK_TiendaPlan', { tienda_id: x[0], plan: x[1], zona: x[2], fundador: x[3], actualizado: wkAhora_(), usuario: 'maqueta' }); });
+  } catch (e) { console.warn('wkInstalarV610', e); }
   try {
     const L = (a, p, t) => { const r = llamar(a, p, t); if (!r.ok) console.log('semilla', a, r.error); return r.data; };
     [['Mesa 1', 'Pool', 8000], ['Mesa 2', 'Pool', 8000], ['Mesa 3', 'Pool', 8000], ['Mesa 4', 'Pool', 8000], ['Mesa 5', 'Tres bandas', 10000], ['Mesa 6', 'Tres bandas', 10000]].forEach(([n, d, t]) => L('wk.recurso.set', { tipo: 'billar', nombre: n, detalle: d, tarifa: t }, 'tok-billar'));
@@ -3373,7 +3465,7 @@ function iniciar() {
   // las personas de la maqueta ya aceptaron los términos (para no pedirlo en cada cambio de persona)
   Object.keys(USUARIOS).forEach(function (t) { try { llamar('wk.consent', { acepta_terminos: true, acepta_datos: true, mayor_edad: true, canal: 'maqueta' }, t); } catch (e) { } });
   // videos del feed (hechos con fotos libres de cada negocio; sin IA)
-  (function () { var V = [{"id": "v20", "tienda": "t20", "prod": "p203", "pn": "Botiquín básico de primeros auxilios", "desc": "Lo básico para la casa, con domicilio en minutos."}, {"id": "v21", "tienda": "t21", "prod": "p213", "pn": "Tensiómetro digital de brazo", "desc": "Toma la presión en casa. Te lo llevamos hoy."}, {"id": "v22", "tienda": "t22", "prod": "p224", "pn": "Mantenimiento general de la moto (servicio)", "desc": "Tu moto a punto: aceite, frenos y kit de arrastre."}, {"id": "v23", "tienda": "t23", "prod": "p232", "pn": "Huevos AA cubeta x 30", "desc": "Lo de la casa, sin salir: huevos, pan del día y granos."}, {"id": "v24", "tienda": "t24", "prod": "p241", "pn": "Hora de mesa de pool", "desc": "Mira qué mesas están libres y aparta la tuya."}, {"id": "v25", "tienda": "t25", "prod": "p251", "pn": "Hamburguesa con papas", "desc": "Hamburguesa con papas a $16.000. Pídela ya."}, {"id": "v26", "tienda": "t26", "prod": "p261", "pn": "Malteada de fresa", "desc": "Malteadas, batidos y frappés bien fríos."}, {"id": "v27", "tienda": "t27", "prod": "p271", "pn": "Canasta de frutas tropicales", "desc": "Fruta fresca de la región, todos los días."}, {"id": "v28", "tienda": "t28", "prod": "p281", "pn": "Mojarra frita con patacón y arroz", "desc": "Comida costeña al fogón: mojarra, sancocho y carne asada."}, {"id": "v29", "tienda": "t29", "prod": "p291", "pn": "Celular gama media 128 GB", "desc": "Celulares, accesorios y reparación. Soluciones reales, sin engaños."}]; var T = DATOS.TIENDAS || []; V.forEach(function (v, i) { var t = T.filter(function (x) { return x.id === v.tienda; })[0] || {};
+  (function () { var V = [{"id": "v20", "tienda": "t20", "prod": "p203", "pn": "Botiquín básico de primeros auxilios", "desc": "Lo básico para la casa, con domicilio en minutos."}, {"id": "v21", "tienda": "t21", "prod": "p213", "pn": "Tensiómetro digital de brazo", "desc": "Toma la presión en casa. Te lo llevamos hoy."}, {"id": "v22", "tienda": "t22", "prod": "p224", "pn": "Mantenimiento general de la moto (servicio)", "desc": "Tu moto a punto: aceite, frenos y kit de arrastre."}, {"id": "v23", "tienda": "t23", "prod": "p232", "pn": "Huevos AA cubeta x 30", "desc": "Lo de la casa, sin salir: huevos, pan del día y granos."}, {"id": "v24", "tienda": "t24", "prod": "p241", "pn": "Hora de mesa de pool", "desc": "Mira qué mesas están libres y aparta la tuya."}, {"id": "v25", "tienda": "t25", "prod": "p251", "pn": "Hamburguesa con papas", "desc": "Hamburguesa con papas a $16.000. Pídela ya."}, {"id": "v26", "tienda": "t26", "prod": "p261", "pn": "Malteada de fresa", "desc": "Malteadas, batidos y frappés bien fríos."}, {"id": "v27", "tienda": "t27", "prod": "p271", "pn": "Canasta de frutas tropicales", "desc": "Fruta fresca de la región, todos los días."}, {"id": "v28", "tienda": "t28", "prod": "p281", "pn": "Mojarra frita con patacón y arroz", "desc": "Comida costeña al fogón: mojarra, sancocho y carne asada."}, {"id": "v29", "tienda": "t29", "prod": "p291", "pn": "Celular gama media 128 GB", "desc": "Celulares, accesorios y reparación. Soluciones reales, sin engaños."}]; var T = DATOS.TIENDAS || []; V.forEach(function (v, i) { if (wk610EsVitrina_(v.tienda)) return; var t = T.filter(function (x) { return x.id === v.tienda; })[0] || {};
     try { wkAgregar_('WK_Videos', { id: v.id, tienda_id: v.tienda, tienda_nombre: t.nombre || '', municipio_id: 'm1', producto_id: v.prod, producto_nombre: v.pn, descripcion: v.desc, duracion: 8, formato: 'mp4',
       portada: 'https://img.wuaka.test/feed/' + v.id + '.webp', url: 'https://img.wuaka.test/feed/' + v.id + '.mp4', revision: 'aprobado', patrocinado: '', licor: '', vistas: 40 + i * 13, compartidos: i, reportes: 0,
       creado: new Date(Date.now() - i * 3600000).toISOString(), revisado: new Date(Date.now() - i * 3600000).toISOString(), tienda_logo: t.logo || '' }); } catch (e) { console.warn('video', v.id, e); } }); })();
