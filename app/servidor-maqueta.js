@@ -3369,7 +3369,9 @@ function mqApi(action, p, user) {
 /* ===== Wuaki 6.12 · avisos en la campana, asignación automática del domiciliario,
  *  códigos de retiro y de entrega, y pantalla de preparación (cocina y barra) ===== */
 MQ.notifs = []; MQ.nseq = 0; MQ.prep = {}; MQ.prepT = {};
-var PREP_COD = { t28: 'COC-4K7P', t25: 'COC-9X2M', t26: 'COC-5B8R', t24: 'COC-2H6W' };
+var PREP_COD = { t28: 'COC-4K7P', t25: 'COC-9X2M', t26: 'COC-5B8R', t24: 'COC-2H6W', t20: 'ALI-7D3Q', t21: 'ALI-3F6N', t23: 'ALI-8T2C', t27: 'ALI-4R9V', t22: 'TAL-5P8M', t29: 'TAL-6V1S' };
+/** Tipo de pantalla según el negocio: preparación (comida y bebida), alistamiento (tiendas y droguerías) o trabajos (talleres y servicio técnico). */
+function prepTipo612(tid) { var t = TIENDAS.filter(function (x) { return x.id === tid; })[0] || {}; var k = (t.rubro || '') + ' ' + (t.nombre || ''); if (/taller|repuest|t[eé]cnic|celular|lavader|papeler|sastr|ferreter/i.test(k)) return 'trabajos'; if (/gastro|restau|comida|r[aá]pida|panad|helad|bar\b|cantina|discot|caf[eé]|cocteler|pasteler|asader|pizz|billar|jugo/i.test(k)) return 'preparacion'; return 'alistamiento'; }
 var NCOLS = ['id', 'titulo', 'mensaje', 'ref', 'tipo', 'creado', 'leida'];
 var PCOLS = ['id', 'codigo', 'tienda_id', 'tienda_nombre', 'estado', 'total', 'subtotal', 'descuento', 'envio', 'metodo_pago', 'creado', 'cliente_nombre', 'cliente_id', 'items', 'tipo_entrega', 'repartidor_id', 'repartidor_nombre', 'historial', 'upd', 'mq_cod', 'mq_ret', 'mesa', 'direccion'];
 var BEBIDA612 = /jugo|gaseosa|cerveza|malteada|batido|frapp|limonada|tinto|caf[eé]|agua|c[oó]ctel|michelada|bebida|soda|t[eé] helado|smoothie|chicha|avena|kumis|refresco|aguardiente|ron\b|whisky/i;
@@ -3468,6 +3470,7 @@ mqApi = function (action, p, user) {
     return r4;
   }
   if (/^mq\.prep\./.test(action)) return prep612(action, p, user);
+  if (action === 'mq.domi.retiro') return retiro612(p, user);
   return _mq612(action, p, user);
 };
 
@@ -3500,12 +3503,13 @@ function prep612(action, p, user) {
     var c = prepCfg612(user.tienda_id);
     if (action === 'mq.prep.nuevo') { var cod; do { cod = 'COC-' + Math.random().toString(36).slice(2, 6).toUpperCase(); } while (prepTienda612(cod)); c.codigo = cod; }
     if (action === 'mq.prep.zonas') c.zonas = !!p.zonas;
-    return ok({ codigo: c.codigo, zonas: c.zonas, tienda_id: user.tienda_id });
+    return ok({ codigo: c.codigo, zonas: prepTipo612(user.tienda_id) === 'preparacion' ? c.zonas : false, tienda_id: user.tienda_id, tipo: prepTipo612(user.tienda_id) });
   }
   var tid = prepTienda612(p.codigo); if (!tid) return mqErr('Ese código no existe o el negocio generó uno nuevo. Pídele el código al dueño.');
   var cfg = prepCfg612(tid); var t = TIENDAS.filter(function (x) { return x.id === tid; })[0] || {};
-  if (action === 'mq.prep.entrar') return ok({ tienda_id: tid, tienda_nombre: t.nombre || '', zonas: cfg.zonas });
-  if (action === 'mq.prep.cola') return ok({ tienda_nombre: t.nombre || '', zonas: cfg.zonas, tickets: prepTickets612(tid, cfg), ahora: Date.now() });
+  if (prepTipo612(tid) !== 'preparacion') cfg.zonas = false;
+  if (action === 'mq.prep.entrar') return ok({ tienda_id: tid, tienda_nombre: t.nombre || '', zonas: cfg.zonas, tipo: prepTipo612(tid) });
+  if (action === 'mq.prep.cola') { semilla612(tid); return ok({ tienda_nombre: t.nombre || '', zonas: cfg.zonas, tipo: prepTipo612(tid), tickets: prepTickets612(tid, cfg), ahora: Date.now() }); }
   if (action === 'mq.prep.marcar') {
     var z = p.zona === 'barra' ? 'barra' : 'cocina'; var e = p.estado === 'listo' ? 'listo' : 'preparando';
     if (p.fuente === 'comanda') {
@@ -3530,6 +3534,30 @@ function prep612(action, p, user) {
   return mqErr('Acción no soportada en la maqueta: ' + action);
 }
 
+
+/** Pedidos de ejemplo la primera vez que se abre la pantalla de la droguería o del taller. */
+function semilla612(tid) {
+  MQ.sem612 = MQ.sem612 || {}; if (MQ.sem612[tid]) return; MQ.sem612[tid] = 1;
+  var ana = USUARIOS['tok-cli'];
+  var S = { t20: [[{ id: 'p203', c: 1 }, { id: 'p201', c: 1 }], 'domicilio', 'Calle 8 # 4-15, Barranco'], t22: [[{ id: 'p224', c: 1 }], 'recoger', 'Moto Bóxer 100, cambio de aceite incluido'], t29: [], t21: [], t23: [], t27: [] }[tid];
+  if (!S || !S.length) return;
+  var out = _crear612({ items: S[0], tipo_entrega: S[1], direccion: S[1] === 'domicilio' ? S[2] : '', nota: S[1] === 'domicilio' ? '' : S[2], metodo_pago: 'Efectivo contra entrega' }, ana);
+  out.forEach(function (o) { var x = PEDIDOS.filter(function (y) { return y.id === o.id; })[0]; if (x) { x.estado = 'aceptado'; hist612(x, 'aceptado', 'Negocio'); } });
+}
+/** El negocio escribe el código de retiro que le dice el domiciliario: si coincide, el pedido sale en camino. */
+function retiro612(p, user) {
+  var x = PEDIDOS.filter(function (y) { return y.id === p.pedido_id; })[0];
+  if (!x || !user || !((user.rol === 'vendedor' && user.tienda_id === x.tienda_id) || user.rol === 'admin')) return mqErr('No tienes acceso a este pedido.');
+  if (!x.repartidor_id) return mqErr('Este pedido todavía no tiene domiciliario.');
+  if (['aceptado', 'preparando', 'listo'].indexOf(x.estado) < 0) return mqErr('Este pedido ya salió o ya se entregó.');
+  if (String(p.codigo || '').replace(/\D/g, '') !== String(ret612(x))) return mqErr('El código no coincide. Pídele al domiciliario que te lo repita; si no coincide, no entregues el pedido.');
+  var antes = x.estado;
+  if (x.estado !== 'listo') hist612(x, 'listo', user.nombre);
+  x.estado = 'en_camino'; x.retirado = ahora(); hist612(x, 'en_camino', 'Recogió ' + x.repartidor_nombre);
+  estado612(x, antes, user);
+  avisa612(x.repartidor_id, 'Recogiste ' + x.codigo, 'Ve a entregar a ' + (x.cliente_nombre || 'el cliente') + '. Al llegar, pídele su código de entrega.', x.id, 'domiciliario');
+  return { ok: true, data: Object.assign({}, x) };
+}
 /* ---------- avisos (campana) y sincronización ---------- */
 var _datos612 = datosApp;
 datosApp = function (action, p, user) {
@@ -3566,7 +3594,7 @@ datosApp = function (action, p, user) {
 };
 
 function mqSnap() { return JSON.stringify({ P: PEDIDOS, MQ: MQ }); }
-function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; } catch (e) { } }
+function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; } catch (e) { } }
 
 function datosApp(action, p, user) {
   if (/^mq\./.test(action)) return mqApi(action, p, user);
@@ -3633,7 +3661,7 @@ function api(action, payload, token) {
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
 }
 function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
-var LISTO = false, BASE = '', MQ_VER = '1797643883', SNAP_T = null;
+var LISTO = false, BASE = '', MQ_VER = '1797810000', SNAP_T = null;
 function snapDb() {
   var h = {}; Object.keys(LIBRO._hojas).forEach(function (k) { h[k] = LIBRO._hojas[k]._datos; });
   return JSON.stringify({ v: MQ_VER, h: h, pr: PROPS, d: DATOS.mqSnap() });
@@ -3660,6 +3688,17 @@ function iniciar() {
     [[0, [['p243', 'Tinto', 1000, 2]]], [2, [['p244', 'Gaseosa personal', 2500, 3]]], [4, []]].forEach(([i, it]) => { if (recs[i]) L('wk.cuenta.abrir', { recurso_id: recs[i].id, items: it.map(x => ({ id: x[0], n: x[1], p: x[2], c: x[3], e: 'servido' })) }, 'tok-billar'); });
     { const h = LIBRO.getSheetByName('WK_Cuentas'); if (h) { const d = h._datos, c = d[0].indexOf('apertura_ms'); const atras = [47, 85, 12, 35, 22, 9]; d.slice(1).forEach((f, i) => { if (c >= 0 && f[c]) f[c] = Number(f[c]) - atras[i % atras.length] * 60000; }); } }
   } catch (e) { console.warn('semillas', e); }
+  // inventario y fiado de ejemplo en la tienda de Chepe (para que la caja, el inventario y el fiado no se vean vacíos)
+  try {
+    var hoy = new Date(); var en = function (d) { var x = new Date(hoy.getTime() + d * 86400000); return x.toISOString().slice(0, 10); };
+    [['p231', 40, 10, 3200, '7701001000011', en(240)], ['p232', 4, 6, 18500, '7701001000028', en(18)], ['p233', 12, 15, 2500, '7701001000035', en(2)], ['p234', 9, 4, 24900, '7701001000042', en(300)]].forEach(function (x) {
+      llamar('wk.inv.set', { producto_id: x[0], stock: x[1], stock_min: x[2], precio: x[3], codigo: x[4], vence: x[5] }, 'tok-chepe');
+    });
+    [['Doña Carmen Ruiz', '3001112233', 150000, [['cargo', 42500, 'Mercado de la semana'], ['abono', 20000, 'Abono en efectivo'], ['cargo', 18500, 'Cubeta de huevos']]], ['Luis Alberto Pérez', '3004445566', 100000, [['cargo', 26700, 'Arroz, aceite y pan']]], ['Marta Lucía Gómez', '3007778899', 80000, [['cargo', 12000, 'Pan y huevos'], ['abono', 12000, 'Pagó todo']]]].forEach(function (c) {
+      var r = llamar('wk.fiado.cliente', { nombre: c[0], telefono: c[1], cupo: c[2] }, 'tok-chepe'); if (!r.ok) return;
+      c[3].forEach(function (m) { llamar('wk.fiado.mov', { cliente_id: r.data.cliente.id, tipo: m[0], valor: m[1], nota: m[2], concepto: m[2] }, 'tok-chepe'); });
+    });
+  } catch (e) { console.warn('semilla chepe', e); }
   // cajas del día abiertas en los negocios con caja (la Sede Las Flores queda cerrada a propósito)
   [['tok-esp-caja', 100000], ['tok-chepe', 50000], ['tok-billar', 80000], ['tok-esquina', 60000], ['tok-rancho', 80000], ['tok-friorico', 50000], ['tok-cosecha', 60000], ['tok-piston', 100000], ['tok-vibe', 150000]].forEach(function (x) { try { llamar('wk.caja.abrir', { base: x[1] }, x[0]); } catch (e) { } });
   // las personas de la maqueta ya aceptaron los términos (para no pedirlo en cada cambio de persona)
