@@ -3141,6 +3141,7 @@ const USUARIOS = {
   'tok-friorico': { id: 'u27', rol: 'vendedor', cargo: 'dueno', tienda_id: 't26', nombre: 'Camila', email: 'camila@friorico.demo', telefono: '3000000027' },
   'tok-rancho': { id: 'u29', rol: 'vendedor', cargo: 'dueno', tienda_id: 't28', nombre: 'Don Efraín', email: 'efrain@ranchocosteno.demo', telefono: '3000000029' },
   'tok-vibe': { id: 'u31', rol: 'vendedor', cargo: 'dueno', tienda_id: 't29', nombre: 'Sebastián Ruiz', email: 'sebastian@vibesmobile.demo', telefono: '3000000031' },
+  'tok-mesero': { id: 'u40', rol: 'vendedor', cargo: 'mesero', tienda_id: 't28', nombre: 'Rosa Mesera', email: 'rosa@ranchocosteno.demo', telefono: '3000000040' },
   'tok-cosecha': { id: 'u28', rol: 'vendedor', cargo: 'dueno', tienda_id: 't27', nombre: 'Don Hernando', email: 'hernando@lacosecha.demo', telefono: '3000000028' }
 };
 const IMG = n => 'https://img.wuaka.test/' + n + '.webp';
@@ -3239,7 +3240,7 @@ const PEDIDOS = [
   { id: 'pd4', codigo: 'R-150', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'entregado', total: 18000, subtotal: 18000, descuento: 0, envio: 0, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Ana Cliente', cliente_id: 'u4', items: '[]', tipo_entrega: 'recoger', historial: '[]', upd: Date.now() - 5 * 86400000 },
   { id: 'pd5', codigo: 'R-202', tienda_id: 't25', tienda_nombre: 'Comidas Rápidas La Esquina del Sabor', estado: 'preparando', total: 5000, subtotal: 5000, descuento: 0, envio: 0, metodo_pago: 'Efectivo contra entrega', creado: ahora(), cliente_nombre: 'Luis Cliente', cliente_id: 'u10', items: '[]', tipo_entrega: 'recoger', historial: '[]', upd: Date.now() }
 ];
-const verPedido = (o, u) => !!u && (u.rol === 'admin' || o.cliente_id === u.id || (u.rol === 'vendedor' && o.tienda_id === u.tienda_id) || (u.rol === 'repartidor' && o.repartidor_id === u.id));
+const verPedido = (o, u) => !!u && (u.rol === 'admin' || u.rol === 'gestor' || o.cliente_id === u.id || (u.rol === 'vendedor' && o.tienda_id === u.tienda_id) || (u.rol === 'repartidor' && o.repartidor_id === u.id));
 
 const CFG = {
   APP_NOMBRE: 'Wuaki', APP_ESLOGAN: 'Lo que conecta al Zode de Loba', MONEDA: 'COP', LOCALE: 'es-CO', WHATSAPP_SOPORTE: '3001234567', EMAIL_SOPORTE: 'prod.axv@gail.com',
@@ -3365,8 +3366,207 @@ function mqApi(action, p, user) {
   }
   return mqErr('Acción no soportada en la maqueta: ' + action);
 }
+/* ===== Wuaki 6.12 · avisos en la campana, asignación automática del domiciliario,
+ *  códigos de retiro y de entrega, y pantalla de preparación (cocina y barra) ===== */
+MQ.notifs = []; MQ.nseq = 0; MQ.prep = {}; MQ.prepT = {};
+var PREP_COD = { t28: 'COC-4K7P', t25: 'COC-9X2M', t26: 'COC-5B8R', t24: 'COC-2H6W' };
+var NCOLS = ['id', 'titulo', 'mensaje', 'ref', 'tipo', 'creado', 'leida'];
+var PCOLS = ['id', 'codigo', 'tienda_id', 'tienda_nombre', 'estado', 'total', 'subtotal', 'descuento', 'envio', 'metodo_pago', 'creado', 'cliente_nombre', 'cliente_id', 'items', 'tipo_entrega', 'repartidor_id', 'repartidor_nombre', 'historial', 'upd', 'mq_cod', 'mq_ret', 'mesa', 'direccion'];
+var BEBIDA612 = /jugo|gaseosa|cerveza|malteada|batido|frapp|limonada|tinto|caf[eé]|agua|c[oó]ctel|michelada|bebida|soda|t[eé] helado|smoothie|chicha|avena|kumis|refresco|aguardiente|ron\b|whisky/i;
+function m612(n) { return '$ ' + Number(n || 0).toLocaleString('es-CO'); }
+function staff612(tid, cargo) {
+  var ids = []; Object.keys(USUARIOS).forEach(function (k) { var u = USUARIOS[k]; if (u.rol === 'vendedor' && u.tienda_id === tid && (!cargo || u.cargo === cargo) && ids.indexOf(u.id) < 0) ids.push(u.id); });
+  return ids;
+}
+function avisa612(uids, titulo, mensaje, ref, tipo) {
+  (Array.isArray(uids) ? uids : [uids]).filter(Boolean).forEach(function (u) {
+    MQ.notifs.push({ id: 'n' + (++MQ.nseq), seq: MQ.nseq, usuario_id: u, titulo: titulo, mensaje: mensaje, ref: ref || '', tipo: tipo || 'pedido', creado: new Date().toISOString(), leida: false });
+  });
+  if (MQ.notifs.length > 400) MQ.notifs = MQ.notifs.slice(-300);
+}
+function mis612(user) { return user ? MQ.notifs.filter(function (n) { return n.usuario_id === user.id; }) : []; }
+function tipoTxt612(x) { return x.tipo_entrega === 'domicilio' ? 'Domicilio' : x.tipo_entrega === 'mesa' ? 'Mesa ' + (x.mesa || '') : 'Para recoger'; }
+function ret612(x) { if (!x.mq_ret) { var n = Number(String(x.id).replace(/\D/g, '')) || 7; x.mq_ret = String(1000 + (n * 4999 + 311) % 9000); } return x.mq_ret; }
+function hist612(x, est, quien) { var h = JSON.parse(x.historial || '[]'); h.push([est, ahora(), quien || '']); x.historial = JSON.stringify(h); x.upd = Date.now(); }
+
+/** Asigna el domicilio a quien hizo la oferta y avisa a los tres: domiciliario, negocio y cliente. */
+function asigna612(se, of) {
+  var pe = PEDIDOS.filter(function (x) { return x.id === se.pedido_id; })[0]; se.estado = 'asignada'; se.elegido = of;
+  if (!pe) return;
+  pe.repartidor_id = of.domi_id; pe.repartidor_nombre = of.nombre; pe.envio = of.valor; pe.total = pe.subtotal + of.valor; pe.tipo_entrega = 'domicilio';
+  ret612(pe); hist612(pe, 'asignado', 'Domiciliario: ' + of.nombre);
+  avisa612(of.domi_id, 'Te escogieron para ' + pe.codigo, 'Recoge en ' + pe.tienda_nombre + ' · ' + m612(of.valor) + ' para ti. Código de retiro: ' + pe.mq_ret, pe.id, 'domiciliario');
+  avisa612(staff612(pe.tienda_id), of.nombre + ' va por ' + pe.codigo, (of.vehiculo || 'Moto') + ' · llega en ' + (of.eta || 4) + ' min. Al recoger te muestra el código ' + pe.mq_ret + '.', pe.id, 'domiciliario');
+  avisa612(pe.cliente_id, 'Tu pedido ' + pe.codigo + ' va con ' + of.nombre, 'Tu código de entrega es ' + pe.mq_cod + '. Dáselo al domiciliario solo cuando tengas tu pedido.', pe.id, 'pedido');
+}
+
+/* --- pedidos nuevos: aviso al negocio --- */
+var _crear612 = crearPedidos;
+crearPedidos = function (p, user) {
+  var out = _crear612(p, user);
+  out.forEach(function (o) {
+    var x = PEDIDOS.filter(function (y) { return y.id === o.id; })[0]; if (!x) return; x.upd = Date.now();
+    var interno = user && user.rol === 'vendedor' && user.tienda_id === x.tienda_id;   // lo tomó el mesero: va directo a la cocina
+    if (interno) { x.estado = 'aceptado'; hist612(x, 'aceptado', user.nombre); x.cliente_nombre = (x.mesa ? 'Mesa ' + x.mesa + ' · ' : '') + 'atendió ' + String(user.nombre).split(' ')[0]; }
+    avisa612(staff612(x.tienda_id).filter(function (id) { return !user || id !== user.id; }), (interno ? 'Comanda ' : 'Nuevo pedido ') + x.codigo, tipoTxt612(x) + ' · ' + m612(x.total) + ' · ' + (x.cliente_nombre || 'Cliente'), x.id, 'pedido');
+  });
+  return out;
+};
+
+/* --- cambios de estado hechos por el negocio --- */
+function estado612(x, antes, user) {
+  if (!x || x.estado === antes) return;
+  var t = x.tienda_nombre, c = x.codigo, cli = x.cliente_id, dom = x.tipo_entrega === 'domicilio';
+  var M = {
+    aceptado: ['Aceptaron tu pedido ' + c, t + ' ya lo tiene. Te avisamos cuando lo estén preparando.'],
+    preparando: ['Están preparando tu pedido ' + c, t + ' ya empezó a prepararlo.'],
+    listo: dom ? ['Tu pedido ' + c + ' está listo', x.repartidor_nombre ? x.repartidor_nombre + ' va a recogerlo.' : 'Estamos buscando al domiciliario.'] : x.tipo_entrega === 'mesa' ? null : ['Tu pedido ' + c + ' está listo', 'Ya puedes recogerlo en ' + t + '.'],
+    en_camino: ['Tu pedido ' + c + ' va en camino', (x.repartidor_nombre || 'El domiciliario') + ' ya salió. Tu código de entrega es ' + (x.mq_cod || '') + '.'],
+    entregado: ['Pedido ' + c + ' entregado', '¡Gracias por comprar en ' + t + '! Califica cómo te fue.'],
+    rechazado: ['No pudieron atender tu pedido ' + c, x.motivo || 'El negocio no pudo recibirlo.'],
+    cancelado: ['Se canceló tu pedido ' + c, x.motivo || 'El negocio lo canceló.']
+  }[x.estado];
+  if (M && cli) avisa612(cli, M[0], M[1], x.id, 'pedido');
+  if (x.estado === 'listo' && x.tipo_entrega === 'mesa') avisa612(staff612(x.tienda_id, 'mesero'), 'Mesa ' + (x.mesa || '') + ': listo para servir', c + ' · ' + JSON.parse(x.items || '[]').map(function (i) { return i[3] + '× ' + i[1]; }).join(', '), x.id, 'pedido');
+  if (x.estado === 'entregado') avisa612(staff612(x.tienda_id), c + ' entregado', (x.repartidor_nombre ? x.repartidor_nombre + ' lo entregó a ' : 'Entregado a ') + (x.cliente_nombre || 'el cliente') + '.', x.id, 'pedido');
+}
+
+/* --- acciones de la maqueta (mq.*): domicilios y pantalla de preparación --- */
+var _mq612 = mqApi;
+mqApi = function (action, p, user) {
+  var ok = function (d) { return { ok: true, data: d }; };
+  p = p || {};
+  if (action === 'mq.domi.responder' && p.accion === 'aceptar') {
+    var sr = MQ.solis.filter(function (x) { return x.id === p.id; })[0];
+    var r0 = _mq612(action, p, user); if (!r0.ok || !sr) return r0;
+    var mia = sr.ofertas.filter(function (y) { return y.domi_id === user.id; })[0];
+    if (mia && sr.estado === 'buscando') asigna612(sr, mia);   // aceptó el precio del negocio: el pedido es suyo
+    return ok(sr);
+  }
+  if (action === 'mq.domi.responder' && p.accion === 'contra') {
+    var r1 = _mq612(action, p, user); var s1 = r1.ok ? r1.data : null;
+    if (s1) avisa612(staff612(s1.tienda_id), user.nombre + ' te ofrece ' + m612(p.valor) + ' por ' + s1.codigo, 'Escoge la oferta que más te convenga en el pedido.', s1.pedido_id, 'domiciliario');
+    return r1;
+  }
+  if (action === 'mq.domi.elegir') {
+    var se = MQ.solis.filter(function (x) { return x.id === p.id; })[0]; if (!se) return mqErr('No existe.');
+    var of = se.ofertas.filter(function (y) { return y.id === p.oferta_id; })[0]; if (!of) return mqErr('Esa oferta ya no está.');
+    asigna612(se, of); return ok(se);
+  }
+  if (action === 'mq.domi.pedir') {
+    var r2 = _mq612(action, p, user);
+    if (r2.ok) { var s2 = r2.data; avisa612(['u6'], 'Nueva solicitud de domicilio', s2.tienda_nombre + ' · ' + m612(s2.oferta) + ' · ' + s2.km + ' km', 'ENT', 'domiciliario'); }
+    return r2;
+  }
+  if (action === 'mq.domi.avanzar') {
+    var px = PEDIDOS.filter(function (x) { return x.id === p.id; })[0]; var antes = px ? px.estado : '';
+    var r3 = _mq612(action, p, user); if (r3.ok && px) { px.upd = Date.now(); estado612(px, antes, user); }
+    return r3;
+  }
+  if (action === 'mq.domi.mias') {
+    var r4 = _mq612(action, p, user); if (r4.ok) (r4.data.activas || []).forEach(function (x) { ret612(x); });
+    return r4;
+  }
+  if (/^mq\.prep\./.test(action)) return prep612(action, p, user);
+  return _mq612(action, p, user);
+};
+
+/* ---------- pantalla de preparación ---------- */
+function prepCfg612(tid) { var c = MQ.prep[tid]; if (!c) c = MQ.prep[tid] = { codigo: PREP_COD[tid] || ('COC-' + Math.random().toString(36).slice(2, 6).toUpperCase()), zonas: tid === 't28' }; return c; }
+function prepTienda612(codigo) { var k = Object.keys(PREP_COD).concat(Object.keys(MQ.prep)).filter(function (tid) { return prepCfg612(tid).codigo === String(codigo || '').trim().toUpperCase(); })[0]; return k || ''; }
+function zonaDe612(nombre) { return BEBIDA612.test(nombre || '') ? 'barra' : 'cocina'; }
+function prepTickets612(tid, cfg) {
+  var out = [], now = Date.now();
+  PEDIDOS.filter(function (x) { return x.tienda_id === tid && ['aceptado', 'preparando', 'listo'].indexOf(x.estado) >= 0; }).forEach(function (x) {
+    var items = JSON.parse(x.items || '[]').map(function (i) { return { n: i[1], c: i[3], z: cfg.zonas ? zonaDe612(i[1]) : 'cocina' }; });
+    x.prep = x.prep || {};
+    var h = JSON.parse(x.historial || '[]'); var acep = h.filter(function (e) { return e[0] === 'aceptado'; })[0];
+    var desde = acep ? Date.parse(acep[1]) : Date.parse(x.creado);
+    if (x.estado === 'listo') { var lis = h.filter(function (e) { return e[0] === 'listo'; }).pop(); if (lis && now - Date.parse(lis[1]) > 15 * 60000) return; }
+    out.push({ id: x.id, fuente: 'pedido', codigo: x.codigo, tipo: x.tipo_entrega, mesa: x.mesa || '', cliente: x.cliente_nombre || '', nota: String(x.nota || '').replace(/^Mesa\s*\d+\s*·?\s*/i, ''), estado: x.estado, prep: x.prep, items: items, desde: desde || now, repartidor: x.repartidor_nombre || '' });
+  });
+  wkFilas_('WK_Cuentas').filter(function (c) { return String(c.tienda_id) === tid && c.estado === 'abierta'; }).forEach(function (c) {
+    var its = wkJson_(c.items, []); var pend = [];
+    its.forEach(function (it, i) { if (it.e !== 'pedido' && it.e !== 'preparando') return; var k = c.id + ':' + i + ':' + it.n; if (!MQ.prepT[k]) MQ.prepT[k] = now; pend.push({ i: i, n: it.n, c: it.c, z: cfg.zonas ? zonaDe612(it.n) : 'cocina', e: it.e, t: MQ.prepT[k] }); });
+    if (!pend.length) return;
+    out.push({ id: c.id, fuente: 'comanda', codigo: 'Comanda', tipo: 'mesa', mesa: String(c.recurso_nombre || '').replace(/\D/g, '') || c.recurso_nombre, cliente: c.cliente || '', nota: c.nota || '', estado: pend.some(function (x) { return x.e === 'preparando'; }) ? 'preparando' : 'aceptado', prep: {}, items: pend, desde: Math.min.apply(null, pend.map(function (x) { return x.t; })) });
+  });
+  return out.sort(function (a, b) { return a.desde - b.desde; });
+}
+function prep612(action, p, user) {
+  var ok = function (d) { return { ok: true, data: d }; };
+  if (action === 'mq.prep.cfg' || action === 'mq.prep.nuevo' || action === 'mq.prep.zonas') {
+    if (!user || user.rol !== 'vendedor' || ['dueno', 'administrador'].indexOf(user.cargo || 'dueno') < 0) return mqErr('Solo el dueño o el administrador del negocio configura la pantalla.');
+    var c = prepCfg612(user.tienda_id);
+    if (action === 'mq.prep.nuevo') { var cod; do { cod = 'COC-' + Math.random().toString(36).slice(2, 6).toUpperCase(); } while (prepTienda612(cod)); c.codigo = cod; }
+    if (action === 'mq.prep.zonas') c.zonas = !!p.zonas;
+    return ok({ codigo: c.codigo, zonas: c.zonas, tienda_id: user.tienda_id });
+  }
+  var tid = prepTienda612(p.codigo); if (!tid) return mqErr('Ese código no existe o el negocio generó uno nuevo. Pídele el código al dueño.');
+  var cfg = prepCfg612(tid); var t = TIENDAS.filter(function (x) { return x.id === tid; })[0] || {};
+  if (action === 'mq.prep.entrar') return ok({ tienda_id: tid, tienda_nombre: t.nombre || '', zonas: cfg.zonas });
+  if (action === 'mq.prep.cola') return ok({ tienda_nombre: t.nombre || '', zonas: cfg.zonas, tickets: prepTickets612(tid, cfg), ahora: Date.now() });
+  if (action === 'mq.prep.marcar') {
+    var z = p.zona === 'barra' ? 'barra' : 'cocina'; var e = p.estado === 'listo' ? 'listo' : 'preparando';
+    if (p.fuente === 'comanda') {
+      var cu = wkFilas_('WK_Cuentas').filter(function (x) { return x.id === p.id && String(x.tienda_id) === tid; })[0]; if (!cu) return mqErr('Esa comanda ya se cerró.');
+      var its = wkJson_(cu.items, []); its.forEach(function (it) { if ((it.e === 'pedido' || it.e === 'preparando') && (!cfg.zonas || p.zona === 'todo' || zonaDe612(it.n) === z)) it.e = e; });
+      cu.items = JSON.stringify(its); wkActualizar_('WK_Cuentas', cu._fila, cu);
+      if (e === 'listo') avisa612(staff612(tid, 'mesero').concat(staff612(tid, 'dueno')), 'Mesa ' + String(cu.recurso_nombre || '').replace(/\D/g, '') + ': listo para servir', (p.zona === 'barra' ? 'Las bebidas' : 'La comida') + ' de la comanda ya salió.', 'MESAS', 'pedido');
+      return ok({ id: cu.id });
+    }
+    var x = PEDIDOS.filter(function (y) { return y.id === p.id && y.tienda_id === tid; })[0]; if (!x) return mqErr('Ese pedido ya no está.');
+    x.prep = x.prep || {}; var zonas = cfg.zonas ? ['cocina', 'barra'] : ['cocina'];
+    var tiene = function (zz) { return JSON.parse(x.items || '[]').some(function (i) { return (cfg.zonas ? zonaDe612(i[1]) : 'cocina') === zz; }); };
+    if (p.zona === 'todo' || !cfg.zonas) zonas.forEach(function (zz) { x.prep[zz] = e; }); else x.prep[z] = e;
+    var antes = x.estado;
+    if (e === 'preparando' && x.estado === 'aceptado') { x.estado = 'preparando'; hist612(x, 'preparando', 'Cocina'); }
+    var todo = zonas.every(function (zz) { return !tiene(zz) || x.prep[zz] === 'listo'; });
+    if (todo && x.estado !== 'listo') { if (x.estado === 'aceptado') hist612(x, 'preparando', 'Cocina'); x.estado = 'listo'; hist612(x, 'listo', 'Cocina'); }
+    x.upd = Date.now(); estado612(x, antes, null);
+    if (x.estado === 'listo' && antes !== 'listo') avisa612(staff612(tid, 'dueno').concat(staff612(tid, 'administrador'), staff612(tid, 'vendedor')), x.codigo + ' está listo', tipoTxt612(x) + (x.tipo_entrega === 'domicilio' && !x.repartidor_id ? ' · pide el domiciliario ahora' : ''), x.id, 'pedido');
+    return ok({ id: x.id, estado: x.estado, prep: x.prep });
+  }
+  return mqErr('Acción no soportada en la maqueta: ' + action);
+}
+
+/* ---------- avisos (campana) y sincronización ---------- */
+var _datos612 = datosApp;
+datosApp = function (action, p, user) {
+  p = p || {};
+  if (action === 'sync') {
+    var v = p.v || {}, out = { v: {}, ch: {} };
+    if (!user) return { ok: true, data: out };
+    var mis = mis612(user);
+    var nuevas = v.n612 === undefined ? mis.filter(function (n) { return !n.leida && !n.ent && Date.now() - Date.parse(n.creado) < 10 * 60000; }) : mis.filter(function (n) { return n.seq > Number(v.n612); });
+    nuevas.forEach(function (n) { n.ent = true; });
+    nuevas = nuevas.slice().sort(function (a, b) { return b.seq - a.seq; });
+    if (nuevas.length) out.ch.Notificaciones = tabla(NCOLS, nuevas);
+    out.v.n612 = MQ.nseq;
+    if (v.p612 !== undefined) { var cam = PEDIDOS.filter(function (x) { return verPedido(x, user) && Number(x.upd || 0) > Number(v.p612); }); if (cam.length) out.ch.Pedidos = tabla(PCOLS, cam); }
+    out.v.p612 = Date.now();
+    out.nu = mis.filter(function (n) { return !n.leida; }).length;
+    return { ok: true, data: out };
+  }
+  if (action === 'list' && p.e === 'Notificaciones') {
+    var l = mis612(user).filter(function (n) { return !(p.f && p.f.leida === false) || !n.leida; }).slice().reverse().slice(0, Number(p.n) || 40);
+    return { ok: true, data: tabla(NCOLS, l) };
+  }
+  if (action === 'bulk' && p.e === 'Notificaciones') { mis612(user).forEach(function (n) { if ((p.ids || []).indexOf(n.id) >= 0) n.leida = true; }); return { ok: true, data: {} }; }
+  if (action === 'leer') { mis612(user).forEach(function (n) { n.leida = true; }); return { ok: true, data: {} }; }
+  var prev = null, px = null;
+  if (action === 'estado') { px = PEDIDOS.filter(function (y) { return y.id === p.id; })[0]; prev = px ? px.estado : null; }
+  var r = _datos612(action, p, user);
+  if (action === 'estado' && r && r.ok && px) { px.upd = Date.now(); estado612(px, prev, user); }
+  if (action === 'list' && p.e === 'Pedidos' && r && r.ok) {   // la lista también lleva los códigos y la mesa
+    var rows = PEDIDOS.filter(function (x) { return verPedido(x, user); });
+    var c0 = r.data.c; ['mq_cod', 'mq_ret', 'mesa', 'direccion'].forEach(function (k) { if (c0.indexOf(k) < 0) { c0.push(k); r.data.r.forEach(function (row) { var id = row[c0.indexOf('id')]; var o = rows.filter(function (x) { return x.id === id; })[0] || {}; if (k === 'mq_cod' && !(user && o.cliente_id === user.id)) { row.push(''); return; } if (k === 'mq_ret' && !(user && (user.rol === 'vendedor' || user.rol === 'repartidor' || user.rol === 'admin'))) { row.push(''); return; } row.push(o[k] == null ? '' : o[k]); }); } });
+  }
+  return r;
+};
+
 function mqSnap() { return JSON.stringify({ P: PEDIDOS, MQ: MQ }); }
-function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; } catch (e) { } }
+function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; } catch (e) { } }
 
 function datosApp(action, p, user) {
   if (/^mq\./.test(action)) return mqApi(action, p, user);
@@ -3443,7 +3643,7 @@ function restDb(t) {
     Object.keys(o.h).forEach(function (k) { var hj = LIBRO.getSheetByName(k) || LIBRO.insertSheet(k); hj._datos.length = 0; o.h[k].forEach(function (f) { hj._datos.push(f); }); });
     Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {}; return true; } catch (e) { console.warn('restDb', e); return false; }
 }
-var LECTURA = /^(list|get|boot|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.domi\.(sol|disponibles|mias))$/;
+var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.domi\.(sol|disponibles|mias))$/;
 function iniciar() {
   try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
   try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }

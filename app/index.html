@@ -147,6 +147,9 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
     ['tok-chepe', 'Chepe', 'Tienda de barrio', '#/wk-tablero'],
     ['tok-vibe', 'Sebastián', 'Vibes Mobile · celulares', '#/wk-tablero'],
     ['tok-cosecha', 'Don Hernando', 'Súper Fruver · plan Vitrina', '#/planes'],
+    ['tok-mesero', 'Rosa', 'Mesera · Rancho Costeño', '#/mesero'],
+    ['', 'Cocina y barra', 'Rancho Costeño · pantalla', '#/cocina/COC-4K7P'],
+    ['', 'Cocina', 'Comidas rápidas · pantalla', '#/cocina/COC-9X2M'],
     ['tok-admin', 'Jorge · Equipo Wuaki', 'Superadministrador', '#/panel'],
     ['tok-gestor', 'Marcela', 'Administradora de la plataforma', '#/panel']
   ];
@@ -3460,7 +3463,7 @@ html.wk-oscuro :is(.w68-btns button:hover:not([disabled])){border-color:#3F6B0A}
   <symbol id="i-wk-equipo" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="11" r="4"/><path d="M4.5 26c0-4.5 3.4-7.5 7.5-7.5s7.5 3 7.5 7.5"/><g class="wk-a"><path d="M20 7.4a4 4 0 010 7.6M23 18.6c2.4 1 4 3.7 4 7.4"/></g><circle class="wk-p" cx="27" cy="8" r="2.3" stroke="none"/></g></symbol>
   <symbol id="i-wk-pagos" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="9" width="24" height="14" rx="3"/><g class="wk-a"><path d="M8.5 13v6M23.5 13v6"/></g><circle class="wk-p" cx="16" cy="16" r="3" stroke="none"/></g></symbol>
   <symbol id="i-wk-soporte" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 18v-3a9 9 0 0118 0v3"/><rect x="5" y="17" width="5" height="8" rx="2"/><rect x="22" y="17" width="5" height="8" rx="2"/><g class="wk-a"><path d="M24.5 25c0 2.2-2.2 3.5-5 3.5h-1.5"/></g><circle class="wk-p" cx="16" cy="28.5" r="2.3" stroke="none"/></g></symbol>
-  <symbol id="i-wk-reloj" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="17" r="11"/><g class="wk-a"><path d="M16 11v6l4 3"/></g><circle class="wk-p" cx="26" cy="6.5" r="2.4" stroke="none"/></g></symbol>
+  <symbol id="i-monitor" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="6" width="24" height="16" rx="3"/><path d="M12 27h8M16 22v5"/><g class="wk-a"><path d="M9 12.5h8M9 16.5h5"/></g><circle class="wk-p" cx="22.5" cy="12.5" r="2.2" stroke="none"/></g></symbol><symbol id="i-wk-reloj" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="17" r="11"/><g class="wk-a"><path d="M16 11v6l4 3"/></g><circle class="wk-p" cx="26" cy="6.5" r="2.4" stroke="none"/></g></symbol>
   <symbol id="i-wk-estrella" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M16 5l3.3 6.8 7.5 1.1-5.4 5.3 1.3 7.4L16 22.1l-6.7 3.5 1.3-7.4-5.4-5.3 7.5-1.1z"/><g class="wk-a"><path d="M4.5 5.5l2.2 2.2M27.5 21l-1.6 1.6"/></g><circle class="wk-p" cx="27" cy="5" r="2.3" stroke="none"/></g></symbol>
   <symbol id="i-wk-video" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="8" width="18" height="16" rx="3"/><g class="wk-a"><path d="M22 13.5l6-3.5v12l-6-3.5"/></g><circle class="wk-p" cx="9.5" cy="13.5" r="2.3" stroke="none"/></g></symbol>
   <symbol id="i-wk-bolsa" viewBox="0 0 32 32"><g fill="none" stroke-width="2.9" stroke-linecap="round" stroke-linejoin="round"><path d="M7 11h18l-1.5 15a2 2 0 01-2 2h-11a2 2 0 01-2-2z"/><g class="wk-a"><path d="M12 11V9a4 4 0 018 0v2"/></g><circle class="wk-p" cx="16" cy="19" r="2.5" stroke="none"/></g></symbol>
@@ -4674,7 +4677,7 @@ function pedActions(o) {
     if (est === 'preparando') { add('listo', 'Marcar listo', 'pri'); add('cancelado', 'Cancelar', 'danger', 1); }
     if (est === 'listo') { if (!dom) add('entregado', 'Entregado', 'pri'); else if (a === 'admin' || dp || o.repartidor_id) add('en_camino', 'En camino', 'pri'); if (a === 'admin') add('cancelado', 'Cancelar', 'danger', 1); }
     if (est === 'en_camino' && (a === 'admin' || dp || !o.repartidor_id)) add('entregado', 'Entregado', 'pri');
-    if (dom && (est === 'pendiente' || activo) && !(a === 'vendedor' && dp && o.tipo_rep === 'tienda')) A.push({ act: 'ped-assign', label: o.repartidor_id ? 'Cambiar domiciliario' : 'Pedir domiciliario', icon: 'moto' });
+    if (dom && activo && !(a === 'vendedor' && dp && o.tipo_rep === 'tienda')) A.push({ act: 'ped-assign', label: o.repartidor_id ? 'Cambiar domiciliario' : 'Pedir domiciliario', icon: 'moto' });
   }
   if (a === 'repartidor') { if (est === 'listo') add('en_camino', 'Salir a entregar', 'pri'); if (est === 'en_camino') add('entregado', 'Confirmar entrega', 'pri'); if (activo) A.push({ act: 'ped-drop', label: 'Liberar' }); }
   if (role() === 'repartidor' && !o.repartidor_id && dom && activo) A.push({ act: 'ped-take', label: 'Tomar pedido', cls: 'pri', icon: 'moto' });
@@ -6584,7 +6587,7 @@ function equipoForm(m) {
     <div class="fld"><label for="eqTel">Celular / WhatsApp</label><input id="eqTel" name="telefono" type="tel" inputmode="tel" maxlength="20" value="${esc(m.telefono || '')}"><small class="hint">Si no tiene correo, entra con este celular.</small></div>
     <div class="fld"><label for="eqE">Correo (opcional)</label><input id="eqE" name="email" type="email" maxlength="120" value="${esc(m.email || '')}"></div>
     ${platTab ? '' : `<div class="fld"><label for="eqR">Rol</label><select id="eqR" name="rol" ${m.dueno ? 'disabled' : ''}><option value="vendedor" ${rolSel === 'vendedor' ? 'selected' : ''}>Equipo de la tienda</option><option value="repartidor" ${rolSel === 'repartidor' ? 'selected' : ''}>Domiciliario propio</option></select></div>
-    <div class="fld" id="eqCf"><label for="eqC">Cargo</label><select id="eqC" name="cargo" ${m.dueno ? 'disabled' : ''}>${m.dueno || (adm && m.cargo === 'dueno') ? '<option value="dueno" selected>Dueño</option>' : ''}${adm && !m.cargo ? '<option value="dueno">Dueño</option>' : ''}${puedeAdm ? `<option value="administrador" ${m.cargo === 'administrador' ? 'selected' : ''}>Administrador del negocio</option>` : ''}<option value="vendedor" ${!m.cargo || m.cargo === 'vendedor' ? 'selected' : ''}>Vendedor</option></select><small class="hint">El vendedor atiende pedidos y productos; no ve ventas ni datos del negocio.</small></div>`}
+    <div class="fld" id="eqCf"><label for="eqC">Cargo</label><select id="eqC" name="cargo" ${m.dueno ? 'disabled' : ''}>${m.dueno || (adm && m.cargo === 'dueno') ? '<option value="dueno" selected>Dueño</option>' : ''}${adm && !m.cargo ? '<option value="dueno">Dueño</option>' : ''}${puedeAdm ? `<option value="administrador" ${m.cargo === 'administrador' ? 'selected' : ''}>Administrador del negocio</option>` : ''}<option value="vendedor" ${!m.cargo || m.cargo === 'vendedor' ? 'selected' : ''}>Vendedor</option><option value="mesero" ${m.cargo === 'mesero' ? 'selected' : ''}>Mesero</option><option value="cocina" ${m.cargo === 'cocina' ? 'selected' : ''}>Cocina</option></select><small class="hint">El vendedor atiende pedidos y productos; no ve ventas ni datos del negocio. El mesero toma los pedidos de las mesas. Cocina solo usa la pantalla de preparación.</small></div>`}
     <div class="fld full"><label for="eqH">Horario de trabajo</label><input id="eqH" name="horario" maxlength="11" placeholder="07:00-17:00" value="${esc(m.horario || '')}"><small class="hint">Sirve para marcar las llegadas tarde en la asistencia.</small></div>
     <div class="fld" id="eqVf"><label for="eqV">Vehículo</label><select id="eqV" name="vehiculo">${Object.keys(VEH_L).map(v => `<option value="${v}" ${(m.vehiculo || 'moto') === v ? 'selected' : ''}>${esc(VEH_L[v])}</option>`).join('')}</select></div>
     <div class="fld" id="eqPf"><label for="eqP">Placa</label><input id="eqP" name="placa" maxlength="12" value="${esc(m.placa || '')}" style="text-transform:uppercase"></div>
@@ -7343,7 +7346,7 @@ function stepper(o, full) {
 function trackHero(o) {
   const dom = o.tipo_entrega === 'domicilio';
   const M = { pendiente: ['wait', 'clock', '¡Pedido recibido!', 'Esperando que la tienda lo confirme.'], aceptado: ['go', 'check', '¡Pedido confirmado!', 'La tienda ya lo tiene.'], preparando: ['go', 'package', 'Preparando tu pedido', 'La tienda lo está alistando.'],
-    listo: dom ? ['go', 'package', 'Listo para salir', 'Esperando al domiciliario.'] : ['go', 'store', '¡Listo para recoger!', 'Ya puedes pasar por la tienda.'], en_camino: ['go', 'moto', '¡Pedido en camino!', o.repartidor_nombre ? esc(o.repartidor_nombre) + ' va hacia tu dirección.' : 'Va hacia tu dirección.'],
+    listo: dom ? ['go', 'package', 'Listo para salir', o.repartidor_nombre ? esc(o.repartidor_nombre) + ' va a recogerlo.' : 'Esperando al domiciliario.'] : ['go', 'store', '¡Listo para recoger!', 'Ya puedes pasar por la tienda.'], en_camino: ['go', 'moto', '¡Pedido en camino!', o.repartidor_nombre ? esc(o.repartidor_nombre) + ' va hacia tu dirección.' : 'Va hacia tu dirección.'],
     entregado: ['', 'check', '¡Pedido entregado!', 'Gracias por comprar en tu territorio.'], cancelado: ['bad', 'xcircle', 'Pedido cancelado', ''], rechazado: ['bad', 'xcircle', 'Pedido rechazado', ''] };
   const m = M[o.estado] || M.pendiente;
   return `<div class="trk"><div class="trk-ic ${m[0]}">${ic(m[1])}</div><h2>${m[2]}</h2><p>${m[3] ? m[3] + '<br>' : ''}Pedido <b>${esc(o.codigo)}</b> · ${esc(fdate(o.creado))}</p></div>`;
@@ -13239,7 +13242,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
       const full = await call('get', { e: 'Pedidos', id }).catch(() => o);
       const sol = await call('mq.domi.sol', { pedido_id: id }).catch(() => null);
       const st = ST(id);
-      if (full.repartidor_id) { host.innerHTML = `<h4>${ic('moto')} Domiciliario asignado <span class="tag">${H(full.estado === 'entregado' ? 'Entregado' : 'En proceso')}</span></h4><div class="mq5-oferta"><span class="av">${H(ini(full.repartidor_nombre))}</span><div class="g"><b>${H(full.repartidor_nombre)}</b><br><small>Domicilio acordado: ${m5(full.envio)}${full.estado === 'en_camino' ? ' · va en camino' : ''}</small></div></div>`; return; }
+      if (full.repartidor_id) { host.innerHTML = `<h4>${ic('moto')} Domiciliario asignado <span class="tag">${H(full.estado === 'entregado' ? 'Entregado' : 'En proceso')}</span></h4><div class="mq5-oferta"><span class="av">${H(ini(full.repartidor_nombre))}</span><div class="g"><b>${H(full.repartidor_nombre)}</b><br><small>Domicilio acordado: ${m5(full.envio)}${full.estado === 'en_camino' ? ' · va en camino' : ' · ya va por el pedido'}</small></div></div>${full.mq_ret && ['aceptado', 'preparando', 'listo'].includes(full.estado) ? `<div class="w612-cod">${ic('qr')}<div><small>Código de retiro · ${H(String(full.repartidor_nombre).split(' ')[0])} te lo muestra al recoger. Entrega el pedido solo si coincide.</small><b>${H(full.mq_ret)}</b></div></div>` : ''}`; return; }
       if (sol && sol.estado === 'buscando') {
         host.innerHTML = `<h4>${ic('moto')} Buscando domiciliario <span class="tag">${m5(sol.oferta)}</span></h4>
           <p class="mut" style="margin:0;font-size:13px">${sol.confianza && !sol.todos ? 'Avisamos primero a tus domiciliarios de confianza. Si nadie responde, avisamos a todos.' : 'Avisamos a los domiciliarios disponibles de tu zona.'} Escoge la oferta que más te convenga.</p>
@@ -13268,15 +13271,18 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
   /* el código de entrega que le muestra el cliente al domiciliario */
   const codigos = {};
   async function codigoCliente(box, o) {
-    if (codigos[o.id] === undefined) { try { const f = await call('get', { e: 'Pedidos', id: o.id }); codigos[o.id] = f.repartidor_id && f.mq_cod ? f.mq_cod : ''; } catch (e) { codigos[o.id] = ''; } }
-    if (!codigos[o.id] || $q('.mq5-cod', box)) return; const act = $q('.actions', box); if (!act) return;
-    act.insertAdjacentHTML('beforebegin', `<div class="mq5-cod"><small>Código de entrega · díselo al domiciliario cuando te llegue el pedido</small><b>${H(codigos[o.id])}</b></div>`);
+    const c = codigos[o.id];
+    if (!c || Date.now() - (c.t || 0) > 5000) { codigos[o.id] = { t: Date.now(), v: c ? c.v : '' }; try { const f = await call('get', { e: 'Pedidos', id: o.id }); codigos[o.id].v = f.repartidor_id && f.mq_cod ? f.mq_cod : ''; } catch (e) { } }
+    const v = codigos[o.id].v; const ya = $q('.mq5-cod', box);
+    if (!v) { if (ya) ya.remove(); return; } if (ya) return;
+    const ref = $q('.mb > h4', box) || $q('.actions', box); if (!ref) return;
+    ref.insertAdjacentHTML('beforebegin', `<div class="mq5-cod w612-cod">${ic('lock')}<div><small>Tu código de entrega · dáselo al domiciliario solo cuando tengas tu pedido en la mano</small><b>${H(v)}</b></div></div>`);
   }
   setInterval(() => {
     const box = $q('.mbox[data-e="Pedidos"]'); if (!box || !S.user) return; const o = LOOSE.get('Pedidos:' + box.dataset.id) || null; if (!o) return;
     const dom = o.tipo_entrega === 'domicilio'; const vivo = ['pendiente', 'aceptado', 'preparando', 'listo', 'en_camino'].includes(o.estado);
     if ((S.user.rol === 'vendedor' || S.user.rol === 'admin') && dom && vivo && !$q('.mq5-dm', box)) panelDomicilio(box, o);
-    if (S.user.rol === 'cliente' && o.cliente_id === S.user.id && dom && vivo) { if (!o.repartidor_id) { delete codigos[o.id]; } codigoCliente(box, o); }
+    if (S.user.rol === 'cliente' && o.cliente_id === S.user.id && dom && vivo) codigoCliente(box, o);
   }, 900);
   setInterval(() => { $qa('.mq5-dm').forEach(h => { if (h._pintar && !h.contains(document.activeElement)) h._pintar(); }); }, 2500);
 
@@ -13301,6 +13307,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
       <div class="mq5-pasos"><span class="ok"></span><span class="${k >= 1 ? 'ok' : ''}"></span><span class="${k >= 2 ? 'ok' : ''}"></span></div>
       ${mapaHtml(p)}<div class="ruta"><span><i class="b"></i>${H(p.tienda_nombre)}</span><span><i></i>${H(p.cliente_nombre)} · ${H(p.direccion || 'Barrio Centro, frente al parque')}</span></div>
       <div class="mut" style="font-size:13px">${items.map(i => i[3] + '× ' + H(i[1])).join(' · ')} · pedido ${m5(p.subtotal)} (el cliente te paga solo el domicilio: ${m5(p.envio)})</div>
+      ${p.mq_ret && ['aceptado', 'preparando', 'listo'].includes(p.estado) ? `<div class="w612-cod">${ic('qr')}<div><small>Código de retiro · muéstralo en ${H(p.tienda_nombre)} al recoger</small><b>${H(p.mq_ret)}</b></div></div>` : ''}
       ${p.estado === 'listo' ? `<button class="mq5-btn lime" data-d-sal="${H(p.id)}">Recogí el pedido · salir a entregar</button>`
       : p.estado === 'en_camino' ? `<div class="mq5-cfg"><label>Código que te da el cliente</label><input type="text" inputmode="numeric" maxlength="4" id="dCod" placeholder="4 dígitos" style="font-size:22px;letter-spacing:.3em;text-align:center"></div><button class="mq5-btn lime" data-d-ent="${H(p.id)}">Confirmar entrega</button>`
       : `<div class="mq5-of"><span class="grow">${p.estado === 'pendiente' ? 'Esperando que el negocio acepte el pedido…' : 'El negocio lo está preparando. Te avisamos cuando esté listo.'}</span></div>`}</article>`;
@@ -13336,7 +13343,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
     $q('#dOn', main).onchange = ev => { on = ev.target.checked; toast(on ? 'Estás en línea: te llegarán solicitudes.' : 'Quedaste fuera de línea.', on ? 'ok' : 'info'); pintar(); };
   }
   async function acciones(e) {
-    const ac = e.target.closest('[data-d-acc]'); if (ac) { const sid = ac.dataset.dAcc; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); const val = contras[sid] != null ? contras[sid] : s.oferta; await call('mq.domi.responder', { id: sid, accion: val === s.oferta ? 'aceptar' : 'contra', valor: val }); toast(val === s.oferta ? 'Aceptaste el precio. Esperando al negocio.' : 'Contraoferta enviada: ' + m5(val), 'ok'); cerrarHoja(); return; }
+    const ac = e.target.closest('[data-d-acc]'); if (ac) { const sid = ac.dataset.dAcc; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); const val = contras[sid] != null ? contras[sid] : s.oferta; const rr = await call('mq.domi.responder', { id: sid, accion: val === s.oferta ? 'aceptar' : 'contra', valor: val }); const suyo = rr && rr.estado === 'asignada'; toast(suyo ? '¡El pedido es tuyo! Ve a recogerlo a ' + s.tienda_nombre + '.' : val === s.oferta ? 'Aceptaste el precio. Esperando al negocio.' : 'Contraoferta enviada: ' + m5(val) + '. El negocio escoge.', 'ok'); if (suyo) { try { sonar('exito'); } catch (er) { } } cerrarHoja(); if (suyo) { const ct = document.querySelector('[data-d-tab="cur"]'); if (ct) ct.click(); } return; }
     const rc = e.target.closest('[data-d-rech]'); if (rc) { await call('mq.domi.responder', { id: rc.dataset.dRech, accion: 'rechazar' }); vistas[rc.dataset.dRech] = 1; toast('Solicitud rechazada.', 'info'); cerrarHoja(); return; }
     const sal = e.target.closest('[data-d-sal]'); if (sal) { await call('mq.domi.avanzar', { id: sal.dataset.dSal, a: 'en_camino' }); toast('¡Buen viaje! El cliente ya sabe que vas en camino.', 'ok'); return; }
     const en = e.target.closest('[data-d-ent]'); if (en) { await call('mq.domi.avanzar', { id: en.dataset.dEnt, a: 'entregado', codigo: ($q('#dCod') || {}).value || '' }); sonar('exito'); toast('Entrega confirmada. ¡Buen trabajo!', 'ok'); return; }
@@ -14009,6 +14016,421 @@ body.wk13-hdc #hd .cart-t,html.wk-oscuro #hd .cart-t{color:#fff!important}
   new MutationObserver(enGuia).observe(document.body, { childList: true, subtree: true });
   addEventListener('resize', enGuia); addEventListener('scroll', () => requestAnimationFrame(enGuia), { passive: true, capture: true });
   setInterval(() => { if (!document.getElementById('tour')) ultimo = -1; }, 1500);
+})();
+</script>
+<style>
+/* avisos de pedidos con los colores de Wuaki (sin naranja) */
+.pp.ped,.pp.info{--pp:#16181D}.pp.ped .pp-art .ic{color:#C6F432}
+/* ===== Wuaki 6.12 · encabezado ordenado, pantalla de preparación, mesero, avisos y códigos ===== */
+/* encabezado del celular: menú (y punto) + Wuaki a la izquierda, logo al centro, campana, foto y carrito a la derecha */
+@media (max-width:599px){
+  #hd .top-in>.tact #w610Hd{position:absolute;left:58px;top:var(--w612-top,10px);margin:0}
+  body.wk10-staff #hd .top-in>.tact #wk10Bulb{left:54px}
+  body.wk10-staff #hd .top-in>.tact #w610Hd{left:92px}
+}
+@media (max-width:379px){
+  #hd .top-in>.tact #w610Hd{left:54px}.w610-hdm,.w610-hdm .masc{width:32px;height:32px}
+  body.wk10-staff #hd .top-in>.tact #wk10Bulb{left:50px}body.wk10-staff #hd .top-in>.tact #w610Hd{left:84px}
+  #hd .tact .icon-btn{width:34px}
+}
+/* menú de los perfiles de trabajo en el celular: el logo en su color sobre fondo claro */
+@media (max-width:899px){
+  #side .wk10-sh{flex-direction:row!important;align-items:center!important;justify-content:flex-start!important;gap:10px!important;padding:6px 4px 14px!important;background:none!important;border:0!important;min-height:0!important}
+  #side .wk10-sh .wk10-sb{display:flex!important;align-items:center!important;gap:10px!important;background:none!important;padding:0!important;width:auto!important;height:auto!important;box-shadow:none!important}
+  #side .wk10-sh .logo.wk{display:grid!important;place-items:center;width:40px!important;height:40px!important;border-radius:12px;background:var(--acc)!important;flex:none}
+  #side .wk10-sh .logo.wk svg{width:68%;height:68%}
+  #side .wk10-sh .logo.wk path{fill:none;stroke:#14181b;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}
+  #side .wk10-sh .logo.wk circle{fill:#14181b}
+  #side .wk10-sh .wk-word{display:block!important;height:19px!important;width:auto!important;color:var(--ink)!important}
+  #side .wk10-sh .wk-word .ac{stroke:var(--pri)!important}#side .wk10-sh .wk-word .dot{fill:var(--pri)!important}
+  html.wk-oscuro #side .wk10-sh .wk-word .ac{stroke:#C6F432!important}html.wk-oscuro #side .wk10-sh .wk-word .dot{fill:#C6F432!important}
+  #side .wk10-sh .wk6-sx{display:none!important}
+}
+/* botón «QR de las mesas»: no tapa el texto de abajo */
+@media (max-width:899px){#mqOwner .pill[data-mq-qrmesas]{width:46px;height:46px;padding:0;justify-content:center;font-size:0;gap:0}#mqOwner .pill[data-mq-qrmesas] .ic{width:22px;height:22px}}
+body:has(#mqOwner .pill) #main{padding-bottom:86px}
+/* aviso de ubicación del domiciliario: arriba y pequeño, con los colores de Wuaki */
+.trackchip{top:calc(var(--w612-hd,120px) + 6px)!important;bottom:auto!important;left:auto!important;right:12px!important;transform:none!important;background:#16181D!important;color:#fff!important;padding:5px 11px!important;font-size:11.5px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important;z-index:30!important}
+.trackchip .live{background:#C6F432!important}
+@media(min-width:861px){.trackchip{left:auto!important;right:20px;transform:none!important}}
+/* códigos */
+.w612-cod{display:flex;align-items:center;gap:12px;background:#16181D;color:#fff;border-radius:16px;padding:12px 14px}
+.w612-cod .ic{color:#C6F432;width:24px;height:24px;flex:none}
+.w612-cod small{display:block;color:#cfd3d9;font-size:12.5px;line-height:1.35}
+.w612-cod b{display:block;font-size:26px;letter-spacing:.28em;color:#C6F432;font-variant-numeric:tabular-nums}
+.w612-chip{display:inline-flex;align-items:center;gap:6px;background:#16181D;color:#fff;border-radius:99px;padding:5px 11px;font-size:12.5px;margin:4px 0 2px}
+.w612-chip b{color:#C6F432;letter-spacing:.15em}
+.w612-ban{display:flex;align-items:center;gap:12px;background:#16181D;color:#fff;border-radius:18px;padding:12px 14px;margin:12px auto 0;max-width:1180px;cursor:pointer}
+.w612-ban .masc{width:42px;height:42px;flex:none}
+.w612-ban .t{flex:1;min-width:0}.w612-ban .t b{display:block;font-size:14.5px}.w612-ban .t small{color:#cfd3d9;font-size:12.5px}
+.w612-ban .k{background:#C6F432;color:#16181D;border-radius:12px;padding:6px 10px;font-weight:800;letter-spacing:.18em;font-variant-numeric:tabular-nums}
+@media (max-width:899px){.w612-ban{margin:10px 12px 0}}
+/* mensajes: pedidos en curso */
+.w612-enc{margin:0 0 14px}.w612-enc h3{margin:0 0 8px;font-size:15px}
+.w612-enc .it{display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 0;border-top:1px solid var(--line)}
+.w612-enc .it:first-of-type{border-top:0}.w612-enc .it .g{flex:1;min-width:160px}.w612-enc .it small{color:var(--mut)}
+/* Descubre: Wuaki enseña a pasar los videos */
+#w612Fh{position:fixed;inset:0;z-index:60;pointer-events:none;display:flex;align-items:flex-end;justify-content:center;background:linear-gradient(to top,rgba(0,0,0,.72),rgba(0,0,0,.2) 55%,transparent);opacity:0;transition:opacity .35s}
+#w612Fh.on{opacity:1}
+#w612Fh .cx{display:flex;flex-direction:column;align-items:center;gap:10px;margin-bottom:calc(var(--bnav-h,64px) + 40px);color:#fff;text-align:center;max-width:320px}
+#w612Fh .ar{position:relative;width:70px;height:96px}
+#w612Fh .ar svg{position:absolute;left:0;width:70px;height:34px;stroke:#C6F432;stroke-width:7;fill:none;stroke-linecap:round;stroke-linejoin:round;filter:drop-shadow(0 6px 6px rgba(0,0,0,.55));opacity:0;animation:w612onda 1.6s infinite}
+#w612Fh .ar svg:nth-child(1){top:62px;animation-delay:0s}#w612Fh .ar svg:nth-child(2){top:34px;animation-delay:.18s}#w612Fh .ar svg:nth-child(3){top:6px;animation-delay:.36s}
+@keyframes w612onda{0%{opacity:0;transform:translateY(16px)}35%{opacity:1}70%{opacity:.2;transform:translateY(-10px)}100%{opacity:0;transform:translateY(-16px)}}
+#w612Fh .tap{position:relative;width:70px;height:70px;display:none}
+#w612Fh .tap i{position:absolute;inset:18px;border-radius:50%;background:#C6F432;opacity:.9}
+#w612Fh .tap i:nth-child(2){inset:0;background:none;border:4px solid #C6F432;animation:w612tap 1.4s infinite}
+@keyframes w612tap{0%{transform:scale(.4);opacity:1}100%{transform:scale(1.2);opacity:0}}
+#w612Fh.p2 .ar{display:none}#w612Fh.p2 .tap{display:block}
+#w612Fh .mw{display:flex;align-items:center;gap:10px;background:rgba(22,24,29,.9);border-radius:18px;padding:10px 14px}
+#w612Fh .mw .masc{width:46px;height:46px;flex:none}
+#w612Fh .mw b{font-size:15.5px;line-height:1.3;text-align:left}
+#w612Fh button{pointer-events:auto;background:#C6F432;color:#16181D;border:0;border-radius:99px;padding:9px 18px;font:800 14px var(--font);cursor:pointer}
+@media (prefers-reduced-motion:reduce){#w612Fh .ar svg{animation:none;opacity:1}#w612Fh .tap i:nth-child(2){animation:none}}
+/* pantalla de preparación */
+#w612K{position:fixed;inset:0;z-index:300;background:#0E1013;color:#fff;display:flex;flex-direction:column;font-family:var(--font);overflow:hidden}
+#w612K .kh{display:flex;align-items:center;gap:12px;padding:12px 16px;border-bottom:1px solid #23262d;flex-wrap:wrap}
+#w612K .kh .lg{width:38px;height:38px;border-radius:11px;background:#C6F432;display:grid;place-items:center;flex:none}
+#w612K .kh .lg svg{width:66%;height:66%}#w612K .kh .lg path{fill:none;stroke:#14181b;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}#w612K .kh .lg circle{fill:#14181b}
+#w612K .kh .ti{flex:1;min-width:180px}#w612K .kh .ti b{display:block;font-size:17px}#w612K .kh .ti small{color:#9aa1ab;font-size:12.5px}
+#w612K .kh .rl{font-size:22px;font-weight:800;font-variant-numeric:tabular-nums}
+#w612K .zs{display:flex;gap:6px}#w612K .zs button,#w612K .kb{background:#1b1e24;color:#fff;border:1px solid #2c3038;border-radius:99px;padding:8px 14px;font:700 14px var(--font);cursor:pointer}
+#w612K .zs button.on{background:#C6F432;color:#16181D;border-color:#C6F432}
+#w612K .kc{flex:1;display:grid;grid-template-columns:repeat(3,1fr);gap:12px;padding:12px;overflow:auto}
+#w612K .col{display:flex;flex-direction:column;gap:10px;min-width:0}
+#w612K .col>h3{margin:0;font-size:13px;letter-spacing:.08em;text-transform:uppercase;color:#9aa1ab;display:flex;justify-content:space-between}
+#w612K .tk{background:#181b21;border:2px solid #2a2e36;border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+#w612K .tk.nuevo{animation:w612nuevo 1.2s 3}
+@keyframes w612nuevo{50%{border-color:#C6F432;box-shadow:0 0 0 5px rgba(198,244,50,.25)}}
+#w612K .tk .tg{display:flex;align-items:center;gap:8px;padding:8px 12px;font-weight:900;font-size:15px;letter-spacing:.06em}
+#w612K .tk .tg .ic{width:20px;height:20px}
+#w612K .tg.domicilio{background:#C6F432;color:#16181D}#w612K .tg.mesa{background:#fff;color:#16181D}
+#w612K .tg.recoger{background:#16181D;color:#C6F432;box-shadow:inset 0 0 0 2px #C6F432}#w612K .tg.llevar{background:#16181D;color:#fff;box-shadow:inset 0 0 0 2px #fff}
+#w612K .tk .tg .cd{margin-left:auto;font-variant-numeric:tabular-nums}
+#w612K .tk .bd{padding:10px 12px;display:flex;flex-direction:column;gap:6px}
+#w612K .tk .cl{color:#9aa1ab;font-size:13px}
+#w612K .tk ul{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+#w612K .tk li{font-size:19px;font-weight:700;line-height:1.25}#w612K .tk li b{color:#C6F432;margin-right:6px}
+#w612K .tk li.otra{font-size:14px;font-weight:600;color:#7d848f}#w612K .tk li.otra b{color:#7d848f}
+#w612K .tk .nt{background:#2a2410;color:#FFE27A;border-radius:10px;padding:6px 9px;font-size:14px}
+#w612K .tk .ft{display:flex;align-items:center;gap:8px;padding:0 12px 12px}
+#w612K .tk .rel{font-size:20px;font-weight:800;font-variant-numeric:tabular-nums;color:#fff}
+#w612K .tk .rel.amar{color:#FFD43B}#w612K .tk .rel.roj{color:#FF6B6B}
+#w612K .tk .ft button{margin-left:auto;border:0;border-radius:12px;padding:12px 18px;font:900 16px var(--font);cursor:pointer;background:#C6F432;color:#16181D}
+#w612K .tk .ft button.em{background:#fff}
+#w612K .tk.listo{opacity:.65}#w612K .tk.listo .ft button{display:none}
+#w612K .vac{color:#5d636d;text-align:center;padding:26px 8px;border:2px dashed #23262d;border-radius:16px;font-size:14px}
+#w612K .son{position:absolute;inset:0;background:rgba(14,16,19,.92);display:flex;align-items:center;justify-content:center;z-index:2}
+#w612K .son button{background:#C6F432;color:#16181D;border:0;border-radius:18px;padding:18px 26px;font:900 18px var(--font);cursor:pointer}
+#w612K .ent{margin:auto;max-width:380px;padding:24px;display:flex;flex-direction:column;gap:14px;text-align:center}
+#w612K .ent input{background:#181b21;border:2px solid #2c3038;color:#fff;border-radius:14px;padding:14px;font:800 24px var(--font);text-align:center;letter-spacing:.12em;text-transform:uppercase}
+#w612K .ent .er{color:#FF6B6B;font-size:14px;min-height:18px}
+@media (max-width:899px){#w612K .kc{grid-template-columns:1fr;}#w612K .col.c-lis{order:3}#w612K .kh .rl{display:none}}
+/* configuración de la pantalla y vista del mesero */
+.w612-cfg small{display:block}.w612-cfg .codg{display:block;width:max-content;max-width:100%;font-size:34px;font-weight:900;letter-spacing:.14em;background:#16181D;color:#C6F432;border-radius:16px;padding:12px 18px;display:inline-block}
+.w612-cfg .qr{width:170px;max-width:100%;background:#fff;border-radius:14px;padding:8px;border:1px solid var(--line)}
+.w612-cfg .qr svg{width:100%;height:auto;display:block}
+.w612-mes .mg{display:grid;grid-template-columns:repeat(auto-fill,minmax(120px,1fr));gap:10px}
+.w612-mes .m{border:2px solid var(--line);border-radius:16px;padding:14px;text-align:left;background:var(--card,#fff);cursor:pointer;font:700 15px var(--font);color:var(--ink);display:flex;flex-direction:column;gap:4px}
+.w612-mes .m small{font-weight:600;color:var(--mut)}.w612-mes .m.oc{border-color:#16181D}.w612-mes .m.oc small{color:#16181D}
+.w612-mes .ls{display:flex;align-items:center;gap:10px;padding:10px 0;border-top:1px solid var(--line)}.w612-mes .ls .g{flex:1}
+.w612-sug{margin-top:4px;display:flex!important;flex-direction:column;gap:6px;align-items:center;text-align:center;max-width:420px}.w612-sug>div{display:block!important}.w612-sug b{display:inline!important;font-size:inherit!important;margin:0!important}
+.w612-sug .row{justify-content:center}
+</style>
+<script>
+/* =====================================================================
+ * Wuaki 6.12 · encabezado ordenado en todos los perfiles, menú del
+ * domiciliario, pedir domiciliario desde la tarjeta, avisos y códigos de
+ * retiro y entrega, pedidos en curso en Mensajes, Wuaki en Descubre,
+ * pantalla de preparación (cocina y barra), vista del mesero, búsqueda
+ * en otros municipios y aviso de ubicación una vez por lugar.
+ * Powered by AXERVUS CTeI
+ * ===================================================================== */
+(() => {
+  'use strict';
+  if (window.WK612) return; window.WK612 = { version: '1.0.0' };
+  const $q = (s, r) => (r || document).querySelector(s), $qa = (s, r) => Array.from((r || document).querySelectorAll(s));
+  const H = s => esc(String(s == null ? '' : s));
+  const SON = window.WK_SONIDOS || { play() {}, activo: false };
+  const VIVOS = ['pendiente', 'aceptado', 'preparando', 'listo', 'en_camino'];
+  const MASC = '<svg class="masc" viewBox="0 0 56 56" aria-hidden="true"><g class="cuerpo"><rect x="4" y="7" width="48" height="45" rx="16" fill="#C6F432"/><circle cx="45" cy="9" r="4" fill="#16181D"/><g class="w611-oj"><g class="ojo"><ellipse class="bola" cx="20" cy="28" rx="4.6" ry="6.4" fill="#16181D"/><circle class="brillo" cx="21.6" cy="25.4" r="1.6" fill="#fff"/></g><g class="ojo"><ellipse class="bola" cx="36" cy="28" rx="4.6" ry="6.4" fill="#16181D"/><circle class="brillo" cx="37.6" cy="25.4" r="1.6" fill="#fff"/></g><path class="feliz" d="M15.5 29.5q4.5-5.5 9 0M31.5 29.5q4.5-5.5 9 0" stroke="#16181D" stroke-width="3.2" fill="none" stroke-linecap="round"/></g><path class="boca" d="M23.5 39q4.5 4 9 0" stroke="#16181D" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>';
+  const bien = fn => async function (...a) { try { return await fn.apply(this, a); } catch (e) { toast(e.message || 'No se pudo completar.', 'err'); } };
+  const hash = () => location.hash.replace(/^#\/?/, '');
+  const PREPARA = /gastro|restau|comida|r[aá]pida|panad|helad|bar\b|gastrobar|cantina|discot|caf[eé]|cocteler|pasteler|asader|pizz|fruter[ií]a|jugos/i;
+
+  /* ---------- 1. encabezado: alto para ubicar a Wuaki y el aviso de ubicación ---------- */
+  function medidas() {
+    const hd = document.getElementById('hd'); if (hd) document.documentElement.style.setProperty('--w612-hd', hd.offsetHeight + 'px');
+    const bm = document.getElementById('btnMenu'), ti = $q('#hd .top-in');
+    if (bm && ti) { const a = bm.getBoundingClientRect(), b = ti.getBoundingClientRect(); document.documentElement.style.setProperty('--w612-top', Math.round(a.top - b.top + (a.height - 36) / 2) + 'px'); }
+  }
+  addEventListener('resize', medidas); setInterval(medidas, 1500); setTimeout(medidas, 300);
+
+  /* ---------- 2. menú: Descubre para el domiciliario y menú del mesero ---------- */
+  if (typeof navItems === 'function') {
+    const _nav = navItems;
+    navItems = function () {
+      const r = _nav.apply(this, arguments);
+      try {
+        if (role() === 'repartidor' && Array.isArray(r) && !r.some(x => x[0] === 'feed')) { const i = r.findIndex(x => x[0] === ''); r.splice(i >= 0 ? i + 1 : r.length, 0, ['feed', 'play', 'Descubre']); }
+        if (role() === 'vendedor' && cargo() === 'mesero') return [['mesero', 'layers', 'Mis mesas'], ['pedidos', 'package', 'Pedidos'], ['wk-mensajes', 'chat', 'Mensajes'], ['mi-carnet', 'id', 'Mi carnet'], ['-'], ['', 'home', 'Marketplace'], ['feed', 'play', 'Descubre'], ['cuenta', 'user', 'Mi cuenta']];
+        if (role() === 'vendedor' && ['dueno', 'administrador'].includes(cargo()) && PREPARA.test((S.tienda && S.tienda.rubro) || '') && Array.isArray(r) && !r.some(x => x[0] === 'preparacion')) { const i = r.findIndex(x => x[0] === '-'); r.splice(i >= 0 ? i : r.length, 0, ['preparacion', 'monitor', 'Pantalla de preparación']); }
+      } catch (e) { /* menú normal */ }
+      return r;
+    };
+  }
+  try { CARGO_L.mesero = 'Mesero'; CARGO_L.cocina = 'Cocina'; } catch (e) { }
+  if (typeof landing === 'function') { const _l = landing; landing = function () { return role() === 'vendedor' && cargo() === 'mesero' ? 'mesero' : _l.apply(this, arguments); }; }
+
+  /* ---------- 3. pedir domiciliario: desde la tarjeta abre el mismo panel del detalle ---------- */
+  async function abrirDm(id) {
+    let box = $q('.mbox[data-e="Pedidos"][data-id="' + id + '"]');
+    if (!box) { await openPedido(id); }
+    for (let i = 0; i < 30; i++) { const p = $q('.mq5-dm[data-pid="' + id + '"]'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); p.animate([{ boxShadow: '0 0 0 0 rgba(198,244,50,0)' }, { boxShadow: '0 0 0 6px rgba(198,244,50,.6)' }, { boxShadow: '0 0 0 0 rgba(198,244,50,0)' }], { duration: 1200 }); return; } await new Promise(r => setTimeout(r, 150)); }
+  }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('[data-act="ped-assign"]'); if (!b) return;
+    e.preventDefault(); e.stopImmediatePropagation();
+    const r = recOf(b) || {}; const id = r.id || (b.closest('[data-id]') || {}).dataset && b.closest('[data-id]').dataset.id; if (id) abrirDm(id);
+  }, true);
+  if (typeof pedEstado === 'function') {
+    const _pe = pedEstado;
+    pedEstado = async function (btn, o, to, mot) {
+      await _pe(btn, o, to, mot);
+      try { clearCache('Pedidos'); } catch (e) { }
+      try {
+        if (to === 'listo' && o.tipo_entrega === 'domicilio' && !o.repartidor_id && (role() === 'vendedor' || role() === 'admin')) {
+          const sol = await call('mq.domi.sol', { pedido_id: o.id }).catch(() => null); if (sol) return;
+          const si = await confirmDlg({ title: '¿Pedir domiciliario ahora?', msg: 'El pedido ' + o.codigo + ' ya está listo y todavía no tiene domiciliario.', ok: 'Pedir domiciliario' });
+          if (si) abrirDm(o.id);
+        }
+      } catch (e) { /* sigue normal */ }
+    };
+  }
+
+  /* ---------- 4. avisos: abrir lo que corresponde ---------- */
+  if (typeof abrirNotif === 'function') {
+    const _an = abrirNotif;
+    const leida = r => { if (r.leida !== true && r.id) { S.nu = Math.max(0, (S.nu || 0) - 1); updateBell(); enqueue('bulk', { e: 'Notificaciones', ids: [r.id], op: 'set', patch: { leida: true } }).catch(() => { }); } };
+    abrirNotif = function (r) {
+      const ref = String((r && r.ref) || '');
+      if (/^pd\d+$/.test(ref)) { leida(r); if (role() === 'repartidor') { location.hash = '#/entregas'; return; } openPedido(ref); return; }
+      if (ref === 'ENT') { leida(r); location.hash = '#/entregas'; return; }
+      if (ref === 'MESAS') { leida(r); location.hash = cargo() === 'mesero' ? '#/mesero' : '#/wk-tablero'; return; }
+      return _an.apply(this, arguments);
+    };
+  }
+
+  /* ---------- 5. códigos: cliente, negocio y domiciliario ---------- */
+  if (typeof pedCard === 'function') {
+    const _pc = pedCard;
+    pedCard = function (o) {
+      let h = _pc.apply(this, arguments);
+      try {
+        const a = actorOf(o); const vivo = ['aceptado', 'preparando', 'listo', 'en_camino'].includes(o.estado);
+        let chip = '';
+        if (a === 'cliente' && o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') && vivo) chip = `<div class="w612-chip">${ic('lock', 'sm')} Código de entrega <b>${H(o.mq_cod)}</b></div>`;
+        else if ((a === 'vendedor' || a === 'admin') && o.repartidor_id && /^\d{4}$/.test(o.mq_ret || '') && ['aceptado', 'preparando', 'listo'].includes(o.estado)) chip = `<div class="w612-chip">${ic('moto', 'sm')} ${H(String(o.repartidor_nombre || '').split(' ')[0])} viene · retiro <b>${H(o.mq_ret)}</b></div>`;
+        if (chip) h = h.replace('<div class="ped-meta">', chip + '<div class="ped-meta">');
+      } catch (e) { }
+      return h;
+    };
+  }
+  /* cartel en el inicio del cliente con su pedido en curso */
+  let banT = 0;
+  async function banner() {
+    const main = document.getElementById('main'); if (!main || !S.user || role() !== 'cliente' || hash() !== '') { const b0 = $q('#w612Ban'); if (b0) b0.remove(); return; }
+    if (Date.now() - banT < 6000 && $q('#w612Ban')) return; banT = Date.now();
+    let l = []; try { l = toObjs(await call('list', { e: 'Pedidos', g: 0, f: {}, q: '', s: '', d: -1, n: 20, p: 1 })).recs; } catch (e) { return; }
+    const o = l.filter(x => x.cliente_id === S.user.id && ['aceptado', 'preparando', 'listo', 'en_camino'].includes(x.estado)).sort((a, b) => (b.upd || 0) - (a.upd || 0))[0];
+    let b = $q('#w612Ban');
+    if (!o) { if (b) b.remove(); return; }
+    const txt = o.estado === 'en_camino' ? `${H(o.repartidor_nombre || 'El domiciliario')} va en camino` : o.repartidor_id ? `${H(o.repartidor_nombre)} lleva tu pedido` : { aceptado: 'Aceptaron tu pedido', preparando: 'Están preparando tu pedido', listo: o.tipo_entrega === 'domicilio' ? 'Tu pedido está listo · buscando domiciliario' : 'Tu pedido está listo para recoger' }[o.estado];
+    const html = `<div class="w612-ban" id="w612Ban" data-ped="${H(o.id)}" role="button" tabindex="0">${MASC}<div class="t"><b>${txt}</b><small>${H(o.codigo)} · ${H(o.tienda_nombre)}${o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? ' · dale este código al recibir' : ''}</small></div>${o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? `<span class="k">${H(o.mq_cod)}</span>` : ''}</div>`;
+    if (b) { if (b.outerHTML !== html) b.outerHTML = html; } else main.insertAdjacentHTML('afterbegin', html);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('#w612Ban'); if (b) openPedido(b.dataset.ped); });
+  setInterval(banner, 2500); addEventListener('hashchange', () => { banT = 0; setTimeout(banner, 600); });
+
+  /* ---------- 6. Mensajes: pedidos en curso con acceso directo al chat ---------- */
+  async function enCurso() {
+    if (hash() !== 'wk-mensajes' || !S.user) return; const main = document.getElementById('main'); if (!main || $q('#w612Enc')) return;
+    const sk = main.querySelector('.skel'); if (sk) return;
+    let l = []; try { l = toObjs(await call('list', { e: 'Pedidos', g: 0, f: {}, q: '', s: '', d: -1, n: 30, p: 1 })).recs; } catch (e) { return; }
+    if (hash() !== 'wk-mensajes' || $q('#w612Enc')) return;
+    const a = role(); const url = (id, h) => '#/wk-chat/' + encodeURIComponent('P:' + id) + '/' + h;
+    const vivos = l.filter(o => ['pendiente', 'aceptado', 'preparando', 'listo', 'en_camino'].includes(o.estado) && (a !== 'repartidor' || o.repartidor_id === S.user.id)).slice(0, 6);
+    if (!vivos.length) return;
+    const fila = o => {
+      const bts = [];
+      if (a === 'cliente') { bts.push(`<a class="btn sm" href="${url(o.id, 'tienda')}">${ic('store', 'sm')} Escribir a la tienda</a>`); if (o.repartidor_id) bts.push(`<a class="btn sm" href="${url(o.id, 'domi')}">${ic('moto', 'sm')} Escribir a ${H(String(o.repartidor_nombre || 'el domiciliario').split(' ')[0])}</a>`); }
+      else if (a === 'repartidor') bts.push(`<a class="btn sm" href="${url(o.id, 'domi')}">${ic('chat', 'sm')} Chat con el cliente</a>`);
+      else bts.push(`<a class="btn sm" href="${url(o.id, 'tienda')}">${ic('chat', 'sm')} Chat con el cliente</a>`);
+      return `<div class="it"><div class="g"><b>${H(o.codigo)}</b> · ${H(a === 'cliente' ? o.tienda_nombre : o.cliente_nombre)}<br><small>${H((typeof ESTL !== 'undefined' && ESTL[o.estado]) || o.estado)}${o.repartidor_nombre ? ' · ' + H(o.repartidor_nombre) : ''}</small></div>${bts.join('')}</div>`;
+    };
+    main.insertAdjacentHTML('afterbegin', `<section class="card pad w612-enc" id="w612Enc"><h3>${ic('package', 'sm')} Pedidos en curso</h3>${vivos.map(fila).join('')}</section>`);
+  }
+  setInterval(enCurso, 900);
+
+  /* ---------- 7. Descubre: Wuaki enseña a pasar los videos ---------- */
+  function guiaFeed() {
+    if (hash() !== 'feed' || $q('#w612Fh') || store.get('w612_feed_ok')) return;
+    const n = Number(store.get('w612_feed_n') || 0); if (n >= 3) return; store.set('w612_feed_n', String(n + 1));
+    const cel = matchMedia('(max-width:899px)').matches;
+    const el = document.createElement('div'); el.id = 'w612Fh'; el.setAttribute('role', 'status');
+    const ch = '<svg viewBox="0 0 70 34"><path d="M8 28 L35 6 L62 28"/></svg>';
+    el.innerHTML = `<div class="cx"><div class="ar">${ch}${ch}${ch}</div><div class="tap"><i></i><i></i></div><div class="mw">${MASC}<b id="w612FhT">${cel ? 'Desliza hacia arriba para ver más videos' : 'Usa la rueda del mouse o las flechas para ver más videos'}</b></div><button type="button">Entendido</button></div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add('on'));
+    if (SON.activo) SON.play('curioso', 0);
+    let fin = false; const cerrar = aprendio => { if (fin) return; fin = true; if (aprendio) store.set('w612_feed_ok', '1'); el.classList.remove('on'); setTimeout(() => el.remove(), 400); quitar(); };
+    const t2 = setTimeout(() => { if (fin) return; el.classList.add('p2'); $q('#w612FhT', el).textContent = 'Toca la pantalla para ver el video completo'; }, 4200);
+    const t3 = setTimeout(() => cerrar(false), 9500);
+    const mov = () => cerrar(true);
+    const quitar = () => { clearTimeout(t2); clearTimeout(t3); removeEventListener('wheel', mov, true); removeEventListener('touchmove', mov, true); removeEventListener('keydown', mov, true); removeEventListener('hashchange', fuera); };
+    const fuera = () => cerrar(false);
+    addEventListener('wheel', mov, true); addEventListener('touchmove', mov, true); addEventListener('keydown', mov, true); addEventListener('hashchange', fuera);
+    $q('button', el).addEventListener('click', () => cerrar(true));
+  }
+  setInterval(guiaFeed, 1200);
+
+  /* ---------- 8. aviso de ubicación: una vez por lugar ---------- */
+  if (typeof munAsk === 'function') {
+    const _ma = munAsk;
+    munAsk = function (loc) { if (!loc) return; const k = (loc.id || loc.nombre || '') + ''; if (store.get('w612_lugar') === k) return; store.set('w612_lugar', k); return _ma.apply(this, arguments); };
+  }
+
+  /* ---------- 9. búsqueda: si aquí no hay, ¿en qué municipio sí? ---------- */
+  let sugK = '';
+  async function sugerir() {
+    const L = S.homeList; if (!L || L.dead || !S.home || !S.home.q || hash() !== '') return;
+    const vacio = L.emptyEl && !L.emptyEl.classList.contains('hide') && !(L.recs && L.recs.size);
+    const k = S.home.q + '|' + S.mun; if (!vacio || sugK === k) return; sugK = k;
+    const otros = (S.muns || []).filter(m => m.id !== S.mun);
+    const res = await Promise.all(otros.map(m => call('list', { e: 'Productos', g: 0, f: { _mun: m.id }, q: S.home.q, s: '', d: -1, n: 3, p: 1 }).then(d => ({ m, d: toObjs(d) })).catch(() => ({ m, d: { recs: [], t: 0 } }))));
+    const hay = res.filter(x => x.d.recs.length); if (!hay.length || sugK !== k) return;
+    L.emptyEl.innerHTML = ic('search') + `<div class="w612-sug"><div>En <b>${H(munNombre())}</b> no encontramos «${H(S.home.q)}».</div>${hay.map(x => `<div>En <b>${H(x.m.nombre)}</b> sí hay: ${x.d.recs.slice(0, 2).map(p => H(p.nombre)).join(', ')}${(x.d.t || x.d.recs.length) > 2 ? ' y más' : ''}.</div><div class="row"><button class="btn lime sm" data-w612mun="${H(x.m.id)}">Ver en ${H(x.m.nombre)}</button></div>`).join('')}</div>`;
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-w612mun]'); if (!b) return; const q = S.home.q; setMun(b.dataset.w612mun, 'Ahora ves los negocios de ' + munNombre(b.dataset.w612mun) + '.'); S.home.q = q; setTimeout(() => { try { reloadHome(); } catch (err) { route(); } }, 50); });
+  setInterval(sugerir, 900);
+
+  /* ---------- 10. pantalla de preparación (cocina y barra) ---------- */
+  const KK = { cod: '', zona: 'todo', vistos: null, son: false, iv: null };
+  const TIPO = t => ({ domicilio: ['DOMICILIO', 'moto'], mesa: ['MESA', 'layers'], recoger: ['RECOGER', 'store'], llevar: ['PARA LLEVAR', 'bag'] }[t] || ['RECOGER', 'store']);
+  const reloj = ms => { const s = Math.max(0, Math.floor(ms / 1000)); return Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); };
+  function kdsCerrar() { clearInterval(KK.iv); KK.iv = null; const k = document.getElementById('w612K'); if (k) k.remove(); document.body.classList.remove('w612-kds'); }
+  function kdsEntrada(err) {
+    const k = document.getElementById('w612K') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'w612K' }));
+    k.innerHTML = `<div class="kh"><span class="lg">${typeof WK_MARK !== 'undefined' ? WK_MARK : ''}</span><div class="ti"><b>Pantalla de preparación</b><small>Para la cocina, la barra o donde se prepara</small></div><a class="kb" href="#/">Salir</a></div>
+      <form class="ent" id="w612Ke"><h2 style="margin:0">Escribe el código de tu negocio</h2><p style="margin:0;color:#9aa1ab">Lo encuentra el dueño en <b>Pantalla de preparación</b>. Funciona en un celular, una tableta o un televisor con internet.</p><input id="w612Kc" autocomplete="off" placeholder="COC-0000" maxlength="10" value="${H(store.get('w612_kds') || '')}"><div class="er">${H(err || '')}</div><button class="kb" style="background:#C6F432;color:#16181D;border:0;padding:14px;font-size:17px">Entrar</button></form>`;
+    $q('#w612Ke', k).addEventListener('submit', ev => { ev.preventDefault(); const c = $q('#w612Kc', k).value.trim().toUpperCase(); if (c) location.hash = '#/cocina/' + c; });
+  }
+  async function kds(main, cod) {
+    document.body.classList.add('w612-kds'); if (main) main.innerHTML = '';
+    if (!cod) { kdsEntrada(); return; }
+    cod = decodeURIComponent(cod).toUpperCase();
+    let info; try { info = await call('mq.prep.entrar', { codigo: cod }); } catch (e) { kdsEntrada(e.message); return; }
+    store.set('w612_kds', cod); KK.cod = cod; KK.vistos = null;
+    const k = document.getElementById('w612K') || document.body.appendChild(Object.assign(document.createElement('div'), { id: 'w612K' }));
+    k.innerHTML = `<div class="kh"><span class="lg">${typeof WK_MARK !== 'undefined' ? WK_MARK : ''}</span><div class="ti"><b>${H(info.tienda_nombre)}</b><small>Pantalla de preparación · código ${H(cod)}</small></div>
+      ${info.zonas ? `<div class="zs" role="tablist"><button data-z="todo" class="${KK.zona === 'todo' ? 'on' : ''}">Todo</button><button data-z="cocina" class="${KK.zona === 'cocina' ? 'on' : ''}">Cocina</button><button data-z="barra" class="${KK.zona === 'barra' ? 'on' : ''}">Barra</button></div>` : ''}
+      <span class="rl" id="w612Kr"></span><button class="kb" data-kson>${ic('bell', 'sm')} Sonido</button><a class="kb" href="#/">Salir</a></div>
+      <div class="kc" id="w612Kc"><div class="col c-por"><h3>Por preparar <span></span></h3></div><div class="col c-pre"><h3>Preparando <span></span></h3></div><div class="col c-lis"><h3>Listos <span></span></h3></div></div>
+      ${KK.son ? '' : '<div class="son"><button data-kson>Toca para empezar · activa el sonido de pedidos nuevos</button></div>'}`;
+    if (!info.zonas) KK.zona = 'todo';
+    clearInterval(KK.iv); KK.iv = setInterval(pintarKds, 3500); pintarKds();
+  }
+  async function pintarKds() {
+    const k = document.getElementById('w612K'); if (!k || !KK.cod || !/^cocina\//.test(hash())) { kdsCerrar(); return; }
+    const r = $q('#w612Kr', k); if (r) r.textContent = new Date().toLocaleTimeString('es-CO', { hour: 'numeric', minute: '2-digit' });
+    let d; try { d = await call('mq.prep.cola', { codigo: KK.cod }); } catch (e) { kdsEntrada(e.message); return; }
+    const z = d.zonas ? KK.zona : 'todo';
+    const estZ = t => t.fuente === 'comanda' ? (t.items.filter(i => z === 'todo' || i.z === z).some(i => i.e === 'preparando') ? 'preparando' : 'aceptado')
+      : z === 'todo' ? (t.estado === 'listo' ? 'listo' : t.estado === 'preparando' || Object.values(t.prep || {}).some(v => v === 'preparando' || v === 'listo') ? 'preparando' : 'aceptado')
+        : (t.prep[z] === 'listo' || t.estado === 'listo' ? 'listo' : t.prep[z] === 'preparando' ? 'preparando' : 'aceptado');
+    const tks = d.tickets.filter(t => z === 'todo' || t.items.some(i => i.z === z));
+    const nuevos = KK.vistos ? tks.filter(t => !KK.vistos.has(t.id)) : [];
+    KK.vistos = new Set(tks.map(t => t.id));
+    if (nuevos.length && KK.son) { try { SON.activo ? SON.play('pedidoNuevo', 0) : sonar('pedido'); } catch (e) { try { sonar('pedido'); } catch (er) { } } }
+    const card = t => {
+      const e = estZ(t); const [lab, icn] = TIPO(t.tipo); const min = (d.ahora - t.desde) / 60000;
+      const its = t.items.map(i => `<li class="${z !== 'todo' && i.z !== z ? 'otra' : ''}"><b>${H(i.c)}×</b>${H(i.n)}${d.zonas && z === 'todo' ? ` <small style="color:#7d848f;font-size:12px">· ${i.z === 'barra' ? 'barra' : 'cocina'}</small>` : ''}</li>`).join('');
+      return `<article class="tk ${e === 'listo' ? 'listo' : ''} ${nuevos.some(n => n.id === t.id) ? 'nuevo' : ''}" data-id="${H(t.id)}" data-f="${H(t.fuente)}">
+        <div class="tg ${H(t.tipo === 'mesa' ? 'mesa' : t.tipo)}">${ic(icn)} ${lab}${t.tipo === 'mesa' && t.mesa ? ' ' + H(t.mesa) : ''}<span class="cd">${H(t.codigo)}</span></div>
+        <div class="bd">${t.cliente ? `<div class="cl">${H(t.cliente)}${t.repartidor ? ' · ' + H(t.repartidor) + ' viene por él' : ''}</div>` : ''}<ul>${its}</ul>${t.nota ? `<div class="nt">${ic('file', 'sm')} ${H(t.nota)}</div>` : ''}</div>
+        <div class="ft"><span class="rel ${min >= 20 ? 'roj' : min >= 10 ? 'amar' : ''}">${reloj(d.ahora - t.desde)}</span>${e === 'aceptado' ? `<button class="em" data-kmar="preparando">Empezar</button>` : e === 'preparando' ? `<button data-kmar="listo">Listo</button>` : ''}</div></article>`;
+    };
+    const col = (cl, l, vac) => { const c = $q('.' + cl, k); if (!c) return; $q('h3 span', c).textContent = l.length; $qa('.tk,.vac', c).forEach(x => x.remove()); c.insertAdjacentHTML('beforeend', l.length ? l.map(card).join('') : `<div class="vac">${vac}</div>`); };
+    col('c-por', tks.filter(t => estZ(t) === 'aceptado'), 'Nada por preparar');
+    col('c-pre', tks.filter(t => estZ(t) === 'preparando'), 'Nada en preparación');
+    col('c-lis', tks.filter(t => estZ(t) === 'listo'), 'Aquí aparecen los listos');
+  }
+  document.addEventListener('click', bien(async e => {
+    const k = document.getElementById('w612K'); if (!k || !k.contains(e.target)) return;
+    if (e.target.closest('[data-kson]')) { KK.son = !KK.son || !!e.target.closest('.son'); const s = $q('.son', k); if (s) s.remove(); if (KK.son) { try { sonar('aviso'); } catch (er) { } } toast(KK.son ? 'Sonido activado para pedidos nuevos.' : 'Sonido apagado.', 'info'); return; }
+    const zb = e.target.closest('[data-z]'); if (zb) { KK.zona = zb.dataset.z; $qa('[data-z]', k).forEach(b => b.classList.toggle('on', b === zb)); KK.vistos = null; pintarKds(); return; }
+    const mb = e.target.closest('[data-kmar]'); if (mb) { const tk = mb.closest('.tk'); mb.disabled = true; await call('mq.prep.marcar', { codigo: KK.cod, id: tk.dataset.id, fuente: tk.dataset.f, zona: KK.zona, estado: mb.dataset.kmar }); if (mb.dataset.kmar === 'listo') { try { sonar('aviso'); } catch (er) { } } pintarKds(); }
+  }), true);
+  addEventListener('hashchange', () => { if (!/^cocina(\/|$)/.test(hash())) kdsCerrar(); });
+
+  /* configuración para el dueño */
+  async function vPrep(main) {
+    if (!S.user || role() !== 'vendedor' || !['dueno', 'administrador'].includes(cargo())) { main.innerHTML = `<div class="empty">${ic('lock')}<p>Solo el dueño o el administrador del negocio configura la pantalla de preparación.</p><a class="btn" href="#/cocina">Abrir una pantalla con código</a></div>`; return; }
+    main.innerHTML = '<div class="wrap"><div class="skel" style="height:320px"></div></div>';
+    const pinta = async (acc, extra) => {
+      const c = await call(acc || 'mq.prep.cfg', extra || {}); const url = (typeof BASEURL === 'function' ? BASEURL() : location.href.split('#')[0]) + '#/cocina/' + c.codigo;
+      main.innerHTML = `<div class="wrap stack w612-cfg" style="max-width:860px;margin:0 auto;padding:16px 12px 90px">
+        <h2 style="margin:0">${ic('monitor')} Pantalla de preparación</h2>
+        <p class="mut" style="margin:0">Pon una pantalla donde preparan: un celular, una tableta o un televisor con internet. Los pedidos llegan solos, en orden y con su etiqueta: <b>domicilio</b>, <b>mesa</b>, <b>recoger</b> o <b>para llevar</b>. No necesita cuenta: solo este código.</p>
+        <section class="card pad stack"><div class="row wrap" style="gap:18px;align-items:center"><div class="stack" style="gap:8px;flex:1;min-width:220px"><small class="mut">Código de tu negocio</small><span class="codg">${H(c.codigo)}</span>
+          <small class="mut">En la pantalla de la cocina abre Wuaki, entra a <b>Pantalla de preparación</b> y escribe el código, o escanea el QR.</small>
+          <div class="row wrap" style="gap:8px"><a class="btn pri" href="#/cocina/${H(c.codigo)}">${ic('monitor', 'sm')} Abrir aquí</a><button class="btn" data-w612copia="${H(url)}">${ic('file', 'sm')} Copiar enlace</button><button class="btn ghost danger" data-w612nuevo>${ic('refresh', 'sm')} Generar código nuevo</button></div></div>
+          <div class="qr">${window.MQ5 && MQ5.qrSvg ? MQ5.qrSvg(url) : ''}</div></div>
+          <small class="mut">Si generas un código nuevo, las pantallas que usaban el anterior quedan por fuera hasta que escriban el nuevo.</small></section>
+        <section class="card pad stack"><label class="sw"><input type="checkbox" data-w612zonas ${c.zonas ? 'checked' : ''}><span></span><em>Separar cocina y barra</em></label>
+          <small class="mut">Para gastrobares y restaurantes con barra: la comida va a la pantalla de la cocina y las bebidas a la de la barra. El pedido queda listo cuando las dos lo marcan.</small></section>
+        <section class="card pad stack"><h3 style="margin:0">Cómo funciona</h3><ol style="margin:0;padding-left:20px;line-height:1.6"><li>Llega un pedido (de la app, del QR de la mesa o del mesero) y suena en la pantalla.</li><li>La cocina toca <b>Empezar</b>: el cliente ve «En preparación».</li><li>Al tocar <b>Listo</b>, a la caja o al mesero les llega el aviso. Si es domicilio, te pedimos el domiciliario.</li><li>El reloj se pone amarillo a los 10 minutos y rojo a los 20.</li></ol></section></div>`;
+    };
+    try { await pinta(); } catch (e) { main.innerHTML = `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; }
+    main.onclick = bien(async e => {
+      const cp = e.target.closest('[data-w612copia]'); if (cp) { try { await navigator.clipboard.writeText(cp.dataset.w612copia); toast('Enlace copiado.', 'ok'); } catch (er) { toast(cp.dataset.w612copia, 'info'); } return; }
+      if (e.target.closest('[data-w612nuevo]')) { if (await confirmDlg({ title: '¿Generar código nuevo?', msg: 'Las pantallas que usan el código actual quedan por fuera hasta que escriban el nuevo.', ok: 'Generar', danger: true })) { await pinta('mq.prep.nuevo'); toast('Código nuevo listo.', 'ok'); } }
+    });
+    main.onchange = bien(async e => { if (e.target.matches('[data-w612zonas]')) { await pinta('mq.prep.zonas', { zonas: e.target.checked }); toast(e.target.checked ? 'Cocina y barra separadas.' : 'Una sola pantalla para todo.', 'ok'); } });
+  }
+
+  /* ---------- 11. vista del mesero ---------- */
+  async function vMesero(main) {
+    if (!S.user || role() !== 'vendedor') { location.hash = '#/'; return; }
+    main.innerHTML = '<div class="wrap"><div class="skel" style="height:320px"></div></div>';
+    const h0 = location.hash;
+    const pinta = async () => {
+      if (location.hash !== h0) { clearInterval(iv); return; }
+      let rec = [], peds = [];
+      try { rec = ((await call('wk.recursos', {})).recursos || []).filter(r => r.tipo === 'mesa' && r.activo !== 'NO'); } catch (e) { }
+      try { peds = toObjs(await call('list', { e: 'Pedidos', g: 0, f: {}, q: '', s: '', d: -1, n: 40, p: 1 })).recs.filter(o => o.tipo_entrega === 'mesa' && VIVOS.includes(o.estado)); } catch (e) { }
+      const num = r => (String(r.nombre).match(/\d+/) || [''])[0];
+      const listos = peds.filter(o => o.estado === 'listo'); const enCocina = peds.filter(o => ['aceptado', 'preparando', 'pendiente'].includes(o.estado));
+      main.innerHTML = `<div class="wrap stack w612-mes" style="max-width:900px;margin:0 auto;padding:16px 12px 90px">
+        <h2 style="margin:0">${ic('layers')} Mis mesas</h2><p class="mut" style="margin:0">Toca una mesa para tomar el pedido. Llega directo a la pantalla de la cocina.</p>
+        ${listos.length ? `<section class="card pad"><h3 style="margin:0 0 4px">${ic('check', 'sm')} Listos para servir</h3>${listos.map(o => `<div class="ls"><div class="g"><b>Mesa ${H(o.mesa || '')}</b> · ${H(o.codigo)}<br><small class="mut">${JSON.parse(o.items || '[]').map(i => H(i[3] + '× ' + i[1])).join(', ')}</small></div><button class="btn pri sm" data-w612serv="${H(o.id)}">Servido</button></div>`).join('')}</section>` : ''}
+        <div class="mg">${rec.map(r => { const n = num(r); const p = peds.filter(o => String(o.mesa) === n); return `<button class="m ${r.estado === 'ocupada' || p.length ? 'oc' : ''}" data-w612mesa="${H(n)}"><span>${H(r.nombre)}</span><small>${p.length ? p.length + (p.length === 1 ? ' pedido en curso' : ' pedidos en curso') : r.estado === 'ocupada' ? 'Ocupada' : 'Libre'}</small></button>`; }).join('') || '<p class="mut">Este negocio todavía no tiene mesas.</p>'}</div>
+        ${enCocina.length ? `<section class="card pad"><h3 style="margin:0 0 4px">${ic('clock', 'sm')} En la cocina</h3>${enCocina.map(o => `<div class="ls"><div class="g"><b>Mesa ${H(o.mesa || '')}</b> · ${H(o.codigo)}<br><small class="mut">${H((typeof ESTL !== 'undefined' && ESTL[o.estado]) || o.estado)}</small></div></div>`).join('')}</section>` : ''}</div>`;
+    };
+    const iv = setInterval(() => { if (!MODAL) pinta(); }, 6000); await pinta();
+    main.onclick = bien(async e => {
+      const m = e.target.closest('[data-w612mesa]'); if (m && window.MQ5) { await MQ5.abrirCarta(S.user.tienda_id, m.dataset.w612mesa); return; }
+      const s = e.target.closest('[data-w612serv]'); if (s) { s.disabled = true; await call('estado', { id: s.dataset.w612serv, estado: 'entregado' }); toast('¡Servido!', 'ok'); pinta(); }
+    });
+  }
+
+  if (typeof ROUTES !== 'undefined') ROUTES.unshift([/^cocina(?:\/([\w-]+))?$/, (m, c) => kds(m, c)], [/^preparacion$/, vPrep], [/^mesero$/, vMesero]);
+
+  /* tarjeta en Ajustes del tablero */
+  setInterval(() => {
+    const b = $q('#w4Body'); const t = $q('.wk4-tabs [data-v="ajustes"].on');
+    if (!b || !t || $q('#w612Aj', b) || b.querySelector('.skel') || !PREPARA.test((S.tienda && S.tienda.rubro) || '')) return;
+    b.insertAdjacentHTML('afterbegin', `<section class="card pad row wrap" id="w612Aj" style="gap:12px;align-items:center;margin-bottom:12px">${ic('monitor')}<div class="grow"><b>Pantalla de preparación</b><div class="mut" style="font-size:13px">Código para la cocina y la barra, con QR.</div></div><a class="btn pri sm" href="#/preparacion">Configurar</a></section>`);
+  }, 800);
 })();
 </script>
 </body>
