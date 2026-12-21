@@ -3136,6 +3136,7 @@ const USUARIOS = {
   'tok-esp-caja': { id: 'u26', rol: 'vendedor', cargo: 'vendedor', tienda_id: 't20', nombre: 'Cajera Sofía', email: 'caja@laesperanza.demo', telefono: '3000000026' },
   'tok-piston': { id: 'u22', rol: 'vendedor', cargo: 'dueno', tienda_id: 't22', nombre: 'Mauricio Cerpa', email: 'mauricio@elpiston.demo', telefono: '3000000022' },
   'tok-chepe': { id: 'u23', rol: 'vendedor', cargo: 'dueno', tienda_id: 't23', nombre: 'Chepe', email: 'chepe@tienda.demo', telefono: '3000000023' },
+  'tok-mesera-billar': { id: 'u41', rol: 'vendedor', cargo: 'mesero', tienda_id: 't24', nombre: 'Kelly Mesera', email: 'kelly@dondekno.demo', telefono: '3000000041' },
   'tok-billar': { id: 'u24', rol: 'vendedor', cargo: 'dueno', tienda_id: 't24', nombre: 'Don Cano', email: 'cano@dondekno.demo', telefono: '3000000024' },
   'tok-esquina': { id: 'u25', rol: 'vendedor', cargo: 'dueno', tienda_id: 't25', nombre: 'Yesenia', email: 'yesenia@esquina.demo', telefono: '3000000025' },
   'tok-friorico': { id: 'u27', rol: 'vendedor', cargo: 'dueno', tienda_id: 't26', nombre: 'Camila', email: 'camila@friorico.demo', telefono: '3000000027' },
@@ -3200,6 +3201,8 @@ const PRODUCTOS = [
   ['p242', 'Hora de mesa de tres bandas', 10000, 0, 'mesa-tres-bandas', 't24', 'c7', 64, 0, 'Mesa de carambola, sin troneras.'],
   ['p243', 'Tinto', 1000, 0, 'tinto', 't24', 'c3', 210, 0, ''],
   ['p244', 'Gaseosa personal', 2500, 0, 'gaseosa', 't24', 'c3', 95, 48, ''],
+  ['p245', 'Cerveza nacional', 3500, 0, 'cerveza', 't24', 'c3', 180, 96, 'Fría, en botella.'],
+  ['p246', 'Agua en bolsa', 500, 0, 'agua-bolsa', 't24', 'c3', 300, 200, ''],
   ['p251', 'Hamburguesa con papas', 16000, 18000, 'hamburguesa', 't25', 'c2', 88, 0, 'Carne a la plancha, queso, lechuga, tomate y papas a la francesa.'],
   ['p252', 'Perro caliente sencillo', 7000, 0, 'perro-caliente', 't25', 'c2', 73, 0, 'Salchicha, salsas y papita triturada.'],
   ['p253', 'Salchipapa personal', 12000, 0, 'salchipapa', 't25', 'c2', 59, 0, 'Papa a la francesa con salchicha y salsas.'],
@@ -3593,8 +3596,202 @@ datosApp = function (action, p, user) {
   return r;
 };
 
+/* ===== 6.14 · billar: personas de la mesa, formatos, apuesta por partida, cuenta dividida y mesa por QR ===== */
+MQ.inv = MQ.inv || {}; MQ.qrsol = MQ.qrsol || [];
+function plural614(txt, n) { if (Number(n) === 1) return txt; var corte = false; return String(txt).split(' ').map(function (w) { if (corte || !/^[a-záéíóúñ]+$/i.test(w) || /^(en|de|del|con|para|por|x|a|al|la|el)$/i.test(w)) { corte = true; return w; } return /[aeiouáéó]$/i.test(w) ? w + 's' : /z$/i.test(w) ? w.slice(0, -1) + 'ces' : w + 'es'; }).join(' '); }
+function pa614(id) { return MQ.partidas.filter(function (x) { return x.id === id; })[0]; }
+function staffDe614(user, tid) { return !!(user && (user.rol === 'admin' || (user.rol === 'vendedor' && user.tienda_id === tid))); }
+function ids614(pa) { return pa.personas.map(function (x) { return x.id; }); }
+function jug614(pa) { return pa.personas.filter(function (x) { return x.juega; }); }
+function nom614(pa, ids) { return ids.map(function (i) { var x = pa.personas.filter(function (y) { return y.id === i; })[0]; return x ? x.n : '?'; }); }
+function equipos614(pa) { var j = jug614(pa).map(function (x) { return x.id; }); return pa.formato === '2v2' ? [j.slice(0, 2), j.slice(2, 4)] : [j.slice(0, 1), j.slice(1, 2)]; }
+/* Normaliza una partida vieja (antes de 6.14) para que funcione con lo nuevo */
+function norm614(pa) {
+  if (pa.personas) return pa;
+  pa.formato = pa.modo || '1v1';
+  pa.personas = (pa.jugadores || []).map(function (j, i) { return { id: 'j' + (i + 1), n: j.n, juega: true, wa: '' }; });
+  pa.ap = { tipo: 'nada', mesa: /mesa/i.test(pa.apuesta || '') ? 'perdedor' : 'todos' };
+  pa.hist = []; pa.serie = 1; pa.una = true; pa.reparto = { tipo: 'cada' }; pa.pagos = {};
+  (pa.consumo || []).forEach(function (i) { if (!i.de) i.de = ids614(pa); });
+  return pa;
+}
+/* Sincroniza los puntos de la vista vieja (jugadores[i].g) con el historial */
+function puntos614(pa) {
+  var g = {}; pa.personas.forEach(function (x) { g[x.id] = 0; });
+  pa.hist.forEach(function (h) { if (h.serie === pa.serie || pa.formato === 'rueda' || pa.formato === 'todos') (h.gana || []).forEach(function (i) { g[i] = (g[i] || 0) + 1; }); });
+  var j = jug614(pa); pa.jugadores = j.map(function (x) { return { n: x.n, g: g[x.id] || 0, eq: '', id: x.id }; });
+  if (pa.formato === '2v2' && pa.jugadores.length === 4) { var a = pa.hist.filter(function (h) { return h.serie === pa.serie && h.gana[0] === pa.jugadores[0].id; }).length, b = pa.hist.filter(function (h) { return h.serie === pa.serie && h.gana[0] === pa.jugadores[2].id; }).length; pa.jugadores[0].g = pa.jugadores[1].g = a; pa.jugadores[2].g = pa.jugadores[3].g = b; }
+}
+function ganoSerie614(pa) { if (pa.formato !== '1v1' && pa.formato !== '2v2') return -1; var eq = equipos614(pa); var c = eq.map(function (e) { return pa.hist.filter(function (h) { return h.serie === pa.serie && h.gana[0] === e[0]; }).length; }); return c[0] >= pa.a_cuantas ? 0 : c[1] >= pa.a_cuantas ? 1 : -1; }
+/* Lo que se apuesta en cada partida: se carga a quien pierde */
+function cargaApuesta614(pa, pierde, k) {
+  var ap = pa.ap || {}; if (!pierde.length) return;
+  if (ap.tipo === 'producto' && ap.pid) { pa.consumo.push({ id: ap.pid, n: ap.n, p: Number(ap.p) || 0, c: Number(ap.cant) || 1, e: 'pedido', de: pierde.slice(), ap: true, k: k }); avisaBarra614(pa, (Number(ap.cant) || 1) + '× ' + ap.n + ' · apuesta de la partida ' + k); }
+  if (ap.tipo === 'dinero' && Number(ap.valor)) { pa.deudas = pa.deudas || []; pa.deudas.push({ k: k, de: pierde.slice(), a: (pa.hist[pa.hist.length - 1] || {}).gana || [], valor: Number(ap.valor) }); } // el dinero es entre ellos: no va a la cuenta del negocio
+}
+function avisaBarra614(pa, txt) { var ids = staff612(pa.tienda_id); avisa612(ids, pa.mesa + ': llevar a la mesa', txt, '', 'mesa'); }
+function syncCuenta614(pa) { try { llamar('wk.cuenta.items', { tienda_id: pa.tienda_id, id: pa.cuenta_id, items: pa.consumo.filter(function (i) { return !i.din; }).map(function (i) { return { id: i.id, n: i.n, p: i.p, c: i.c, e: i.e }; }) }, mqDueno(pa.tienda_id)); } catch (e) { } }
+function registra614(pa, gana, pierde, extra) {
+  var k = pa.hist.length + 1; var h = Object.assign({ n: k, serie: pa.serie, gana: gana, pierde: pierde, t: Date.now() }, extra || {});
+  pa.hist.push(h); cargaApuesta614(pa, pierde, k); syncCuenta614(pa); return h;
+}
+/* ---------- la cuenta repartida entre las personas ---------- */
+function reparte614(monto, ids, out, linea) {
+  if (!ids.length || !monto) return; var base = Math.floor(monto / ids.length / 50) * 50, resto = monto - base * ids.length;
+  ids.forEach(function (i, n) { var v = base + (n === 0 ? resto : 0); if (!out[i]) return; out[i].monto += v; out[i].lineas.push([linea + (ids.length > 1 ? ' (entre ' + ids.length + ')' : ''), v]); });
+}
+function quienMesa614(pa) {
+  var ap = pa.ap || {}; var todos = ids614(pa);
+  if (ap.mesa !== 'perdedor') return todos;
+  if (pa.formato === '1v1' || pa.formato === '2v2') { var eq = equipos614(pa); var c = eq.map(function (e) { return pa.hist.filter(function (h) { return h.gana[0] === e[0]; }).length; }); if (c[0] === c[1]) return todos; return eq[c[0] < c[1] ? 0 : 1]; }
+  var per = {}; jug614(pa).forEach(function (x) { per[x.id] = 0; }); pa.hist.forEach(function (h) { (h.pierde || []).forEach(function (i) { if (per[i] !== undefined) per[i]++; }); });
+  var max = Math.max.apply(null, Object.keys(per).map(function (k) { return per[k]; }).concat([0])); if (!max) return todos;
+  return Object.keys(per).filter(function (k) { return per[k] === max; });
+}
+function cuenta614(pa) {
+  var base = mqCuenta(pa); var out = {}; pa.personas.forEach(function (x) { out[x.id] = { id: x.id, n: x.n, wa: x.wa || '', monto: 0, lineas: [], pagado: !!(pa.pagos || {})[x.id] }; });
+  var todos = ids614(pa); var r = pa.reparto || { tipo: 'cada' };
+  var total = base.total;
+  if (r.tipo === 'iguales' || r.tipo === 'algunos') {
+    var q = r.tipo === 'algunos' ? (r.quienes || []).filter(function (i) { return out[i]; }) : todos; if (!q.length) q = todos;
+    reparte614(total, q, out, 'Cuenta de la mesa');
+  } else if (r.tipo === 'manual') {
+    todos.forEach(function (i) { var v = Math.max(0, Math.round(Number((r.montos || {})[i]) || 0)); if (v) { out[i].monto += v; out[i].lineas.push(['Lo que acordaron', v]); } });
+  } else {
+    reparte614(base.valor_tiempo, quienMesa614(pa), out, 'Tiempo de mesa · ' + base.tiempo_min + ' min');
+    var grp = {}, orden = [];   // agrupa lo mismo para las mismas personas: «10× Cerveza · apuesta (5 partidas)»
+    (pa.consumo || []).forEach(function (i) { var de = (i.de && i.de.length ? i.de : todos).filter(function (x) { return out[x]; }); if (!de.length) de = todos; var k = i.id + '|' + (i.ap ? 'a' : '') + '|' + de.slice().sort().join(','); if (!grp[k]) { grp[k] = { n: i.n, p: i.p, c: 0, de: de, ap: !!i.ap, ks: [] }; orden.push(k); } grp[k].c += i.c; if (i.ap) grp[k].ks.push(i.k); });
+    orden.forEach(function (k) { var g = grp[k]; reparte614(g.p * g.c, g.de, out, g.c + '× ' + g.n + (g.ap ? ' · apuesta (' + g.ks.length + (g.ks.length === 1 ? ' partida' : ' partidas') + ')' : '')); });
+  }
+  var partes = todos.map(function (i) { return out[i]; }).filter(function (x) { return x.monto > 0 || r.tipo === 'manual'; });
+  var asignado = partes.reduce(function (a, x) { return a + x.monto; }, 0);
+  return { mesa: pa.mesa, tiempo_min: base.tiempo_min, valor_tiempo: base.valor_tiempo, consumo: base.consumo, items: base.items, total: total, una: !!pa.una, reparto: r.tipo, partes: partes, falta: total - asignado, pagado: partes.length > 0 && partes.every(function (x) { return x.pagado; }) };
+}
+var _mqOut614 = mqPartidaOut;
+mqPartidaOut = function (pa) { norm614(pa); puntos614(pa); var o = _mqOut614(pa); o.c614 = cuenta614(pa); o.gano_serie = ganoSerie614(pa); return o; };
+var _mqCuenta614 = mqCuenta;
+/* ---------- acciones nuevas y cambios a las de la partida ---------- */
+var _mq614 = mqApi;
+mqApi = function (action, p, user) {
+  p = p || {}; var ok = function (d) { return { ok: true, data: d }; };
+  if (/^mq\.partida\./.test(action) && p.id && action !== 'mq.partida.iniciar') { var px = pa614(p.id); if (px) norm614(px); }
+  switch (action) {
+    case 'mq.partida.iniciar': {
+      var formato = ['1v1', '2v2', 'rueda', 'todos'].indexOf(p.formato || p.modo) >= 0 ? (p.formato || p.modo) : '1v1';
+      var lista = (p.personas || (p.jugadores || []).map(function (n) { return { n: n, juega: true }; })).filter(function (x) { return x && String(x.n || '').trim(); }).slice(0, 10);
+      var juegan = lista.filter(function (x) { return x.juega !== false; }).length;
+      if (formato === '1v1' && juegan !== 2) return mqErr('Para 1 contra 1 deben jugar 2 personas.');
+      if (formato === '2v2' && juegan !== 4) return mqErr('Para 2 contra 2 deben jugar 4 personas.');
+      if ((formato === 'rueda' || formato === 'todos') && (juegan < 3 || juegan > 6)) return mqErr('En este formato juegan de 3 a 6 personas.');
+      var r0 = _mq614('mq.partida.iniciar', Object.assign({}, p, { modo: formato, jugadores: lista.filter(function (x) { return x.juega !== false; }).map(function (x) { return x.n; }) }), user);
+      if (!r0.ok) return r0; var pa = pa614(r0.data.id);
+      pa.formato = formato; pa.modo = formato; pa.personas = lista.map(function (x, i) { return { id: 'j' + (i + 1), n: String(x.n).trim().slice(0, 18), juega: x.juega !== false, wa: String(x.wa || '').replace(/\D/g, '').slice(0, 12) }; });
+      if (user && user.temporal && !pa.personas.some(function (x) { return x.wa; })) pa.personas[0].wa = user.telefono || '';
+      var ap = p.ap || {}; pa.ap = { tipo: ['nada', 'producto', 'dinero'].indexOf(ap.tipo) >= 0 ? ap.tipo : 'nada', pid: ap.pid || '', n: ap.n || '', p: Number(ap.p) || 0, cant: Math.max(1, Math.min(12, Number(ap.cant) || 1)), valor: Number(ap.valor) || 0, mesa: ['perdedor', 'todos'].indexOf(ap.mesa) >= 0 ? ap.mesa : 'todos' };
+      pa.apuesta = pa.ap.tipo === 'nada' && pa.ap.mesa === 'todos' ? 'Amistoso' : [pa.ap.tipo === 'producto' ? pa.ap.cant + ' ' + plural614(pa.ap.n.toLowerCase(), pa.ap.cant) + ' por partida' : pa.ap.tipo === 'dinero' ? '$' + pa.ap.valor.toLocaleString('es-CO') + ' por partida' : '', pa.ap.mesa === 'perdedor' ? 'pierde paga la mesa' : ''].filter(Boolean).join(' · ');
+      pa.hist = []; pa.serie = 1; pa.una = p.una !== false; pa.reparto = { tipo: pa.una ? 'iguales' : 'cada' }; pa.pagos = {};
+      if (formato === 'rueda') { var jj = pa.personas.filter(function (x) { return x.juega; }).map(function (x) { return x.id; }); pa.enmesa = jj.slice(0, 2); pa.fila = jj.slice(2); }
+      if (user && user.temporal) { pa.invitado = true; var so = MQ.qrsol.filter(function (s) { return s.uid === user.id && s.estado === 'ok'; }).pop(); if (so) { so.estado = 'jugando'; so.partida = pa.id; } }
+      return ok(mqPartidaOut(pa));
+    }
+    case 'mq.partida.punto': {
+      var a = pa614(p.id); if (!a) return mqErr('No existe.'); if (a.cuenta_enviada) return mqErr('Ya se pidió la cuenta.');
+      if (a.formato !== '1v1' && a.formato !== '2v2') return mqErr('En este formato se anota quién ganó cada partida.');
+      var eq = equipos614(a); var lado = eq[0].indexOf((a.jugadores[p.idx] || {}).id) >= 0 ? 0 : 1;
+      if (p.d > 0) { if (ganoSerie614(a) >= 0) return mqErr('La partida ya terminó. Empiecen la revancha o pidan la cuenta.'); registra614(a, eq[lado], eq[1 - lado]); }
+      else { for (var i = a.hist.length - 1; i >= 0; i--) { var h = a.hist[i]; if (h.serie === a.serie && h.gana[0] === eq[lado][0]) { quita614(a, i); break; } } }
+      return ok(mqPartidaOut(a));
+    }
+    case 'mq.partida.resultado': {
+      var b = pa614(p.id); if (!b) return mqErr('No existe.'); if (b.cuenta_enviada) return mqErr('Ya se pidió la cuenta.');
+      if (b.formato === 'rueda') {
+        var gana = p.gana; if (b.enmesa.indexOf(gana) < 0) return mqErr('Escoge a uno de los dos que están jugando.');
+        var pierde = b.enmesa.filter(function (x) { return x !== gana; })[0]; var antes = { enmesa: b.enmesa.slice(), fila: b.fila.slice() };
+        var sig = b.fila.shift(); b.fila.push(pierde); b.enmesa = [gana, sig];
+        registra614(b, [gana], [pierde], { antes: antes, pos: [gana, pierde] }); return ok(mqPartidaOut(b));
+      }
+      if (b.formato === 'todos') {
+        var pos = (p.pos || []).filter(function (x, i, arr) { return arr.indexOf(x) === i; }); var jg = jug614(b).map(function (x) { return x.id; });
+        if (pos.length !== jg.length || pos.some(function (x) { return jg.indexOf(x) < 0; })) return mqErr('Marca el puesto de todos los que jugaron.');
+        registra614(b, [pos[0]], [pos[pos.length - 1]], { pos: pos }); return ok(mqPartidaOut(b));
+      }
+      return mqErr('Usa el marcador para este formato.');
+    }
+    case 'mq.partida.deshacer': { var c = pa614(p.id); if (!c) return mqErr('No existe.'); if (!c.hist.length) return mqErr('No hay partidas para deshacer.'); if (c.cuenta_enviada) return mqErr('Ya se pidió la cuenta.'); quita614(c, c.hist.length - 1); return ok(mqPartidaOut(c)); }
+    case 'mq.partida.revancha': { var d = pa614(p.id); if (!d) return mqErr('No existe.'); if (ganoSerie614(d) < 0) return mqErr('Todavía no hay ganador.'); d.serie++; return ok(mqPartidaOut(d)); }
+    case 'mq.partida.consumo': {
+      var e = pa614(p.id); if (!e) return mqErr('No existe.'); if (e.cuenta_enviada) return mqErr('Ya se pidió la cuenta.');
+      var de = (p.de && p.de.length ? p.de : ids614(e)).filter(function (x) { return ids614(e).indexOf(x) >= 0; }); if (!de.length) de = ids614(e);
+      var key = de.slice().sort().join(',');
+      if (p.quitar) { var q = e.consumo.filter(function (x) { return x.id === p.item.id && !x.ap && (x.de || []).slice().sort().join(',') === key; })[0]; if (q) { q.c--; if (q.c <= 0) e.consumo.splice(e.consumo.indexOf(q), 1); } syncCuenta614(e); return ok(mqPartidaOut(e)); }
+      var it = e.consumo.filter(function (x) { return x.id === p.item.id && !x.ap && (x.de || []).slice().sort().join(',') === key; })[0];
+      if (it) it.c += 1; else e.consumo.push({ id: p.item.id, n: p.item.n, p: Number(p.item.p) || 0, c: 1, e: 'pedido', de: de });
+      avisaBarra614(e, '1× ' + p.item.n + ' para ' + nom614(e, de).join(' y ')); syncCuenta614(e); return ok(mqPartidaOut(e));
+    }
+    case 'mq.partida.personas': {
+      var f = pa614(p.id); if (!f) return mqErr('No existe.');
+      if (p.nueva) { var nn = String(p.nueva.n || '').trim().slice(0, 18); if (!nn) return mqErr('Escribe el nombre.'); var nid = 'j' + (f.personas.reduce(function (m, x) { return Math.max(m, Number(x.id.slice(1)) || 0); }, 0) + 1); f.personas.push({ id: nid, n: nn, juega: !!p.nueva.juega && (f.formato === 'rueda' || f.formato === 'todos'), wa: String(p.nueva.wa || '').replace(/\D/g, '').slice(0, 12) }); if (f.formato === 'rueda' && p.nueva.juega) f.fila.push(nid); }
+      if (p.editar) { var pe = f.personas.filter(function (x) { return x.id === p.editar.id; })[0]; if (pe) { if (p.editar.n) pe.n = String(p.editar.n).trim().slice(0, 18); if (p.editar.wa !== undefined) pe.wa = String(p.editar.wa).replace(/\D/g, '').slice(0, 12); } }
+      return ok(mqPartidaOut(f));
+    }
+    case 'mq.partida.reparto': {
+      var g = pa614(p.id); if (!g) return mqErr('No existe.'); var t = ['cada', 'iguales', 'algunos', 'manual'].indexOf(p.tipo) >= 0 ? p.tipo : 'cada';
+      if (t === 'algunos' && !(p.quienes || []).length) return mqErr('Escoge quiénes pagan.');
+      g.reparto = { tipo: t, quienes: p.quienes || [], montos: p.montos || {} }; g.una = t !== 'cada'; g.pagos = {};
+      if (g.cuenta_enviada) g.cuenta_enviada = mqCuenta(g);
+      g.cambios = (g.cambios || []).concat([[Date.now(), user ? user.nombre : 'Mesa', 'Cuenta: ' + ({ cada: 'cada quien lo suyo', iguales: 'partes iguales', algunos: 'pagan algunos', manual: 'montos a mano' })[t]]]).slice(-20);
+      return ok(mqPartidaOut(g));
+    }
+    case 'mq.partida.pagar': {
+      var hh = pa614(p.id); if (!hh) return mqErr('No existe.'); if (!staffDe614(user, hh.tienda_id)) return mqErr('Solo el negocio marca los pagos.');
+      hh.pagos = hh.pagos || {}; hh.pagos[p.persona] = p.pagado === false ? undefined : (p.metodo || 'efectivo'); return ok(mqPartidaOut(hh));
+    }
+    case 'mq.partida.pedir': { var r3 = _mq614(action, p, user); var pq = pa614(p.id); if (r3.ok && pq) { pq.recibir = ['mesera', 'pantalla', 'whatsapp'].indexOf(p.recibir) >= 0 ? p.recibir : 'mesera'; avisa612(staff612(pq.tienda_id), pq.mesa + ' pidió la cuenta', ({ mesera: 'Que la lleve la mesera.', pantalla: 'En la pantalla de la mesa.', whatsapp: 'Por WhatsApp.' })[pq.recibir], '', 'mesa'); return ok(mqPartidaOut(pq)); } return r3; }
+    case 'mq.partida.enviar': {
+      var r1 = _mq614(action, p, user); var en = pa614(p.id); if (r1.ok && en) { if (p.destino === 'whatsapp') en.destino = 'whatsapp'; en.envios = (en.envios || 0) + 1; return ok(mqPartidaOut(en)); } return r1;
+    }
+    case 'mq.partida.cobrar': {
+      var z = pa614(p.id); var r2 = _mq614(action, p, user); if (r2.ok && z && z.invitado) MQ.qrsol.forEach(function (s) { if (s.partida === z.id) s.estado = 'cerrada'; }); return r2;
+    }
+    /* ---------- mesa por QR, sin cuenta en Wuaki ---------- */
+    case 'mq.mesa.qr': {
+      var rec = mqRec(p.tienda_id, p.recurso_id); if (!rec) return mqErr('Esa mesa no existe.'); var tt = TIENDAS.filter(function (x) { return x.id === p.tienda_id; })[0] || {};
+      var mia = user ? MQ.partidas.filter(function (x) { return x.recurso_id === p.recurso_id && x.estado !== 'cerrada' && x.cliente_id === user.id; })[0] : null;
+      var sol = user ? MQ.qrsol.filter(function (s) { return s.uid === user.id && s.recurso_id === p.recurso_id && ['espera', 'ok', 'jugando'].indexOf(s.estado) >= 0; }).pop() : null;
+      return ok({ mesa: rec.nombre, detalle: rec.detalle, tarifa: rec.tarifa, unidad: rec.unidad, estado: rec.estado, tienda: tt.nombre || '', tienda_id: p.tienda_id, recurso_id: p.recurso_id, partida: mia ? mia.id : '', sol: sol || null });
+    }
+    case 'mq.invitado.abrir': {
+      if (!p.acepto) return mqErr('Para seguir, acepta el uso de tus datos.');
+      var nom = String(p.nombre || '').trim().slice(0, 30), wa = String(p.wa || '').replace(/\D/g, '');
+      if (nom.length < 2) return mqErr('Escribe tu nombre.'); if (!/^3\d{9}$/.test(wa)) return mqErr('Escribe un celular de 10 dígitos que empiece por 3.');
+      var rc = mqRec(p.tienda_id, p.recurso_id); if (!rc) return mqErr('Esa mesa no existe.'); if (rc.estado !== 'libre') return mqErr('Esa mesa está ocupada. Pídele a la mesera otra mesa.');
+      var u = user && user.temporal ? user : null; var tok = u ? Object.keys(MQ.inv).filter(function (k) { return MQ.inv[k].id === u.id; })[0] : '';
+      if (!u) { var n2 = ++MQ.seq; tok = 'tok-inv-' + n2; u = { id: 'ui' + n2, rol: 'cliente', nombre: nom, telefono: wa, temporal: true, expira: new Date(Date.now() + 30 * 86400000).toISOString().slice(0, 10) }; MQ.inv[tok] = u; USUARIOS[tok] = u; }
+      var s2 = { id: 'qs' + (++MQ.seq), uid: u.id, nombre: nom, wa: wa, tienda_id: p.tienda_id, recurso_id: p.recurso_id, mesa: rc.nombre, estado: 'espera', creado: Date.now() };
+      MQ.qrsol = MQ.qrsol.filter(function (s) { return !(s.uid === u.id && s.estado === 'espera'); }); MQ.qrsol.push(s2);
+      avisa612(staff612(p.tienda_id), rc.nombre + ': piden abrir la mesa', nom + ' escaneó el QR de la ' + rc.nombre + '. Confírmalo en «Mesas en juego».', '', 'mesa');
+      return ok({ tok: tok, user: u, sol: s2 });
+    }
+    case 'mq.qr.cola': { if (!user || user.rol !== 'vendedor' && user.rol !== 'admin') return ok([]); return ok(MQ.qrsol.filter(function (s) { return s.estado === 'espera' && (user.rol === 'admin' || s.tienda_id === user.tienda_id); })); }
+    case 'mq.qr.responder': {
+      var s3 = MQ.qrsol.filter(function (s) { return s.id === p.id; })[0]; if (!s3) return mqErr('Esa solicitud ya no existe.'); if (!staffDe614(user, s3.tienda_id)) return mqErr('Solo el negocio confirma la mesa.');
+      if (p.si) { var rr = mqRec(s3.tienda_id, s3.recurso_id); if (!rr || rr.estado !== 'libre') return mqErr('Esa mesa ya no está libre.'); s3.estado = 'ok'; s3.por = user.nombre; avisa612(s3.uid, 'Tu mesa está lista', user.nombre + ' confirmó la ' + s3.mesa + '. Ya pueden empezar.', '', 'mesa'); }
+      else { s3.estado = 'no'; avisa612(s3.uid, 'No se pudo abrir la mesa', 'Habla con la mesera para que te asigne una mesa.', '', 'mesa'); }
+      return ok(s3);
+    }
+  }
+  return _mq614(action, p, user);
+};
+function quita614(pa, i) {
+  var h = pa.hist[i]; if (!h) return; pa.hist.splice(i, 1);
+  pa.consumo = pa.consumo.filter(function (x) { return !(x.ap && x.k === h.n); }); pa.deudas = (pa.deudas || []).filter(function (x) { return x.k !== h.n; });
+  if (h.antes) { pa.enmesa = h.antes.enmesa; pa.fila = h.antes.fila; }
+  pa.hist.forEach(function (x, j) { var viejo = x.n; x.n = j + 1; pa.consumo.forEach(function (c) { if (c.ap && c.k === viejo) c.k = x.n; }); (pa.deudas || []).forEach(function (c) { if (c.k === viejo) c.k = x.n; }); });
+  syncCuenta614(pa);
+}
+
 function mqSnap() { return JSON.stringify({ P: PEDIDOS, MQ: MQ }); }
-function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; } catch (e) { } }
+function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; MQ.inv = o.MQ.inv || {}; MQ.qrsol = o.MQ.qrsol || []; Object.keys(MQ.inv).forEach(function (k) { USUARIOS[k] = MQ.inv[k]; }); } catch (e) { } }
 
 function datosApp(action, p, user) {
   if (/^mq\./.test(action)) return mqApi(action, p, user);
@@ -3661,7 +3858,7 @@ function api(action, payload, token) {
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
 }
 function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
-var LISTO = false, BASE = '', MQ_VER = '1797810000', SNAP_T = null;
+var LISTO = false, BASE = '', MQ_VER = '1797850000', SNAP_T = null;
 function snapDb() {
   var h = {}; Object.keys(LIBRO._hojas).forEach(function (k) { h[k] = LIBRO._hojas[k]._datos; });
   return JSON.stringify({ v: MQ_VER, h: h, pr: PROPS, d: DATOS.mqSnap() });
@@ -3671,7 +3868,7 @@ function restDb(t) {
     Object.keys(o.h).forEach(function (k) { var hj = LIBRO.getSheetByName(k) || LIBRO.insertSheet(k); hj._datos.length = 0; o.h[k].forEach(function (f) { hj._datos.push(f); }); });
     Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {}; return true; } catch (e) { console.warn('restDb', e); return false; }
 }
-var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.domi\.(sol|disponibles|mias))$/;
+var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.mesa\.qr|mq\.qr\.cola|mq\.domi\.(sol|disponibles|mias))$/;
 function iniciar() {
   try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
   try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }

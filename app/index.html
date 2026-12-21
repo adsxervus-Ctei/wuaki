@@ -148,6 +148,7 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
     ['tok-vibe', 'Sebastián', 'Vibes Mobile · celulares', '#/wk-tablero'],
     ['tok-cosecha', 'Don Hernando', 'Súper Fruver · plan Vitrina', '#/planes'],
     ['tok-mesero', 'Rosa', 'Mesera · Rancho Costeño', '#/mesero'],
+    ['tok-mesera-billar', 'Kelly', 'Mesera · Billares Donde Kno', '#/mesero'],
     ['', 'Cocina y barra', 'Rancho Costeño · pantalla', '#/cocina/COC-4K7P'],
     ['', 'Cocina', 'Comidas rápidas · pantalla', '#/cocina/COC-9X2M'],
     ['', 'Alistamiento', 'Droguería La Esperanza · pantalla', '#/cocina/ALI-7D3Q'],
@@ -13087,137 +13088,322 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
   /* =====================================================================
    *  3) BILLAR · escoger mesa, marcador de cada jugador, pedir la cuenta
    * ===================================================================== */
-  const JUEGOS = [['bola8', 'Bola 8'], ['bola9', 'Bola 9'], ['carambola', 'Carambola (3 bandas)']];
-  const APUESTAS = ['Sin apuesta', 'Pierde paga la mesa', 'Pierde paga las gaseosas', 'Apuesta de $5.000', 'Apuesta de $10.000'];
-  function configurarPartida(tid, rid, mesaN) {
-    if (!S.user) { toast('Ingresa o crea tu cuenta para jugar.', 'info'); openAuth('login'); return; }
-    const box = openModal(mHead('Nueva partida · ' + mesaN, 'clock') + `<div class="mb mq5-cfg">
-      <label>Juego</label><div class="row" id="cfJ">${JUEGOS.map((j, i) => `<button class="mq5-chip ${i ? '' : 'on'}" data-v="${j[0]}">${j[1]}</button>`).join('')}</div>
-      <label>Modalidad</label><div class="row" id="cfM"><button class="mq5-chip on" data-v="1v1">1 contra 1</button><button class="mq5-chip" data-v="2v2">2 contra 2</button></div>
-      <label id="cfNl">Jugadores</label><div id="cfN" style="display:grid;gap:8px"></div>
-      <label>¿A cuántas partidas?</label><div class="row" id="cfA">${[3, 5, 7].map((n, i) => `<button class="mq5-chip ${i === 1 ? 'on' : ''}" data-v="${n}">A ${n}</button>`).join('')}</div>
-      <label>Apuesta (opcional)</label><div class="row" id="cfP">${APUESTAS.map((a, i) => `<button class="mq5-chip ${i ? '' : 'on'}" data-v="${i ? H(a) : ''}">${H(a)}</button>`).join('')}</div>
-      <p class="mut" style="font-size:12.5px;margin:12px 0 0">El tiempo de la mesa empieza a contar y se cobra según la tarifa del local. Puedes pedir algo para tomar desde el marcador.</p>
-      <div class="ffoot" style="margin-top:14px"><span class="grow"></span><button class="mq5-btn lime" id="cfGo">Empezar a jugar</button></div></div>`);
-    const nombres = () => { const dos = $q('#cfM .on', box).dataset.v === '2v2'; const n = dos ? 4 : 2; const base = [S.user.nombre.split(' ')[0], 'Jugador 2', 'Jugador 3', 'Jugador 4']; const act = $qa('#cfN input', box).map(i => i.value); $q('#cfN', box).innerHTML = Array.from({ length: n }, (_, i) => `<input type="text" maxlength="18" value="${H(act[i] || base[i])}" aria-label="Jugador ${i + 1}">`).join(''); $q('#cfNl', box).textContent = dos ? 'Parejas (1 y 2 contra 3 y 4)' : 'Jugadores'; };
-    nombres();
-    box.addEventListener('click', bien(async e => {
-      const c = e.target.closest('.mq5-chip'); if (c) { $qa('.mq5-chip', c.parentNode).forEach(x => x.classList.toggle('on', x === c)); if (c.parentNode.id === 'cfM') nombres(); return; }
+  /* 6.14 · el billar lleva a las personas de la mesa: formatos, apuesta por partida y cuenta repartida */
+  const JUEGOS = [['bola8', 'Bola 8'], ['bola9', 'Bola 9'], ['bola11', 'Bola 11'], ['carambola', 'Carambola (3 bandas)'], ['otro', 'Otro juego']];
+  const JUEGO_N = { bola8: 'Bola 8', bola9: 'Bola 9', bola11: 'Bola 11', carambola: 'Carambola', otro: 'Billar' };
+  const FORMATOS = [
+    ['1v1', '1 contra 1', 'Gana el primero en llegar al número de partidas.', 2, 2],
+    ['2v2', '2 contra 2', 'Por parejas: 1 y 2 contra 3 y 4.', 4, 4],
+    ['rueda', 'El que pierde sale', 'Juegan dos; el que pierde sale y entra el siguiente. El ganador se queda.', 3, 6],
+    ['todos', 'Todos contra todos', 'En cada partida se anota quién quedó 1.º, 2.º… y el último paga.', 3, 6]];
+  const FMT = k => FORMATOS.find(f => f[0] === k) || FORMATOS[0];
+  const REPARTOS = [['cada', 'Cada quien lo suyo'], ['iguales', 'Partes iguales'], ['algunos', 'Solo algunos pagan'], ['manual', 'Montos a mano']];
+  const PREP = /^(en|de|del|con|para|por|x|a|al|la|el)$/i;
+  const plural = (txt, n) => { if (Number(n) === 1) return txt; let corte = false; return String(txt).split(' ').map(w => { if (corte || !/^[a-záéíóúñ]+$/i.test(w)) { corte = true; return w; } if (PREP.test(w)) { corte = true; return w; } return /[aeiouáéó]$/i.test(w) ? w + 's' : /z$/i.test(w) ? w.slice(0, -1) + 'ces' : /[íú]$/i.test(w) ? w + 'es' : w + 'es'; }).join(' '); };
+  const pnom = (pa, id) => ((pa.personas || []).find(x => x.id === id) || {}).n || '?';
+  const yAnd = l => l.length < 2 ? (l[0] || '') : l.slice(0, -1).join(', ') + ' y ' + l[l.length - 1];
+  async function bebidas(tid) { try { return toObjs(await call('list', { e: 'Productos', g: 0, f: { tienda_id: tid, categoria_id: 'c3' }, q: '', s: '', d: 1, n: 12, p: 1 })).recs; } catch (e) { return []; } }
+
+  async function configurarPartida(tid, rid, mesaN) {
+    if (!S.user) { toast('Ingresa o crea tu cuenta para jugar, o escanea el QR de la mesa.', 'info'); openAuth('login'); return; }
+    const prods = await bebidas(tid);
+    const cerveza = prods.find(p => /cerveza/i.test(p.nombre)) || prods[0] || null;
+    const st = { juego: 'bola8', fmt: '1v1', a: 5, ap: 'nada', pid: cerveza ? cerveza.id : '', cant: 2, valor: 5000, mesa: 'todos', una: true,
+      personas: [{ n: (S.user.nombre || 'Yo').split(' ')[0], juega: true, wa: S.user.temporal ? S.user.telefono : '' }, { n: 'Jugador 2', juega: true, wa: '' }] };
+    const box = openModal(mHead('Nueva partida · ' + mesaN, 'clock') + `<div class="mb mq5-cfg w614-cfg"></div>`, { wide: true });
+    const mb = $q('.mb', box);
+    const ajustar = () => { // el número de jugadores sigue al formato
+      const f = FMT(st.fmt); let j = st.personas.filter(x => x.juega).length;
+      while (j < f[3]) { const libre = st.personas.find(x => !x.juega); if (libre) libre.juega = true; else st.personas.push({ n: 'Jugador ' + (st.personas.length + 1), juega: true, wa: '' }); j++; }
+      if (j > f[4]) { st.personas.filter(x => x.juega).slice(f[4]).forEach(x => { x.juega = false; }); }
+      if (st.ap === 'producto' && !box._cantTocada) st.cant = st.fmt === '2v2' ? 4 : st.personas.filter(x => x.juega).length;
+    };
+    const leer = () => { $qa('[data-pn]', mb).forEach(i => { st.personas[+i.dataset.pn].n = i.value; }); $qa('[data-pw]', mb).forEach(i => { st.personas[+i.dataset.pw].wa = i.value; }); const v = $q('#w614V', mb); if (v) st.valor = Number(v.value.replace(/\D/g, '')) || 0; };
+    const prod = () => prods.find(p => p.id === st.pid);
+    const resumen = () => {
+      const pr = prod(); const quien = st.fmt === '2v2' ? 'la pareja que pierde' : st.fmt === 'todos' ? 'el último' : 'el que pierde';
+      const a = st.ap === 'producto' && pr ? `Cada partida: ${quien} paga ${st.cant} ${H(plural(pr.nombre.toLowerCase(), st.cant))} (${money5(st.cant * pr.precio)}).` : st.ap === 'dinero' ? `Cada partida: ${quien} paga ${money5(st.valor)}.` : 'Juegan de amistad: nadie paga por perder.';
+      return `${a}${st.ap === 'dinero' ? ' El dinero es entre ustedes: Wuaki solo lo anota, no va a la cuenta del negocio.' : ''} ${st.mesa === 'perdedor' ? 'El tiempo de la mesa lo paga ' + (st.fmt === '1v1' || st.fmt === '2v2' ? 'quien pierda la serie.' : 'el que más partidas pierda.') : 'El tiempo de la mesa se reparte entre todos.'} ${st.una ? 'Todo va a una sola cuenta.' : 'Cada quien lleva su cuenta.'}`;
+    };
+    const chips = (id, lista, val) => `<div class="row wrap" id="${id}">${lista.map(x => `<button type="button" class="mq5-chip ${String(x[0]) === String(val) ? 'on' : ''}" data-v="${H(x[0])}">${H(x[1])}</button>`).join('')}</div>`;
+    const pintar = () => {
+      const f = FMT(st.fmt); const serie = st.fmt === '1v1' || st.fmt === '2v2'; const pr = prod();
+      mb.innerHTML = `<label>Juego</label>${chips('cfJ', JUEGOS, st.juego)}
+        <label>Formato</label>${chips('cfM', FORMATOS, st.fmt)}<p class="w614-ay">${H(f[2])}</p>
+        <label>Personas en la mesa <small>${f[3] === f[4] ? 'juegan ' + f[3] : 'juegan de ' + f[3] + ' a ' + f[4]}${st.fmt === '2v2' ? ' · 1 y 2 contra 3 y 4' : ''}</small></label>
+        <div class="w614-per">${st.personas.map((p, i) => `<div class="w614-pf ${p.juega ? '' : 'nojuega'}"><span class="n">${i + 1}</span><input type="text" maxlength="18" data-pn="${i}" value="${H(p.n)}" aria-label="Nombre ${i + 1}"><input type="tel" inputmode="numeric" maxlength="10" data-pw="${i}" value="${H(p.wa || '')}" placeholder="WhatsApp (opcional)" aria-label="WhatsApp de ${H(p.n)}"><button type="button" class="mq5-chip ${p.juega ? 'on' : ''}" data-juega="${i}">${p.juega ? 'Juega' : 'No juega'}</button>${i > 0 ? `<button type="button" class="w614-x" data-quita="${i}" aria-label="Quitar">×</button>` : '<span></span>'}</div>`).join('')}</div>
+        ${st.personas.length < 10 ? '<button type="button" class="mq5-btn ghost sm" data-mas>+ Agregar persona</button>' : ''}
+        <p class="w614-ay">Anota también a quien acompaña sin jugar: así su consumo queda en su cuenta.</p>
+        ${serie ? `<label>¿A cuántas partidas?</label>${chips('cfA', [[3, 'A 3'], [5, 'A 5'], [7, 'A 7']], st.a)}` : ''}
+        <label>¿Qué se juega en cada partida?</label>${chips('cfP', [['nada', 'Nada · amistoso'], ['producto', 'Algo de la carta'], ['dinero', 'Dinero']], st.ap)}
+        ${st.ap === 'producto' ? (prods.length ? `<div class="w614-apu">${chips('cfPr', prods.map(p => [p.id, p.nombre + ' · ' + money5(p.precio)]), st.pid)}<div class="w614-cant"><span>Cantidad por partida</span><button type="button" data-cant="-1">−</button><b>${st.cant}</b><button type="button" data-cant="1">+</button>${pr ? `<span class="mut">= ${money5(st.cant * pr.precio)}</span>` : ''}</div></div>` : '<p class="mut">Este negocio no tiene bebidas en la carta.</p>') : ''}
+        ${st.ap === 'dinero' ? `<div class="w614-apu"><label for="w614V" style="margin:0">Valor por partida</label><input id="w614V" type="text" inputmode="numeric" value="${st.valor}"></div>` : ''}
+        <label>El tiempo de la mesa</label>${chips('cfT', [['todos', 'Lo pagan todos'], ['perdedor', serie ? 'Lo paga quien pierda' : 'Lo paga el que más pierda']], st.mesa)}
+        <label>La cuenta</label>${chips('cfU', [['1', 'Una sola cuenta'], ['0', 'Cada quien su cuenta']], st.una ? '1' : '0')}
+        <div class="w614-res">${resumen()}</div>
+        <p class="mut" style="font-size:12.5px;margin:10px 0 0">El tiempo empieza a contar al abrir la mesa. Todo esto se puede cambiar después desde el marcador o con la mesera.</p>
+        <div class="ffoot" style="margin-top:14px"><span class="grow"></span><button class="mq5-btn lime" id="cfGo">Empezar a jugar</button></div>`;
+    };
+    ajustar(); pintar();
+    mb.addEventListener('input', e => { if (e.target.matches('[data-pn],[data-pw],#w614V')) { leer(); const r = $q('.w614-res', mb); if (r) r.innerHTML = resumen(); } });
+    mb.addEventListener('click', bien(async e => {
+      const c = e.target.closest('.mq5-chip[data-v]');
+      if (c) { leer(); const g = c.parentNode.id, v = c.dataset.v;
+        if (g === 'cfJ') st.juego = v; if (g === 'cfM') { st.fmt = v; ajustar(); } if (g === 'cfA') st.a = +v; if (g === 'cfP') { st.ap = v; if (v === 'producto') ajustar(); } if (g === 'cfPr') st.pid = v; if (g === 'cfT') st.mesa = v; if (g === 'cfU') st.una = v === '1';
+        pintar(); return; }
+      const jg = e.target.closest('[data-juega]'); if (jg) { leer(); const p = st.personas[+jg.dataset.juega]; const f = FMT(st.fmt); const n = st.personas.filter(x => x.juega).length; if (p.juega && n <= f[3]) { toast(`En «${f[1]}» juegan ${f[3] === f[4] ? f[3] : 'mínimo ' + f[3]}.`, 'info'); return; } if (!p.juega && n >= f[4]) { toast(`En «${f[1]}» juegan máximo ${f[4]}.`, 'info'); return; } p.juega = !p.juega; if (!box._cantTocada) ajustar(); pintar(); return; }
+      const qt = e.target.closest('[data-quita]'); if (qt) { leer(); st.personas.splice(+qt.dataset.quita, 1); ajustar(); pintar(); return; }
+      if (e.target.closest('[data-mas]')) { leer(); const f = FMT(st.fmt); const n = st.personas.filter(x => x.juega).length; st.personas.push({ n: 'Persona ' + (st.personas.length + 1), juega: n < f[4] && (st.fmt === 'rueda' || st.fmt === 'todos'), wa: '' }); if (!box._cantTocada) ajustar(); pintar(); const ins = $qa('[data-pn]', mb); const u = ins[ins.length - 1]; if (u) { u.focus(); u.select(); } return; }
+      const ct = e.target.closest('[data-cant]'); if (ct) { leer(); box._cantTocada = true; st.cant = Math.max(1, Math.min(12, st.cant + Number(ct.dataset.cant))); pintar(); return; }
       if (e.target.closest('#cfGo')) {
-        const b = e.target.closest('#cfGo'); b.disabled = true; b.textContent = 'Abriendo la mesa…';
+        leer(); const b = e.target.closest('#cfGo'); const pr = prod();
+        const malWa = st.personas.find(p => p.wa && !/^3\d{9}$/.test(p.wa.replace(/\D/g, ''))); if (malWa) { toast('El WhatsApp de ' + (malWa.n || 'una persona') + ' debe tener 10 dígitos y empezar por 3.', 'err'); return; }
+        b.disabled = true; b.textContent = 'Abriendo la mesa…';
         try {
-          const pa = await call('mq.partida.iniciar', { tienda_id: tid, recurso_id: rid, juego: $q('#cfJ .on', box).dataset.v, modo: $q('#cfM .on', box).dataset.v, jugadores: $qa('#cfN input', box).map(i => i.value.trim()), a_cuantas: $q('#cfA .on', box).dataset.v, apuesta: $q('#cfP .on', box).dataset.v });
+          const pa = await call('mq.partida.iniciar', { tienda_id: tid, recurso_id: rid, juego: st.juego, formato: st.fmt, personas: st.personas.map(p => ({ n: p.n.trim(), juega: p.juega, wa: p.wa })), a_cuantas: st.a, una: st.una,
+            ap: { tipo: st.ap, pid: st.ap === 'producto' && pr ? pr.id : '', n: pr ? pr.nombre : '', p: pr ? Number(pr.precio) : 0, cant: st.cant, valor: st.valor, mesa: st.mesa } });
           sonar('exito'); closeModal(); location.hash = '#/partida/' + pa.id;
         } catch (er) { b.disabled = false; b.textContent = 'Empezar a jugar'; toast(er.message, 'err'); if (/libre/.test(er.message)) { closeModal(); route(); } }
       }
     }));
   }
-  const JUEGO_N = { bola8: 'Bola 8', bola9: 'Bola 9', carambola: 'Carambola' };
-  function marcadorHtml(pa, tv) {
-    const dos = pa.modo === '2v2'; const eq = dos ? [[0, 1], [2, 3]] : [[0], [1]];
-    const pts = eq.map(g => pa.jugadores[g[0]].g); const nom = eq.map(g => g.map(i => pa.jugadores[i].n).join(' y '));
-    const lider = pts[0] === pts[1] ? -1 : (pts[0] > pts[1] ? 0 : 1);
-    const meta = pa.a_cuantas; const gano = pts.findIndex(p => p >= meta);
-    const estado = gano >= 0 ? `🏆 ¡Ganó ${H(nom[gano])}! ${pa.apuesta ? '· ' + H(pa.apuesta) + ': ' + H(nom[1 - gano]) : ''}` : lider < 0 ? (pts[0] ? 'Van empatados' : 'Empieza la partida') : `Va ganando ${H(nom[lider])} · ${pts[lider]} a ${pts[1 - lider]}`;
-    return `<div class="mq5-score ${tv ? 'mq5-tv' : ''}"><h2>${H(pa.mesa)} · ${H(JUEGO_N[pa.juego] || pa.juego)}</h2>
-      <div class="meta"><span>${dos ? '2 contra 2' : '1 contra 1'}</span><span>A ${meta}</span><span>${ic('clock', 'sm')} ${pa.min} min</span>${pa.apuesta ? `<span>${H(pa.apuesta)}</span>` : ''}</div>
-      <div class="mq5-pl">${eq.map((g, k) => `<div class="mq5-p ${lider === k ? 'lider' : lider >= 0 ? 'pierde' : ''}"><span class="st">${lider === k ? 'Va ganando' : lider < 0 ? 'Empate' : 'Va perdiendo'}</span><span class="nm">${H(nom[k])}</span><span class="num">${pts[k]}</span>${tv || pa.cuenta_enviada ? '' : `<span class="pm"><button data-pt="${g[0]}" data-d="-1" aria-label="Quitar partida">−</button><button class="plus" data-pt="${g[0]}" data-d="1" aria-label="Sumar partida">+</button></span>`}</div>`).join('')}</div>
-      <div class="mq5-estado">${estado}</div></div>`;
+
+  /* ---------- marcador según el formato ---------- */
+  function rankHtml(pa) {
+    const jg = (pa.personas || []).filter(x => x.juega); const h = pa.hist || [];
+    const g = id => h.filter(x => (x.gana || []).includes(id)).length, p = id => h.filter(x => (x.pierde || []).includes(id)).length;
+    const l = jg.map(x => ({ x, g: g(x.id), p: p(x.id) })).sort((a, b) => b.g - a.g || a.p - b.p);
+    return `<div class="w614-rank">${l.map((r, i) => `<div class="${i === 0 && r.g ? 'w6top' : ''}"><span class="w6ps">${i + 1}</span><span class="w6nm">${H(r.x.n)}</span><span>${r.g} gan.</span><span class="w6pd">${r.p} perd.</span></div>`).join('')}</div>`;
   }
-  function cuentaHtml(c) {
+  function apTxt(pa, gana) { const a = pa.ap || {}; return a.tipo === 'producto' ? `${a.cant} ${plural(String(a.n || '').toLowerCase(), a.cant)}` : a.tipo === 'dinero' ? money5(a.valor) + (gana && gana.length ? ' a ' + yAnd(gana.map(id => pnom(pa, id))) : '') : ''; }
+  function marcadorHtml(pa, tv, st) {
+    st = st || {}; const f = FMT(pa.formato || pa.modo); const fin = pa.gano_serie; const bloq = tv || pa.cuenta_enviada;
+    const cab = `<h2>${H(pa.mesa)} · ${H(JUEGO_N[pa.juego] || pa.juego)}</h2><div class="meta"><span>${H(f[1])}</span>${pa.formato === '1v1' || pa.formato === '2v2' ? `<span>A ${pa.a_cuantas}${pa.serie > 1 ? ' · serie ' + pa.serie : ''}</span>` : `<span>${(pa.hist || []).length} partidas</span>`}<span>${ic('clock', 'sm')} ${pa.min} min</span>${pa.apuesta ? `<span>${H(pa.apuesta)}</span>` : ''}</div>`;
+    let cuerpo = '', estado = '';
+    if (pa.formato === 'rueda') {
+      const m = pa.enmesa || []; const ult = (pa.hist || []).slice(-1)[0];
+      cuerpo = `<div class="mq5-pl">${m.map((id, k) => `<div class="mq5-p ${k === 0 && ult ? 'lider' : ''}"><span class="st">${k === 0 && ult ? 'Se queda en la mesa' : 'Entra a jugar'}</span><span class="nm">${H(pnom(pa, id))}</span>${bloq ? '' : `<button class="w614-gana" data-gana="${H(id)}">Ganó ${H(pnom(pa, id))}</button>`}</div>`).join('')}</div>
+        <div class="w614-fila">${ic('users', 'sm')} Esperan turno: <b>${(pa.fila || []).map(id => H(pnom(pa, id))).join(' → ') || '—'}</b></div>${rankHtml(pa)}`;
+      estado = ult ? `Partida ${ult.n}: ganó ${H(pnom(pa, ult.gana[0]))}, sale ${H(pnom(pa, ult.pierde[0]))}${apTxt(pa) ? ' y paga ' + H(apTxt(pa, ult.gana)) : ''}.` : 'Toca quién ganó cada partida.';
+    } else if (pa.formato === 'todos') {
+      const jg = (pa.personas || []).filter(x => x.juega); const ord = st.orden || []; const ult = (pa.hist || []).slice(-1)[0];
+      cuerpo = bloq ? rankHtml(pa) : `<div class="w614-orden"><b>Partida ${(pa.hist || []).length + 1}: toca a cada uno en el orden en que quedó</b><div class="w614-pos">${jg.map(x => { const i = ord.indexOf(x.id); return `<button data-pos="${H(x.id)}" class="${i >= 0 ? 'on' : ''} ${i >= 0 && i === jg.length - 1 ? 'ult' : ''}"><span class="pz">${i >= 0 ? (i + 1) + '.º' : '·'}</span>${H(x.n)}${i >= 0 && i === jg.length - 1 && apTxt(pa) ? `<small>paga ${H(apTxt(pa))}</small>` : ''}</button>`; }).join('')}</div>
+        <div class="row" style="gap:8px;justify-content:center">${ord.length ? '<button class="mq5-btn ghost sm" data-limpia>Borrar</button>' : ''}<button class="mq5-btn lime" data-guarda ${ord.length === jg.length ? '' : 'disabled'}>Guardar partida</button></div></div>${rankHtml(pa)}`;
+      estado = ult ? `Partida ${ult.n}: ${ult.pos.map((id, i) => (i + 1) + '.º ' + H(pnom(pa, id))).join(', ')}${apTxt(pa) ? ' · ' + H(pnom(pa, ult.pierde[0])) + ' paga ' + H(apTxt(pa, ult.gana)) : ''}.` : (bloq ? '' : 'Al terminar cada partida, marca los puestos.');
+    } else {
+      const dos = pa.formato === '2v2'; const eq = dos ? [[0, 1], [2, 3]] : [[0], [1]];
+      const pts = eq.map(g => (pa.jugadores[g[0]] || {}).g || 0); const nom = eq.map(g => g.map(i => (pa.jugadores[i] || {}).n).join(' y '));
+      const lider = pts[0] === pts[1] ? -1 : (pts[0] > pts[1] ? 0 : 1);
+      const lab = k => fin >= 0 ? (fin === k ? 'Ganó' : 'Perdió') : lider === k ? 'Va ganando' : lider < 0 ? 'Empate' : 'Va perdiendo';
+      cuerpo = `<div class="mq5-pl">${eq.map((g, k) => `<div class="mq5-p ${(fin >= 0 ? fin === k : lider === k) ? 'lider' : (fin >= 0 || lider >= 0) ? 'pierde' : ''}"><span class="st">${lab(k)}</span><span class="nm">${H(nom[k])}</span><span class="num">${pts[k]}</span>${bloq ? '' : `<span class="pm"><button data-pt="${g[0]}" data-d="-1" aria-label="Quitar partida">−</button>${fin >= 0 ? '' : `<button class="plus" data-pt="${g[0]}" data-d="1" aria-label="Sumar partida">+</button>`}</span>`}</div>`).join('')}</div>`;
+      estado = fin >= 0 ? `🏆 ¡${dos ? 'Ganaron' : 'Ganó'} ${H(nom[fin])}!${(pa.ap || {}).mesa === 'perdedor' ? ' · El tiempo de la mesa lo ' + (dos ? 'pagan ' : 'paga ') + H(nom[1 - fin]) : ''}` : lider < 0 ? (pts[0] ? 'Van empatados' : 'Empieza la partida') : `Va ganando ${H(nom[lider])} · ${pts[lider]} a ${pts[1 - lider]}`;
+      if (fin >= 0 && !bloq) estado += `<div style="margin-top:10px"><button class="mq5-btn lime sm" data-revancha>Jugar la revancha</button></div>`;
+    }
+    const hist = (pa.hist || []).length && !tv ? `<details class="w614-hist"><summary>Partidas jugadas (${pa.hist.length})${bloq ? '' : ' · <span data-deshacer>Deshacer la última</span>'}</summary>${pa.hist.slice().reverse().map(h => `<div><b>${h.n}</b> ${h.pos ? h.pos.map((id, i) => (i + 1) + '.º ' + H(pnom(pa, id))).join(' · ') : 'Ganó ' + H(yAnd(h.gana.map(id => pnom(pa, id)))) + ' · perdió ' + H(yAnd(h.pierde.map(id => pnom(pa, id))))}${apTxt(pa) ? ` <span class="mut">→ ${H(yAnd(h.pierde.map(id => pnom(pa, id))))} ${h.pierde.length > 1 ? 'pagan' : 'paga'} ${H(apTxt(pa, h.gana))}</span>` : ''}</div>`).join('')}</details>` : '';
+    return `<div class="mq5-score ${tv ? 'mq5-tv' : ''}">${cab}${cuerpo}<div class="mq5-estado">${estado}</div>${deudasHtml(pa)}${hist}</div>`;
+  }
+  function deudasHtml(pa) {
+    const d = pa.deudas || []; if (!d.length) return '';
+    const sal = {}; d.forEach(x => { x.de.forEach(i => { sal[i] = (sal[i] || 0) - x.valor / x.de.length; }); (x.a || []).forEach(i => { sal[i] = (sal[i] || 0) + x.valor / Math.max(1, x.a.length); }); });
+    const l = Object.keys(sal).filter(k => Math.round(sal[k])).sort((a, b) => sal[a] - sal[b]);
+    return `<div class="w614-deu"><b>Apuesta en dinero · entre ustedes</b><span>${l.map(k => `${H(pnom(pa, k))} <b class="${sal[k] < 0 ? 'm' : 'p'}">${sal[k] < 0 ? 'debe' : 'recibe'} ${money5(Math.abs(Math.round(sal[k])))}</b>`).join(' · ')}</span><small>No va a la cuenta del negocio: Wuaki solo lo anota.</small></div>`;
+  }
+  /* ---------- la cuenta repartida ---------- */
+  function partesHtml(c, opc) {
+    opc = opc || {}; if (!c || !c.partes) return '';
+    return `<div class="w614-partes">${c.partes.map(p => `<details class="w614-pt ${p.pagado ? 'pago' : ''}" ${opc.abiertas ? 'open' : ''}><summary><span class="av">${H(String(p.n).slice(0, 1).toUpperCase())}</span><b>${H(p.n)}</b><span class="grow"></span>${p.pagado ? '<span class="ok">Pagó</span>' : ''}<b>${money5(p.monto)}</b></summary>${p.lineas.map(l => `<div class="r"><span>${H(l[0])}</span><span>${money5(l[1])}</span></div>`).join('')}
+      ${opc.staff ? `<div class="row wrap" style="gap:6px;margin-top:8px">${p.pagado ? `<button class="mq5-btn ghost sm" data-w614-nopag="${H(p.id)}">Quitar el pago</button>` : `<button class="mq5-btn lime sm" data-w614-pag="${H(p.id)}" data-m="efectivo">Pagó en efectivo</button><button class="mq5-btn sm" data-w614-pag="${H(p.id)}" data-m="nequi">Pagó por Nequi</button>`}${p.wa ? `<a class="mq5-btn ghost sm" target="_blank" rel="noopener" data-w614-wa href="${H(waLink(opc.pa, opc.tienda, p))}">${ic('chat', 'sm')} Enviar por WhatsApp</a>` : `<span class="w614-addwa"><input type="tel" inputmode="numeric" maxlength="10" placeholder="WhatsApp de ${H(p.n)}" data-w614-wan="${H(p.id)}"><button class="mq5-btn ghost sm" data-w614-wag="${H(p.id)}">Guardar</button></span>`}</div>` : ''}</details>`).join('')}
+      ${c.falta ? `<div class="w614-falta">${c.falta > 0 ? 'Faltan ' + money5(c.falta) + ' por repartir' : 'Se repartieron ' + money5(-c.falta) + ' de más'}</div>` : ''}</div>`;
+  }
+  function cuentaHtml(c, opc) {
+    const cc = c && c.partes ? c : null;
     return `<div class="mq5-cuenta"><b style="font-size:16px">Cuenta de la ${H(c.mesa)}</b>
       <div class="r"><span>Tiempo de mesa · ${c.tiempo_min} min</span><b>${money5(c.valor_tiempo)}</b></div>
-      ${(c.items || []).map(i => `<div class="r"><span>${i.c}× ${H(i.n)}</span><b>${money5(i.p * i.c)}</b></div>`).join('')}
-      <div class="r t"><span>Total</span><span>${money5(c.total)}</span></div></div>`;
+      ${(c.items || []).map(i => `<div class="r"><span>${i.c}× ${H(i.n)}${i.ap ? ' · apuesta' : ''}</span><b>${money5(i.p * i.c)}</b></div>`).join('')}
+      <div class="r t"><span>Total</span><span>${money5(cc ? cc.total : c.total)}</span></div>
+      ${cc && cc.partes.length > 1 ? `<div class="w614-sub">${H((REPARTOS.find(r => r[0] === cc.reparto) || [, ''])[1])} · ${cc.partes.length} ${cc.partes.length === 1 ? 'persona' : 'personas'}</div>${partesHtml(cc, opc)}` : ''}</div>`;
   }
+  function waLink(pa, tienda, p) {
+    const txt = `Hola ${p.n}, esta es tu parte de la cuenta en ${tienda || 'el billar'} (${pa.mesa}):\n` + p.lineas.map(l => `• ${l[0]}: ${money(l[1])}`).join('\n') + `\nTotal: ${money(p.monto)}\nPuedes pagar en caja o por Nequi. ¡Gracias por jugar! · Enviado con Wuaki`;
+    return 'https://wa.me/57' + String(p.wa).replace(/\D/g, '') + '?text=' + encodeURIComponent(txt);
+  }
+  function repartoHtml(pa, st) {
+    const c = pa.c614 || {}; const r = (st && st.rep) || c.reparto || 'cada'; const q = (st && st.quienes) || ((pa.reparto || {}).quienes) || [];
+    const man = (st && st.montos) || ((pa.reparto || {}).montos) || {};
+    return `<div class="w614-rep"><b>¿Cómo pagan?</b><div class="row wrap" style="gap:6px;margin-top:8px">${REPARTOS.map(x => `<button class="mq5-chip ${x[0] === r ? 'on' : ''}" data-rep="${x[0]}">${x[1]}</button>`).join('')}</div>
+      ${r === 'algunos' ? `<p class="w614-ay">¿Quiénes pagan? La cuenta se divide igual entre ellos.</p><div class="row wrap" style="gap:6px">${pa.personas.map(p => `<button class="mq5-chip ${q.includes(p.id) ? 'on' : ''}" data-quien="${H(p.id)}">${H(p.n)}</button>`).join('')}</div>` : ''}
+      ${r === 'manual' ? `<p class="w614-ay">Escribe cuánto pone cada uno. Total: ${money5(c.total)}.</p><div class="w614-man">${pa.personas.map(p => `<label><span>${H(p.n)}</span><input type="text" inputmode="numeric" data-man="${H(p.id)}" value="${H(man[p.id] || '')}" placeholder="$ 0"></label>`).join('')}</div>` : ''}
+      ${r === 'cada' ? `<p class="w614-ay">Cada uno paga lo que pidió y lo que perdió en la apuesta; lo pedido para todos se divide igual.${(pa.ap || {}).mesa === 'perdedor' ? ' El tiempo lo paga quien perdió.' : ' El tiempo se divide entre todos.'}</p>` : ''}
+      ${r !== (c.reparto || 'cada') || r === 'algunos' || r === 'manual' ? '<button class="mq5-btn lime sm" style="margin-top:10px" data-rep-ok>Aplicar</button>' : ''}</div>`;
+  }
+
   let temp = null;
   async function vPartida(main, id, tv) {
-    clearInterval(temp); const hash0 = location.hash; let consumo = [];
+    clearInterval(temp); const hash0 = location.hash; let consumo = []; const st = { para: [], orden: [] };
     main.innerHTML = '<div class="skel" style="height:300px"></div>';
-    async function pintar(pa) {
+    let pa = null;
+    async function pintar() {
       if (location.hash !== hash0) { clearInterval(temp); return; }
       if (!pa) { main.innerHTML = `<div class="empty">${ic('clock')}<p>Esta partida ya terminó.</p><a class="mq5-btn lime" href="#/tiendas">Volver a los negocios</a></div>`; clearInterval(temp); return; }
       const t = main._t || (main._t = await nombreTienda(pa.tienda_id));
-      if (!consumo.length && !tv) { try { consumo = toObjs(await call('list', { e: 'Productos', g: 0, f: { tienda_id: pa.tienda_id, categoria_id: 'c3' }, q: '', s: '', d: 1, n: 8, p: 1 })).recs; } catch (e) { } }
-      const url = BASEURL() + '#/marcador/' + pa.id;
-      if (tv) { main.innerHTML = `<div style="max-width:1100px;margin:0 auto;padding:8px">${marcadorHtml(pa, true)}${pa.cuenta_enviada && pa.destino === 'pantalla' ? '<div style="margin-top:14px">' + cuentaHtml(pa.cuenta_enviada) + '</div>' : ''}<p class="mut" style="text-align:center">Pantalla del marcador · ${H(t.nombre)}</p></div>`; return; }
-      const dueno = pa.cliente_id === (S.user && S.user.id);
-      main.innerHTML = `<div style="max-width:620px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:110px">
+      if (!consumo.length && !tv) consumo = await bebidas(pa.tienda_id);
+      if (tv) { main.innerHTML = `<div style="max-width:1100px;margin:0 auto;padding:8px">${marcadorHtml(pa, true)}${pa.cuenta_enviada && pa.destino === 'pantalla' ? '<div style="margin-top:14px">' + cuentaHtml(pa.c614) + '</div>' : ''}<p class="mut" style="text-align:center">Pantalla del marcador · ${H(t.nombre)}</p></div>`; return; }
+      const per = pa.personas || []; st.para = st.para.filter(x => per.some(p => p.id === x));
+      const para = st.para.length ? st.para : per.map(p => p.id);
+      const mios = (pa.consumo || []).filter(i => !i.din);
+      const porPersona = per.map(p => ({ p, it: mios.filter(i => (i.de || []).length === 1 && i.de[0] === p.id) })).filter(x => x.it.length);
+      const compartido = mios.filter(i => !i.de || i.de.length !== 1);
+      const lineaC = i => `<div class="w614-ci"><span>${i.c}× ${H(i.n)}${i.ap ? ` <em>apuesta partida ${i.k}</em>` : ''}</span>${!i.ap && !pa.cuenta_enviada ? `<button data-menos="${H(i.id)}" data-de="${H((i.de || []).join(','))}" aria-label="Quitar uno">−</button>` : ''}</div>`;
+      const inv = S.user && S.user.temporal;
+      main.innerHTML = `<div style="max-width:640px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:110px">
         <div class="row" style="gap:8px"><a class="mq5-btn ghost sm" href="#/t/${H(pa.tienda_id)}">${ic('left', 'sm')} ${H(t.nombre)}</a><span class="grow"></span><button class="mq5-btn ghost sm" data-qr>${ic('qr', 'sm')} Ver en otra pantalla</button></div>
-        ${marcadorHtml(pa, false)}
-        ${pa.cuenta_enviada ? `<div>${cuentaHtml(pa.cuenta_enviada)}<p class="mut" style="margin:8px 0 0;text-align:center">${pa.destino === 'mesera' ? 'La mesera te muestra la cuenta en su tablet.' : 'Cuenta enviada a la pantalla de tu mesa.'} Págala en caja o con Nequi.</p></div>`
-        : `<div class="mq5-card" style="padding:12px"><b>Pide algo para tomar</b><div class="row wrap" style="gap:8px;margin-top:8px">${consumo.map(c => `<button class="mq5-chip" data-cons="${H(c.id)}" data-n="${H(c.nombre)}" data-p="${Number(c.precio)}">+ ${H(c.nombre)} · ${money5(c.precio)}</button>`).join('') || '<span class="mut">Sin productos disponibles</span>'}</div>
-          ${pa.consumo.length ? `<div class="mut" style="margin-top:8px;font-size:13px">En tu cuenta: ${pa.consumo.map(i => i.c + '× ' + H(i.n)).join(', ')}</div>` : ''}</div>
-          ${pa.cuenta_pedida ? `<div class="mq5-mesa-b" style="justify-content:center">${ic('clock', 'sm')} Pediste la cuenta. En un momento te la llevan.</div>` : `<button class="mq5-btn lime" style="padding:15px;font-size:16px" data-cuenta>Pedir la cuenta</button>`}`}
-        <p class="mut" style="text-align:center;font-size:12.5px;margin:0">Cada jugador puede llevar su marcador en su celular escaneando el QR de «Ver en otra pantalla».</p></div>`;
-      main.dataset.pa = JSON.stringify(pa);
+        ${inv ? `<div class="w614-inv">${ic('user', 'sm')} Entraste como invitado: ${H(S.user.nombre)} · ${H(S.user.telefono)}. Tus datos se borran el ${H(S.user.expira)} si no creas tu cuenta.</div>` : ''}
+        ${marcadorHtml(pa, false, st)}
+        ${pa.cuenta_enviada ? `<div>${cuentaHtml(pa.c614)}<p class="mut" style="margin:8px 0 0;text-align:center">${pa.destino === 'mesera' ? 'La mesera te muestra la cuenta en su celular.' : pa.destino === 'whatsapp' ? 'Te llegó tu parte por WhatsApp.' : 'Cuenta enviada a la pantalla de tu mesa.'} Págala en caja o con Nequi.</p></div>`
+        : `<div class="mq5-card w614-pide"><b>Pide algo para tomar</b><div class="w614-para"><span>¿Para quién?</span><button class="mq5-chip ${st.para.length ? '' : 'on'}" data-para="">Para todos</button>${per.map(p => `<button class="mq5-chip ${st.para.includes(p.id) ? 'on' : ''}" data-para="${H(p.id)}">${H(p.n)}</button>`).join('')}</div>
+            <div class="row wrap" style="gap:8px;margin-top:8px">${consumo.map(c => `<button class="mq5-chip" data-cons="${H(c.id)}" data-n="${H(c.nombre)}" data-p="${Number(c.precio)}">+ ${H(c.nombre)} · ${money5(c.precio)}</button>`).join('') || '<span class="mut">Sin productos disponibles</span>'}</div>
+            ${mios.length ? `<div class="w614-cons">${porPersona.map(x => `<div class="w614-cg"><b>${H(x.p.n)}</b>${x.it.map(lineaC).join('')}</div>`).join('')}${compartido.length ? `<div class="w614-cg"><b>${compartido.every(i => !i.de || i.de.length === per.length) ? 'Para todos' : 'Compartido'}</b>${compartido.map(i => lineaC(i).replace('</span>', ` <small class="mut">· ${H(yAnd((i.de || []).map(id => pnom(pa, id))))}</small></span>`)).join('')}</div>` : ''}</div>` : ''}
+            <button class="mq5-btn ghost sm" style="margin-top:10px" data-persona-mas>+ Llegó alguien más</button></div>
+          ${per.length > 1 ? `<div class="mq5-card" style="padding:12px">${repartoHtml(pa, st)}<div style="margin-top:12px">${partesHtml(pa.c614)}</div><div class="r w614-tot"><span>Total de la mesa hasta ahora</span><b>${money5((pa.c614 || {}).total)}</b></div></div>` : ''}
+          ${pa.cuenta_pedida ? `<div class="mq5-mesa-b" style="justify-content:center">${ic('clock', 'sm')} Pediste la cuenta${pa.recibir === 'whatsapp' ? ' por WhatsApp' : pa.recibir === 'mesera' ? ' con la mesera' : ''}. En un momento te la llevan.</div>`
+            : `<div class="mq5-card w614-pedir"><b>Pedir la cuenta</b><p class="w614-ay">¿Cómo quieren recibirla?</p><div class="row wrap" style="gap:8px">${[['mesera', 'Que la traiga la mesera'], ['pantalla', 'En la pantalla de la mesa'], ['whatsapp', 'Por WhatsApp']].map(x => `<button class="mq5-chip ${(st.recibir || (per.some(p => p.wa) ? 'whatsapp' : 'mesera')) === x[0] ? 'on' : ''}" data-recibir="${x[0]}">${x[1]}</button>`).join('')}</div>
+              ${(st.recibir || (per.some(p => p.wa) ? 'whatsapp' : 'mesera')) === 'whatsapp' && !per.some(p => p.wa) ? '<p class="w614-ay">Nadie de la mesa tiene WhatsApp anotado. Agrégalo con «Llegó alguien más» o la mesera lo anota.</p>' : ''}
+              <button class="mq5-btn lime" style="padding:15px;font-size:16px;margin-top:10px;width:100%" data-cuenta>Pedir la cuenta</button></div>`}`}
+        <p class="mut" style="text-align:center;font-size:12.5px;margin:0">Cada jugador puede seguir el marcador en su celular escaneando el QR de «Ver en otra pantalla».</p></div>`;
     }
-    async function cargar() { let pa = null; try { pa = await call('mq.partida.get', { id }); } catch (e) { } await pintar(pa); }
-    await cargar(); temp = setInterval(() => { if (location.hash !== hash0) { clearInterval(temp); return; } const ocupado = document.activeElement && document.activeElement.closest('[data-pt]'); if (!ocupado) cargar(); }, tv ? 2500 : 3500);
+    async function cargar() { try { pa = await call('mq.partida.get', { id }); } catch (e) { pa = null; } await pintar(); }
+    await cargar(); temp = setInterval(() => { if (location.hash !== hash0) { clearInterval(temp); return; } const a = document.activeElement; const ocupado = a && (a.closest('[data-pt]') || a.matches('input')) || st.orden.length || $q('.w614-hist[open]', main) || $q('.w614-pt[open]', main); if (!ocupado && !MODAL) cargar(); }, tv ? 2500 : 3500);
+    if (tv) return;
     main.onclick = bien(async e => {
-      const pt = e.target.closest('[data-pt]'); if (pt) { await call('mq.partida.punto', { id, idx: Number(pt.dataset.pt), d: Number(pt.dataset.d) }); sonar('aviso'); return cargar(); }
-      const cs = e.target.closest('[data-cons]'); if (cs) { await call('mq.partida.consumo', { id, item: { id: cs.dataset.cons, n: cs.dataset.n, p: Number(cs.dataset.p) } }); toast('Anotado en tu cuenta: ' + cs.dataset.n, 'ok'); return cargar(); }
-      if (e.target.closest('[data-cuenta]')) { await call('mq.partida.pedir', { id }); toast('Listo, ya avisamos al local.', 'ok'); return cargar(); }
-      if (e.target.closest('[data-qr]')) { const url = BASEURL() + '#/marcador/' + id; openModal(mHead('Ver el marcador en otra pantalla', 'qr') + `<div class="mb" style="text-align:center"><div style="width:220px;margin:0 auto">${qrSvg(url)}</div><p>Escanea con otro celular, una tablet o el televisor del local para ver el marcador en grande.</p><p class="mut" style="font-size:12.5px">La pantalla del local con este QR es una mejora que sigue después; por ahora se abre en cualquier navegador.</p><a class="mq5-btn lime" href="#/marcador/${H(id)}" data-close>Abrir pantalla grande</a></div>`); }
+      const pt = e.target.closest('[data-pt]'); if (pt) { pa = await call('mq.partida.punto', { id, idx: Number(pt.dataset.pt), d: Number(pt.dataset.d) }); sonar(pa.gano_serie >= 0 ? 'exito' : 'aviso'); return pintar(); }
+      const gn = e.target.closest('[data-gana]'); if (gn) { pa = await call('mq.partida.resultado', { id, gana: gn.dataset.gana }); sonar('aviso'); const u = pa.hist[pa.hist.length - 1]; toast(`Sale ${pnom(pa, u.pierde[0])}${apTxt(pa) ? ' y paga ' + apTxt(pa, u.gana) : ''}. Entra ${pnom(pa, pa.enmesa[1])}.`, 'ok'); return pintar(); }
+      const ps = e.target.closest('[data-pos]'); if (ps) { const k = ps.dataset.pos; const i = st.orden.indexOf(k); if (i >= 0) st.orden.splice(i, 1); else st.orden.push(k); return pintar(); }
+      if (e.target.closest('[data-limpia]')) { st.orden = []; return pintar(); }
+      if (e.target.closest('[data-guarda]')) { pa = await call('mq.partida.resultado', { id, pos: st.orden }); st.orden = []; sonar('aviso'); const u = pa.hist[pa.hist.length - 1]; toast(`Partida ${u.n} guardada${apTxt(pa) ? ': ' + pnom(pa, u.pierde[0]) + ' paga ' + apTxt(pa, u.gana) : ''}.`, 'ok'); return pintar(); }
+      if (e.target.closest('[data-deshacer]')) { e.preventDefault(); if (!confirm('¿Deshacer la última partida? Se quita también lo que se cargó por la apuesta.')) return; pa = await call('mq.partida.deshacer', { id }); toast('Se deshizo la última partida.', 'ok'); return pintar(); }
+      if (e.target.closest('[data-revancha]')) { pa = await call('mq.partida.revancha', { id }); toast('¡Revancha! El marcador vuelve a cero; la cuenta sigue igual.', 'ok'); return pintar(); }
+      const pr = e.target.closest('[data-para]'); if (pr) { const k = pr.dataset.para; if (!k) st.para = []; else { const i = st.para.indexOf(k); if (i >= 0) st.para.splice(i, 1); else st.para.push(k); } return pintar(); }
+      const cs = e.target.closest('[data-cons]'); if (cs) { pa = await call('mq.partida.consumo', { id, item: { id: cs.dataset.cons, n: cs.dataset.n, p: Number(cs.dataset.p) }, de: st.para }); toast(`Anotado: ${cs.dataset.n} para ${st.para.length ? yAnd(st.para.map(x => pnom(pa, x))) : 'todos'}.`, 'ok'); return pintar(); }
+      const mn = e.target.closest('[data-menos]'); if (mn) { const it = (pa.consumo || []).find(i => i.id === mn.dataset.menos && (i.de || []).join(',') === mn.dataset.de); pa = await call('mq.partida.consumo', { id, item: { id: mn.dataset.menos, n: it ? it.n : '', p: it ? it.p : 0 }, de: mn.dataset.de ? mn.dataset.de.split(',') : [], quitar: true }); return pintar(); }
+      if (e.target.closest('[data-persona-mas]')) return nuevaPersona();
+      const rp = e.target.closest('[data-rep]'); if (rp) { st.rep = rp.dataset.rep; if (st.rep === 'algunos' && !st.quienes) st.quienes = ((pa.reparto || {}).quienes || []).slice(); if (st.rep !== 'algunos' && st.rep !== 'manual') { pa = await call('mq.partida.reparto', { id, tipo: st.rep }); delete st.rep; } return pintar(); }
+      const qn = e.target.closest('[data-quien]'); if (qn) { st.quienes = st.quienes || []; const k = qn.dataset.quien; const i = st.quienes.indexOf(k); if (i >= 0) st.quienes.splice(i, 1); else st.quienes.push(k); return pintar(); }
+      if (e.target.closest('[data-rep-ok]')) { const montos = {}; $qa('[data-man]', main).forEach(i => { montos[i.dataset.man] = Number(i.value.replace(/\D/g, '')) || 0; }); st.montos = montos; pa = await call('mq.partida.reparto', { id, tipo: st.rep || (pa.c614 || {}).reparto, quienes: st.quienes || [], montos }); delete st.rep; toast('Listo, la cuenta quedó repartida.', 'ok'); return pintar(); }
+      const rc = e.target.closest('[data-recibir]'); if (rc) { st.recibir = rc.dataset.recibir; return pintar(); }
+      if (e.target.closest('[data-cuenta]')) { const rec = st.recibir || ((pa.personas || []).some(p => p.wa) ? 'whatsapp' : 'mesera'); pa = await call('mq.partida.pedir', { id, recibir: rec }); toast('Listo, ya avisamos al local.', 'ok'); return pintar(); }
+      if (e.target.closest('[data-qr]')) { const url = BASEURL() + '#/marcador/' + id; openModal(mHead('Ver el marcador en otra pantalla', 'qr') + `<div class="mb" style="text-align:center"><div style="width:220px;margin:0 auto">${qrSvg(url)}</div><p>Escanea con otro celular, una tablet o el televisor del local para ver el marcador en grande.</p><a class="mq5-btn lime" href="#/marcador/${H(id)}" data-close>Abrir pantalla grande</a></div>`); }
     });
+    main.oninput = e => { if (e.target.matches('[data-man]')) { const tot = $qa('[data-man]', main).reduce((a, i) => a + (Number(i.value.replace(/\D/g, '')) || 0), 0); const b = $q('[data-rep-ok]', main); if (b) b.textContent = 'Aplicar · ' + money5(tot) + ' de ' + money5((pa.c614 || {}).total); } };
+    function nuevaPersona() {
+      const box = openModal(mHead('Llegó alguien más', 'users') + `<div class="mb wk-form"><div class="fld"><label for="w614Nn">Nombre</label><input id="w614Nn" maxlength="18"></div><div class="fld"><label for="w614Nw">WhatsApp (opcional)</label><input id="w614Nw" type="tel" inputmode="numeric" maxlength="10" placeholder="3001234567"></div>${pa.formato === 'rueda' || pa.formato === 'todos' ? '<label class="row" style="gap:8px;margin:6px 0"><input type="checkbox" id="w614Nj" checked> También va a jugar</label>' : '<p class="mut" style="font-size:13px">En este formato juegan ' + (pa.formato === '2v2' ? '4' : '2') + '; la persona queda en la mesa para su consumo y la cuenta.</p>'}<div class="ffoot"><span class="grow"></span><button class="mq5-btn lime" id="w614Nok">Agregar</button></div></div>`);
+      setTimeout(() => { const i = $q('#w614Nn', box); if (i) i.focus(); }, 60);
+      $q('#w614Nok', box).onclick = bien(async () => { const wa = $q('#w614Nw', box).value.replace(/\D/g, ''); if (wa && !/^3\d{9}$/.test(wa)) { toast('El WhatsApp debe tener 10 dígitos y empezar por 3.', 'err'); return; } pa = await call('mq.partida.personas', { id, nueva: { n: $q('#w614Nn', box).value, wa, juega: !!($q('#w614Nj', box) || {}).checked } }); closeModal(); toast('Listo, ya está en la mesa.', 'ok'); pintar(); });
+    }
   }
   ROUTES.unshift([/^partida\/([\w-]+)$/, (m, id) => vPartida(m, id, false)]);
   ROUTES.unshift([/^marcador\/([\w-]+)$/, (m, id) => vPartida(m, id, true)]);
 
   /* =====================================================================
-   *  4) NEGOCIO · panel flotante: mesas en juego, cuentas pedidas y QR de mesas
+   *  Mesa por QR: se abre sin cuenta en Wuaki (registro temporal) y la mesera confirma
+   * ===================================================================== */
+  async function vJugarQR(main, tid, rid) {
+    main.innerHTML = '<div class="skel" style="height:260px"></div>';
+    let d; try { d = await call('mq.mesa.qr', { tienda_id: tid, recurso_id: rid }); } catch (e) { main.innerHTML = `<div class="empty">${ic('qr')}<p>${H(e.message)}</p></div>`; return; }
+    if (d.partida) { location.hash = '#/partida/' + d.partida; return; }
+    const caja = h => { main.innerHTML = `<div class="w614-qr">${h}</div>`; };
+    const cab = `<div class="w614-qrh"><span class="ico">${ic('qr')}</span><div><small>${H(d.tienda)}</small><h2>${H(d.mesa)}${d.detalle ? ' · ' + H(d.detalle) : ''}</h2>${d.tarifa ? `<span class="mut">${money5(d.tarifa)} la hora</span>` : ''}</div></div>`;
+    const s = d.sol;
+    if (s && s.estado === 'espera') { caja(cab + `<div class="w614-esp"><span class="w614-pulso"></span><b>Esperando que la mesera confirme tu mesa</b><p class="mut">Ya le llegó el aviso. En cuanto confirme, aquí mismo configuras la partida.</p></div>`); const t0 = location.hash; const iv = setInterval(async () => { if (location.hash !== t0) { clearInterval(iv); return; } try { const n = await call('mq.mesa.qr', { tienda_id: tid, recurso_id: rid }); if (!n.sol || n.sol.estado !== 'espera') { clearInterval(iv); route(); } } catch (e) { } }, 3000); return; }
+    if (s && s.estado === 'ok') { caja(cab + `<div class="w614-esp ok">${ic('okcircle')}<b>¡Tu mesa está lista!</b><p class="mut">${H(s.por || 'La mesera')} la confirmó. Anota quiénes juegan y qué se apuestan.</p><button class="mq5-btn lime" data-cfg>Configurar la partida</button></div>`); main.onclick = e => { if (e.target.closest('[data-cfg]')) configurarPartida(tid, rid, d.mesa); }; return; }
+    if (d.estado !== 'libre') { caja(cab + `<div class="w614-esp">${ic('clock')}<b>Esta mesa está ocupada</b><p class="mut">Pídele a la mesera que te asigne otra mesa libre.</p><a class="mq5-btn ghost" href="#/t/${H(tid)}">Ver las mesas del negocio</a></div>`); return; }
+    if (S.user && !S.user.temporal) { caja(cab + `<div class="w614-esp ok">${ic('okcircle')}<b>Mesa libre</b><p class="mut">Juegas como ${H(S.user.nombre)}.</p><button class="mq5-btn lime" data-cfg>Jugar aquí</button></div>`); main.onclick = e => { if (e.target.closest('[data-cfg]')) configurarPartida(tid, rid, d.mesa); }; return; }
+    caja(cab + `<form class="w614-qf wk-form" novalidate><h3>Juega sin crear cuenta</h3><p class="mut">Solo tu nombre y tu WhatsApp, para avisarte y mandarte la cuenta.</p>
+      <div class="fld"><label for="qfN">Tu nombre</label><input id="qfN" maxlength="30" autocomplete="given-name" value="${H(S.user ? S.user.nombre : '')}" required></div>
+      <div class="fld"><label for="qfW">Tu WhatsApp</label><input id="qfW" type="tel" inputmode="numeric" maxlength="10" placeholder="3001234567" value="${H(S.user ? S.user.telefono : '')}" required></div>
+      <label class="w614-acepto"><input type="checkbox" id="qfA"> <span>Autorizo a ${H(d.tienda)} y a Wuaki a usar mi nombre y mi celular solo para esta mesa: avisarme y enviarme la cuenta por WhatsApp. Si no creo mi cuenta, se borran en 30 días.</span></label>
+      <button class="mq5-btn lime" type="submit" style="width:100%;padding:14px">Pedir la mesa</button>
+      <p class="mut" style="text-align:center;font-size:13px;margin:10px 0 0">¿Ya tienes cuenta? <a href="#" data-login>Ingresa</a></p></form>`);
+    main.onclick = e => { if (e.target.closest('[data-login]')) { e.preventDefault(); openAuth('login'); } };
+    $q('.w614-qf', main).onsubmit = bien(async ev => {
+      ev.preventDefault(); const b = $q('button[type=submit]', main);
+      if (!$q('#qfA', main).checked) { toast('Para seguir, marca la autorización de tus datos.', 'info'); return; }
+      b.disabled = true; b.textContent = 'Enviando…';
+      try { const r = await call('mq.invitado.abrir', { tienda_id: tid, recurso_id: rid, nombre: $q('#qfN', main).value, wa: $q('#qfW', main).value, acepto: true }); setSession({ tok: r.tok, user: r.user }); sonar('exito'); location.reload(); }
+      catch (er) { b.disabled = false; b.textContent = 'Pedir la mesa'; toast(er.message, 'err'); }
+    });
+  }
+  ROUTES.unshift([/^jugar\/([\w-]+)\/([\w-]+)$/, (m, tid, rid) => vJugarQR(m, tid, rid)]);
+
+  /* =====================================================================
+   *  4) NEGOCIO · mesas en juego, QR que piden mesa, cuentas por persona
    * ===================================================================== */
   let colaPrev = '';
   const esDueno = () => S.user && (S.user.rol === 'vendedor' || S.user.rol === 'admin');
   async function tickDueno() {
     let w = $q('#mqOwner');
     if (!esDueno()) { if (w) w.remove(); return; }
-    let cola = []; try { cola = await call('mq.partida.cola', {}); } catch (e) { }
+    let cola = [], qrs = []; try { cola = await call('mq.partida.cola', {}); } catch (e) { } try { qrs = await call('mq.qr.cola', {}); } catch (e) { }
     if (!w) { document.body.insertAdjacentHTML('beforeend', '<div id="mqOwner"></div>'); w = $q('#mqOwner'); }
     let nuevos = 0; try { nuevos = toObjs(await call('list', { e: 'Pedidos', g: 0, f: { estado__in: 'pendiente' }, q: '', s: '', d: 1, n: 30, p: 1 })).recs.length; } catch (e) { }
     if (nuevos > (tickDueno.n || 0) && tickDueno.n !== undefined) { sonar('pedido'); toast('Llegó un pedido nuevo.', 'info'); } tickDueno.n = nuevos;
     const pidio = cola.filter(p => p.cuenta_pedida && !p.cuenta_enviada).length;
-    const clave = cola.map(p => p.id + p.cuenta_pedida + (p.cuenta_enviada ? 1 : 0)).join('|');
-    if (clave !== colaPrev) { if (pidio && colaPrev) { sonar('pedido'); toast('Una mesa pidió la cuenta.', 'info'); } colaPrev = clave; }
-    w.innerHTML = (nuevos ? `<button class="pill alerta" data-mq-ped>${ic('package', 'sm')} ${nuevos} ${nuevos === 1 ? 'pedido nuevo' : 'pedidos nuevos'}</button>` : '') + (cola.length ? `<button class="pill ${pidio ? 'alerta' : ''}" data-mq-cola>${ic('clock', 'sm')} ${pidio ? pidio + (pidio === 1 ? ' mesa pidió la cuenta' : ' mesas pidieron la cuenta') : cola.length + (cola.length === 1 ? ' mesa en juego' : ' mesas en juego')}</button>` : '') +
+    const clave = cola.map(p => p.id + p.cuenta_pedida + (p.cuenta_enviada ? 1 : 0)).join('|') + '#' + qrs.map(s => s.id).join(',');
+    if (clave !== colaPrev) { if ((pidio || qrs.length) && colaPrev) { sonar('pedido'); toast(qrs.length ? 'Escanearon el QR de una mesa.' : 'Una mesa pidió la cuenta.', 'info'); } colaPrev = clave; }
+    const alerta = pidio + qrs.length;
+    w.innerHTML = (nuevos ? `<button class="pill alerta" data-mq-ped>${ic('package', 'sm')} ${nuevos} ${nuevos === 1 ? 'pedido nuevo' : 'pedidos nuevos'}</button>` : '') + (cola.length || qrs.length ? `<button class="pill ${alerta ? 'alerta' : ''}" data-mq-cola>${ic('clock', 'sm')} ${qrs.length ? qrs.length + (qrs.length === 1 ? ' mesa por confirmar' : ' mesas por confirmar') : pidio ? pidio + (pidio === 1 ? ' mesa pidió la cuenta' : ' mesas pidieron la cuenta') : cola.length + (cola.length === 1 ? ' mesa en juego' : ' mesas en juego')}</button>` : '') +
       (S.user.rol === 'vendedor' ? `<button class="pill" data-mq-qrmesas>${ic('qr', 'sm')} QR de las mesas</button>` : '');
     w._cola = cola;
   }
   setInterval(tickDueno, 4000); setTimeout(tickDueno, 1500);
   function abrirCola() {
-    const w = $q('#mqOwner'); const cola = (w && w._cola) || [];
     const box = openModal(mHead('Mesas en juego', 'clock') + '<div class="mb"><div class="mq5-cola" id="mq5Cola"></div></div>', { wide: true });
+    const abiertas = new Set(); let tienda = '';
     const pintar = async () => {
-      let l = []; try { l = await call('mq.partida.cola', {}); } catch (e) { }
       const el = $q('#mq5Cola', box); if (!el) { clearInterval(iv); return; }
-      el.innerHTML = l.length ? l.map(p => { const c = p.cuenta_prev; const eq = p.modo === '2v2' ? `${p.jugadores[0].g} – ${p.jugadores[2].g}` : `${p.jugadores[0].g} – ${p.jugadores[1].g}`; const nm = p.modo === '2v2' ? `${p.jugadores[0].n} y ${p.jugadores[1].n} vs ${p.jugadores[2].n} y ${p.jugadores[3].n}` : `${p.jugadores[0].n} vs ${p.jugadores[1].n}`;
-        return `<div class="it ${p.cuenta_pedida && !p.cuenta_enviada ? 'pidio' : ''}" data-id="${H(p.id)}"><div class="row" style="gap:8px"><b style="font-size:16px">${H(p.mesa)}</b><span class="mut">${H(JUEGO_N[p.juego] || '')} · ${p.min} min</span><span class="grow"></span>${p.cuenta_pedida && !p.cuenta_enviada ? '<span class="badge" style="background:#e23b3b;color:#fff;border-radius:99px;padding:3px 10px;font-weight:800;font-size:12px">Pidió la cuenta</span>' : p.cuenta_enviada ? '<span class="mut">Cuenta enviada</span>' : ''}</div>
-          <div>${H(nm)} · <b>${eq}</b></div><div class="mut" style="font-size:13px">Tiempo ${money5(c.valor_tiempo)}${c.consumo ? ' + consumo ' + money5(c.consumo) : ''} = <b>${money5(c.total)}</b></div>
-          <div class="row wrap" style="gap:8px">${p.cuenta_enviada ? `<button class="mq5-btn lime sm" data-mq-mostrar="${H(p.id)}">Ver cuenta (tablet)</button><button class="mq5-btn sm" data-mq-cobrar="${H(p.id)}">Cobrar y cerrar mesa</button>` : `<button class="mq5-btn lime sm" data-mq-env="${H(p.id)}" data-d="pantalla">Enviar a la pantalla de la mesa</button><button class="mq5-btn ghost sm" data-mq-env="${H(p.id)}" data-d="mesera">La mesera la lleva en su tablet</button>`}</div></div>`; }).join('') : '<p class="mut">No hay mesas en juego.</p>';
+      if (el.contains(document.activeElement) && document.activeElement.matches('input')) return;
+      let l = [], qrs = []; try { l = await call('mq.partida.cola', {}); } catch (e) { } try { qrs = await call('mq.qr.cola', {}); } catch (e) { }
+      if (!tienda && l[0]) tienda = (await nombreTienda(l[0].tienda_id)).nombre;
+      el.innerHTML = (qrs.length ? `<div class="w614-qrc"><b>${ic('qr', 'sm')} Piden mesa por QR</b>${qrs.map(s => `<div class="it pidio"><div class="row" style="gap:8px"><b style="font-size:16px">${H(s.mesa)}</b><span class="mut">${H(s.nombre)} · ${H(s.wa)} · sin cuenta en Wuaki</span></div><div class="row wrap" style="gap:8px"><button class="mq5-btn lime sm" data-qr-si="${H(s.id)}">Confirmar la mesa</button><button class="mq5-btn ghost sm" data-qr-no="${H(s.id)}">No, otra mesa</button></div></div>`).join('')}</div>` : '') +
+        (l.length ? l.map(p => { const c = p.c614 || {}; const f = FMT(p.formato || p.modo); const pidio = p.cuenta_pedida && !p.cuenta_enviada;
+          const marc = p.formato === '1v1' || p.formato === '2v2' ? (p.formato === '2v2' ? `${H(p.jugadores[0].n)} y ${H(p.jugadores[1].n)} <b>${p.jugadores[0].g} – ${p.jugadores[2].g}</b> ${H(p.jugadores[2].n)} y ${H(p.jugadores[3].n)}` : `${H(p.jugadores[0].n)} <b>${p.jugadores[0].g} – ${p.jugadores[1].g}</b> ${H(p.jugadores[1].n)}`) : `${H(f[1])} · ${(p.personas || []).filter(x => x.juega).map(x => H(x.n)).join(', ')} · <b>${(p.hist || []).length} partidas</b>`;
+          return `<div class="it ${pidio ? 'pidio' : ''}" data-id="${H(p.id)}"><div class="row" style="gap:8px"><b style="font-size:16px">${H(p.mesa)}</b><span class="mut">${H(JUEGO_N[p.juego] || '')} · ${p.min} min${p.invitado ? ' · por QR' : ''}</span><span class="grow"></span>${pidio ? `<span class="badge" style="background:#e23b3b;color:#fff;border-radius:99px;padding:3px 10px;font-weight:800;font-size:12px">Pidió la cuenta${p.recibir === 'whatsapp' ? ' · WhatsApp' : p.recibir === 'pantalla' ? ' · pantalla' : ''}</span>` : p.cuenta_enviada ? '<span class="mut">Cuenta enviada</span>' : ''}</div>
+            <div>${marc}</div>${p.apuesta ? `<div class="mut" style="font-size:13px">${H(p.apuesta)}</div>` : ''}
+            <details class="w614-cdet" data-det="${H(p.id)}" ${abiertas.has(p.id) ? 'open' : ''}><summary>Cuenta: <b>${money5(c.total)}</b> · ${H((REPARTOS.find(r => r[0] === c.reparto) || [, ''])[1])}${c.partes && c.partes.length > 1 ? ' entre ' + c.partes.length : ''}${c.pagado ? ' · <span class="ok">pagada</span>' : ''}</summary>${cuentaHtml(c, { staff: true, pa: p, tienda, abiertas: true })}<div class="row wrap" style="gap:6px;margin-top:8px">${REPARTOS.map(x => `<button class="mq5-chip ${x[0] === c.reparto ? 'on' : ''}" data-st-rep="${x[0]}" data-pid="${H(p.id)}">${x[1]}</button>`).join('')}</div></details>
+            <div class="row wrap" style="gap:8px">${p.cuenta_enviada ? `<button class="mq5-btn lime sm" data-mq-mostrar="${H(p.id)}">Ver cuenta para mostrar</button><button class="mq5-btn sm" data-mq-cobrar="${H(p.id)}">${c.pagado ? 'Cerrar la mesa' : 'Cobrar y cerrar mesa'}</button>` : `<button class="mq5-btn ${p.recibir === 'mesera' || !p.recibir ? 'lime' : 'ghost'} sm" data-mq-env="${H(p.id)}" data-d="mesera">La llevo en mi celular</button><button class="mq5-btn ${p.recibir === 'pantalla' ? 'lime' : 'ghost'} sm" data-mq-env="${H(p.id)}" data-d="pantalla">A la pantalla de la mesa</button><button class="mq5-btn ${p.recibir === 'whatsapp' ? 'lime' : 'ghost'} sm" data-mq-env="${H(p.id)}" data-d="whatsapp">${ic('chat', 'sm')} Por WhatsApp</button>`}</div></div>`; }).join('') : (qrs.length ? '' : '<p class="mut">No hay mesas en juego.</p>'));
     };
     pintar(); const iv = setInterval(pintar, 4000);
+    box.addEventListener('toggle', e => { const d = e.target.closest && e.target.closest('[data-det]'); if (d) { if (d.open) abiertas.add(d.dataset.det); else abiertas.delete(d.dataset.det); } }, true);
     box.addEventListener('click', bien(async e => {
-      const en = e.target.closest('[data-mq-env]'); if (en) { await call('mq.partida.enviar', { id: en.dataset.mqEnv, destino: en.dataset.d }); toast(en.dataset.d === 'mesera' ? 'Listo: la mesera la lleva en su tablet.' : 'Cuenta enviada a la pantalla de la mesa.', 'ok'); if (en.dataset.d === 'mesera') await verCuentaTablet(en.dataset.mqEnv); return pintar(); }
+      const si = e.target.closest('[data-qr-si]'); if (si) { await call('mq.qr.responder', { id: si.dataset.qrSi, si: true }); toast('Mesa confirmada. Al cliente le apareció para configurar la partida.', 'ok'); return pintar(); }
+      const no = e.target.closest('[data-qr-no]'); if (no) { await call('mq.qr.responder', { id: no.dataset.qrNo, si: false }); toast('Le avisamos que pase a hablar contigo.', 'ok'); return pintar(); }
+      const en = e.target.closest('[data-mq-env]'); if (en) { const pid = en.dataset.mqEnv; await call('mq.partida.enviar', { id: pid, destino: en.dataset.d }); abiertas.add(pid);
+        toast(en.dataset.d === 'mesera' ? 'Listo: muéstrale la cuenta al cliente desde tu celular.' : en.dataset.d === 'whatsapp' ? 'Abre «Enviar por WhatsApp» en cada persona.' : 'Cuenta enviada a la pantalla de la mesa.', 'ok'); if (en.dataset.d === 'mesera') await verCuentaTablet(pid); return pintar(); }
       const mo = e.target.closest('[data-mq-mostrar]'); if (mo) return verCuentaTablet(mo.dataset.mqMostrar);
       const co = e.target.closest('[data-mq-cobrar]'); if (co) { const m = await call('mq.partida.cobrar', { id: co.dataset.mqCobrar, metodo: 'efectivo' }); toast('Cobrado ' + money5(m.cobrada.total) + ' y mesa libre otra vez. Quedó en la caja.', 'ok'); return pintar(); }
+      const pg = e.target.closest('[data-w614-pag]'); if (pg) { const pid = pg.closest('[data-id]').dataset.id; abiertas.add(pid); await call('mq.partida.pagar', { id: pid, persona: pg.dataset.w614Pag, metodo: pg.dataset.m }); return pintar(); }
+      const np = e.target.closest('[data-w614-nopag]'); if (np) { const pid = np.closest('[data-id]').dataset.id; await call('mq.partida.pagar', { id: pid, persona: np.dataset.w614Nopag, pagado: false }); return pintar(); }
+      const wg = e.target.closest('[data-w614-wag]'); if (wg) { const pid = wg.closest('[data-id]').dataset.id; const v = ($q(`[data-w614-wan="${wg.dataset.w614Wag}"]`, wg.closest('[data-id]')) || {}).value || ''; if (!/^3\d{9}$/.test(v.replace(/\D/g, ''))) { toast('Escribe un celular de 10 dígitos que empiece por 3.', 'err'); return; } await call('mq.partida.personas', { id: pid, editar: { id: wg.dataset.w614Wag, wa: v } }); abiertas.add(pid); document.activeElement && document.activeElement.blur(); return pintar(); }
+      const rp = e.target.closest('[data-st-rep]'); if (rp) { if (rp.dataset.stRep === 'algunos' || rp.dataset.stRep === 'manual') { toast('Eso se ajusta con el cliente desde su marcador, o ábrelo en «Ver cuenta para mostrar».', 'info'); return; } await call('mq.partida.reparto', { id: rp.dataset.pid, tipo: rp.dataset.stRep }); abiertas.add(rp.dataset.pid); return pintar(); }
     }));
     const obs = new MutationObserver(() => { if (!document.body.contains(box)) { clearInterval(iv); obs.disconnect(); } }); obs.observe(document.body, { childList: true });
   }
   async function verCuentaTablet(id) {
-    const pa = await call('mq.partida.get', { id }); const c = pa.cuenta_enviada || {};
-    openModal(mHead('Cuenta para mostrar en la mesa', 'file') + `<div class="mb"><div style="font-size:18px">${cuentaHtml(c)}</div><p class="mut" style="text-align:center">Muéstrale esta pantalla al cliente. Luego cobra y cierra la mesa.</p></div>`);
+    const pa = await call('mq.partida.get', { id }); const t = await nombreTienda(pa.tienda_id);
+    openModal(mHead('Cuenta para mostrar en la mesa', 'file') + `<div class="mb"><div style="font-size:17px">${cuentaHtml(pa.c614, { abiertas: true })}</div><p class="mut" style="text-align:center">Muéstrale esta pantalla al cliente. Luego cobra y cierra la mesa. · ${H(t.nombre)}</p></div>`);
   }
   async function abrirQRMesas() {
     const box = openModal(mHead('QR de las mesas', 'qr') + '<div class="mb"><div class="skel" style="height:160px"></div></div>', { wide: true });
     let rec = []; try { rec = (await call('wk.recursos', {})).recursos || []; } catch (e) { }
-    rec = rec.filter(r => r.tipo === 'mesa');
+    rec = rec.filter(r => r.tipo === 'mesa' || r.tipo === 'billar');
     const tid = S.user.tienda_id; const n = r => (String(r.nombre).match(/\d+/) || [String(rec.indexOf(r) + 1)])[0];
-    $q('.mb', box).innerHTML = rec.length ? `<p>Imprime un QR por mesa y pégalo en cada una. El cliente lo escanea y ve tu carta con la mesa ya escogida.</p><div class="mq5-qrgrid">${rec.map(r => `<div class="q"><b>${H(r.nombre)}</b>${qrSvg(BASEURL() + '#/mesa/' + tid + '/' + n(r))}<div class="mut" style="font-size:12px">Escanea y pide desde tu mesa</div></div>`).join('')}</div><div class="ffoot" style="margin-top:14px"><span class="grow"></span><button class="mq5-btn" data-imp>Imprimir los QR</button></div>` : '<p class="mut">Este negocio todavía no tiene mesas creadas.</p>';
-    box.addEventListener('click', e => { if (e.target.closest('[data-imp]')) imprimir('<h2>Mesas: escanea y pide</h2>' + $q('.mq5-qrgrid', box).outerHTML); });
+    const url = r => r.tipo === 'billar' ? BASEURL() + '#/jugar/' + tid + '/' + r.id : BASEURL() + '#/mesa/' + tid + '/' + n(r);
+    const bil = rec.some(r => r.tipo === 'billar');
+    $q('.mb', box).innerHTML = rec.length ? `<p>${bil ? 'Imprime un QR por mesa y pégalo en cada una. Quien lo escanea abre la mesa con su nombre y su WhatsApp, sin crear cuenta. Tú confirmas la mesa con un toque y la cuenta le puede llegar por WhatsApp.' : 'Imprime un QR por mesa y pégalo en cada una. El cliente lo escanea y ve tu carta con la mesa ya escogida.'}</p><div class="mq5-qrgrid">${rec.map(r => `<div class="q"><b>${H(r.nombre)}</b>${qrSvg(url(r))}<div class="mut" style="font-size:12px">${r.tipo === 'billar' ? 'Escanea y juega' : 'Escanea y pide desde tu mesa'}</div><a class="mut" style="font-size:11px" href="${H(url(r).replace(BASEURL(), ''))}" data-close>Probar</a></div>`).join('')}</div><div class="ffoot" style="margin-top:14px"><span class="grow"></span><button class="mq5-btn" data-imp>Imprimir los QR</button></div>` : '<p class="mut">Este negocio todavía no tiene mesas creadas.</p>';
+    box.addEventListener('click', e => { if (e.target.closest('[data-imp]')) imprimir(`<h2>${bil ? 'Escanea y juega' : 'Mesas: escanea y pide'}</h2>` + $q('.mq5-qrgrid', box).outerHTML); });
   }
   document.addEventListener('click', bien(async e => { if (e.target.closest('[data-mq-ped]')) { location.hash = '#/pedidos'; return; } if (e.target.closest('[data-mq-cola]')) abrirCola(); if (e.target.closest('[data-mq-qrmesas]')) abrirQRMesas(); }), true);
 
-  window.MQ5 = { abrirCarta, qrSvg };
+  window.MQ5 = { abrirCarta, qrSvg, abrirCola, abrirQRMesas };
 })();
 </script>
 
@@ -14410,18 +14596,19 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
     const pinta = async () => {
       if (location.hash !== h0) { clearInterval(iv); return; }
       let rec = [], peds = [];
-      try { rec = ((await call('wk.recursos', {})).recursos || []).filter(r => r.tipo === 'mesa' && r.activo !== 'NO'); } catch (e) { }
+      try { rec = ((await call('wk.recursos', {})).recursos || []).filter(r => (r.tipo === 'mesa' || r.tipo === 'billar') && r.activo !== 'NO'); } catch (e) { }
       try { peds = toObjs(await call('list', { e: 'Pedidos', g: 0, f: {}, q: '', s: '', d: -1, n: 40, p: 1 })).recs.filter(o => o.tipo_entrega === 'mesa' && VIVOS.includes(o.estado)); } catch (e) { }
       const num = r => (String(r.nombre).match(/\d+/) || [''])[0];
       const listos = peds.filter(o => o.estado === 'listo'); const enCocina = peds.filter(o => ['aceptado', 'preparando', 'pendiente'].includes(o.estado));
       main.innerHTML = `<div class="wrap stack w612-mes" style="max-width:900px;margin:0 auto;padding:16px 12px 90px">
-        <h2 style="margin:0">${ic('layers')} Mis mesas</h2><p class="mut" style="margin:0">Toca una mesa para tomar el pedido. Llega directo a la pantalla de la cocina.</p>
+        <h2 style="margin:0">${ic('layers')} Mis mesas</h2><p class="mut" style="margin:0">${rec.some(r => r.tipo === 'billar') ? 'Toca una mesa para ver la partida, lo que van pidiendo y la cuenta de cada persona.' : 'Toca una mesa para tomar el pedido. Llega directo a la pantalla de la cocina.'}</p>
         ${listos.length ? `<section class="card pad"><h3 style="margin:0 0 4px">${ic('check', 'sm')} Listos para servir</h3>${listos.map(o => `<div class="ls"><div class="g"><b>Mesa ${H(o.mesa || '')}</b> · ${H(o.codigo)}<br><small class="mut">${JSON.parse(o.items || '[]').map(i => H(i[3] + '× ' + i[1])).join(', ')}</small></div><button class="btn pri sm" data-w612serv="${H(o.id)}">Servido</button></div>`).join('')}</section>` : ''}
-        <div class="mg">${rec.map(r => { const n = num(r); const p = peds.filter(o => String(o.mesa) === n); return `<button class="m ${r.estado === 'ocupada' || p.length ? 'oc' : ''}" data-w612mesa="${H(n)}"><span>${H(r.nombre)}</span><small>${p.length ? p.length + (p.length === 1 ? ' pedido en curso' : ' pedidos en curso') : r.estado === 'ocupada' ? 'Ocupada' : 'Libre'}</small></button>`; }).join('') || '<p class="mut">Este negocio todavía no tiene mesas.</p>'}</div>
+        <div class="mg">${rec.map(r => { const n = num(r); const p = peds.filter(o => String(o.mesa) === n); return `<button class="m ${r.estado === 'ocupada' || p.length ? 'oc' : ''}" ${r.tipo === 'billar' ? 'data-w614bil="1"' : `data-w612mesa="${H(n)}"`}><span>${H(r.nombre)}</span><small>${p.length ? p.length + (p.length === 1 ? ' pedido en curso' : ' pedidos en curso') : r.estado === 'ocupada' ? 'Ocupada' : 'Libre'}</small></button>`; }).join('') || '<p class="mut">Este negocio todavía no tiene mesas.</p>'}</div>
         ${enCocina.length ? `<section class="card pad"><h3 style="margin:0 0 4px">${ic('clock', 'sm')} En la cocina</h3>${enCocina.map(o => `<div class="ls"><div class="g"><b>Mesa ${H(o.mesa || '')}</b> · ${H(o.codigo)}<br><small class="mut">${H((typeof ESTL !== 'undefined' && ESTL[o.estado]) || o.estado)}</small></div></div>`).join('')}</section>` : ''}</div>`;
     };
     const iv = setInterval(() => { if (!MODAL) pinta(); }, 6000); await pinta();
     main.onclick = bien(async e => {
+      if (e.target.closest('[data-w614bil]') && window.MQ5) { MQ5.abrirCola(); return; }
       const m = e.target.closest('[data-w612mesa]'); if (m && window.MQ5) { await MQ5.abrirCarta(S.user.tienda_id, m.dataset.w612mesa); return; }
       const s = e.target.closest('[data-w612serv]'); if (s) { s.disabled = true; await call('estado', { id: s.dataset.w612serv, estado: 'entregado' }); toast('¡Servido!', 'ok'); pinta(); }
     });
@@ -14542,5 +14729,78 @@ html:not(.wk-oscuro) .side a.on .ic,html:not(.wk-oscuro) body:not(.wk6-feed) .wk
   addEventListener('hashchange', () => { /* tourIr ya lleva a la pantalla de cada paso */ });
 })();
 </script>
+<style id="w614css">
+/* 6.14 · billar por personas, cuenta repartida y mesa por QR */
+.w614-cfg label small{font-weight:600;color:var(--mut,#5d686c);margin-left:6px}
+.w614-ay{font-size:13px;color:var(--mut,#5d686c);margin:6px 0 0;line-height:1.4}
+.w614-per{display:grid;gap:8px}
+.w614-pf{display:grid;grid-template-columns:26px minmax(0,1.1fr) minmax(0,1fr) auto 30px;gap:6px;align-items:center}
+.w614-pf .n{width:26px;height:26px;border-radius:50%;background:var(--pri,#16181D);color:#C6F432;display:grid;place-items:center;font-weight:900;font-size:12.5px}
+.w614-pf input{min-width:0}.w614-pf.nojuega .n{background:var(--sur-2,#f1f3f2);color:var(--mut,#5d686c)}
+.w614-x{width:30px;height:30px;border-radius:50%;border:1px solid var(--line,#e2e5e4);background:none;font:800 17px var(--font);color:var(--mut,#5d686c);cursor:pointer}
+@media(max-width:560px){.w614-pf{grid-template-columns:26px 1fr auto 30px}.w614-pf input[data-pw]{grid-column:2/4;grid-row:2}}
+.w614-apu{border:1px dashed var(--line,#d9dddc);border-radius:14px;padding:10px;margin-top:8px;display:flex;flex-direction:column;gap:10px}
+.w614-cant{display:flex;align-items:center;gap:10px;font-weight:700;flex-wrap:wrap}
+.w614-cant button{width:36px;height:36px;border-radius:50%;border:0;background:var(--pri,#16181D);color:#fff;font:900 18px var(--font);cursor:pointer}
+.w614-cant b{font-size:20px;min-width:22px;text-align:center}
+.w614-res{margin-top:14px;background:#F3FBD9;border:1px solid #DCEF9C;color:#2c3a05;border-radius:14px;padding:11px 13px;font-size:14px;font-weight:600;line-height:1.45}
+.w614-rank{display:flex;flex-direction:column;gap:4px;background:rgba(255,255,255,.06);border-radius:14px;padding:8px}
+.w614-rank>div{display:grid;grid-template-columns:24px 1fr auto auto;gap:10px;align-items:center;padding:5px 6px;border-radius:10px;font-size:14px}
+.w614-rank>div.w6top{background:rgba(198,244,50,.14)}.w614-rank .w6ps{font-weight:900;color:#C6F432}.w614-rank .w6nm{font-weight:800}.w614-rank .w6pd{opacity:.7}
+.w614-gana{margin-top:6px;border:0;border-radius:12px;background:#C6F432;color:#16181D;font:900 15px var(--font);padding:12px 14px;cursor:pointer;width:100%}
+.w614-fila{display:flex;align-items:center;gap:8px;font-size:14px;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;flex-wrap:wrap}
+.w614-orden{display:flex;flex-direction:column;gap:10px;text-align:center}
+.w614-pos{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px}
+.w614-pos button{border:2px solid rgba(255,255,255,.18);background:rgba(255,255,255,.06);color:#fff;border-radius:14px;padding:12px 8px;font:800 15px var(--font);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.w614-pos button .pz{font-size:22px;font-weight:900;color:rgba(255,255,255,.35)}
+.w614-pos button.on{border-color:#C6F432}.w614-pos button.on .pz{color:#C6F432}
+.w614-pos button.ult{border-color:#ff8a7a;background:rgba(255,138,122,.12)}.w614-pos button.ult .pz{color:#ff8a7a}
+.w614-pos small{font-size:11.5px;font-weight:700;color:#ffb3a8}
+.mq5-score .mq5-btn.ghost{color:#fff;background:transparent;border-color:rgba(255,255,255,.3)}
+.w614-pf input{border:1px solid var(--line,#d9dddc);border-radius:12px;padding:10px 12px;font:600 15px var(--font);background:var(--sur,#fff);color:var(--ink,#14181b);width:100%}
+.mq5-score button[disabled]{opacity:.45}
+.w614-hist{background:rgba(255,255,255,.06);border-radius:12px;padding:8px 12px;font-size:13.5px}
+.w614-hist summary{cursor:pointer;font-weight:800}.w614-hist summary span{color:#C6F432;text-decoration:underline;margin-left:4px}
+.w614-hist div{padding:6px 0;border-top:1px solid rgba(255,255,255,.1)}.w614-hist div b{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:50%;background:#C6F432;color:#16181D;font-size:11px;margin-right:6px}
+.w614-hist .mut{color:rgba(255,255,255,.7)}
+.w614-deu{display:flex;flex-direction:column;gap:3px;background:rgba(255,255,255,.08);border-radius:12px;padding:9px 12px;font-size:13.5px}
+.w614-deu .m{color:#ffb3a8}.w614-deu .p{color:#C6F432}.w614-deu small{opacity:.7}
+.w614-inv{display:flex;gap:8px;align-items:center;background:#F3FBD9;border:1px solid #DCEF9C;color:#2c3a05;border-radius:12px;padding:9px 12px;font-size:13.5px;font-weight:600}
+.w614-pide{padding:12px}
+.w614-para{display:flex;flex-wrap:wrap;gap:6px;align-items:center;margin-top:8px;font-size:13px;font-weight:700;color:var(--mut,#5d686c)}
+.w614-para .mq5-chip{padding:5px 11px;font-size:12.5px}
+.w614-cons{margin-top:10px;display:grid;gap:8px;grid-template-columns:repeat(auto-fit,minmax(170px,1fr))}
+.w614-cg{background:var(--sur-2,#f4f5f5);border-radius:12px;padding:8px 10px;font-size:13.5px}.w614-cg>b{display:block;margin-bottom:4px}
+.w614-ci{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:2px 0}
+.w614-ci em{font-style:normal;font-size:11.5px;font-weight:800;background:#FFE3DE;color:#9a2a1a;border-radius:99px;padding:1px 7px}
+.w614-ci button{width:24px;height:24px;border-radius:50%;border:1px solid var(--line,#d9dddc);background:var(--sur,#fff);font:900 14px var(--font);cursor:pointer;flex:none}
+.w614-rep b{font-size:15px}.w614-man{display:grid;gap:8px;margin-top:8px}.w614-man label{display:flex;align-items:center;gap:10px}.w614-man span{flex:1;font-weight:700}.w614-man input{width:130px}
+.w614-partes{display:flex;flex-direction:column;gap:6px;margin-top:4px}
+.w614-pt{border:1px solid var(--line,#e2e5e4);border-radius:12px;padding:8px 10px;background:var(--sur,#fff);color:var(--ink,#14181b)}
+.w614-pt summary{display:flex;align-items:center;gap:8px;cursor:pointer;list-style:none}.w614-pt summary::-webkit-details-marker{display:none}
+.w614-pt .av{width:28px;height:28px;border-radius:50%;background:var(--pri,#16181D);color:#C6F432;display:grid;place-items:center;font-weight:900;font-size:13px;flex:none}
+.w614-pt .grow{flex:1}.w614-pt .r{display:flex;justify-content:space-between;gap:8px;font-size:13px;color:var(--mut,#5d686c);padding:3px 0 0 36px}
+.w614-pt.pago{background:#F3FBD9;border-color:#DCEF9C}.w614-pt .ok,.w614-cdet .ok{font-size:11.5px;font-weight:800;background:#C6F432;color:#16181D;border-radius:99px;padding:2px 8px}
+.w614-falta{font-size:13px;font-weight:800;color:#b3261e;text-align:center}
+.w614-sub{font-size:12.5px;font-weight:800;text-transform:uppercase;letter-spacing:.04em;color:#5d686c;margin-top:8px}
+.w614-addwa{display:flex;gap:6px;align-items:center}.w614-addwa input{width:150px;padding:7px 10px}
+.w614-tot{display:flex;justify-content:space-between;margin-top:10px;font-size:15px}
+.w614-pedir{padding:12px}
+.w614-cdet summary{cursor:pointer;font-size:14px}.w614-cdet .mq5-cuenta{border:1px solid var(--line,#e2e5e4);margin-top:8px}
+.w614-qrc{display:flex;flex-direction:column;gap:8px;margin-bottom:12px}
+.mq5-cola .it>.row{flex-wrap:wrap}.mq5-cola .it>.row>b{white-space:nowrap}
+.w614-qr{max-width:520px;margin:0 auto;display:flex;flex-direction:column;gap:14px;padding-bottom:100px}
+.w614-qrh{display:flex;gap:14px;align-items:center;background:var(--pri,#16181D);color:#fff;border-radius:20px;padding:18px}
+.w614-qrh .ico{width:52px;height:52px;border-radius:14px;background:#C6F432;color:#16181D;display:grid;place-items:center;flex:none}.w614-qrh .ico svg{width:28px;height:28px}
+.w614-qrh h2{margin:2px 0;font-size:22px}.w614-qrh small{opacity:.8;font-weight:700}.w614-qrh .mut{color:rgba(255,255,255,.75)}
+.w614-esp{background:var(--sur,#fff);border:1px solid var(--line,#e2e5e4);border-radius:18px;padding:22px;text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.w614-esp b{font-size:18px}.w614-esp svg{width:40px;height:40px}.w614-esp.ok svg{color:#6E9A00}
+.w614-pulso{width:16px;height:16px;border-radius:50%;background:#C6F432;box-shadow:0 0 0 0 rgba(198,244,50,.7);animation:w614p 1.6s infinite}
+@keyframes w614p{70%{box-shadow:0 0 0 18px rgba(198,244,50,0)}100%{box-shadow:0 0 0 0 rgba(198,244,50,0)}}
+.w614-qf{background:var(--sur,#fff);border:1px solid var(--line,#e2e5e4);border-radius:18px;padding:18px}.w614-qf h3{margin:0 0 4px}
+.w614-acepto{display:flex;gap:10px;align-items:flex-start;font-size:13px;line-height:1.45;margin:6px 0 14px;color:var(--ink-2,#3b4449)}.w614-acepto input{margin-top:3px;flex:none;width:18px;height:18px}
+html.wk-oscuro .mq5-chip.on{background:#C6F432;color:#16181D;border-color:#C6F432}
+html.wk-oscuro .w614-res,html.wk-oscuro .w614-inv{background:#26301a;border-color:#3d4f12;color:#e8f6bd}
+</style>
 </body>
 </html>
