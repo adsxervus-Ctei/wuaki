@@ -16,8 +16,11 @@ Negocios de ejemplo: Droguería La Esperanza (2 sedes) · MotoRepuestos y Taller
 
 Los logos de los negocios de ejemplo son dibujos hechos para la maqueta (el de Vibes Mobile es provisional hasta tener el original). Los videos del feed se armaron con las fotos de cada negocio, sin IA.
 
+## Mapa del recorrido
+Las calles, casas y orillas del recorrido del domicilio son las reales de Barranco, San Martín y Hatillo de Loba (`app/mapas/calles.js`). Datos © colaboradores de OpenStreetMap, licencia ODbL: https://www.openstreetmap.org/copyright. La moto y el recorrido son de ejemplo.
+
 ## Fotos
 Fotos de uso libre (Pexels, Pixabay, Unsplash). Créditos en `app/img/creditos.csv`.
 
 ---
-Wuaki by AXERVUS CTeI · Plataforma de prueba 1.5
+Wuaki by AXERVUS CTeI · Plataforma de prueba 6.18
