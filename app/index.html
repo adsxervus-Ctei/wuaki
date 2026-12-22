@@ -1402,8 +1402,9 @@ label.rcard:has(input:checked){border-color:var(--pri);box-shadow:0 0 0 2px var(
 @media (min-width:861px){ .bsheet,.bscrim{display:none!important} }
 .bnav button.on{color:var(--pri)}
 /* ====================== v1.5 · PRECARGA, BIENVENIDA, GUÍAS, SEGUIMIENTO, COMPRA ====================== */
-#pre{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(70% 55% at 50% 42%,#1E2127 0%,#121418 55%,#0B0C0F 100%);color:#fff;transition:opacity .45s ease,visibility .45s}
+#pre{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:radial-gradient(70% 55% at 50% 42%,#1E2127 0%,#121418 55%,#0B0C0F 100%);color:#fff;transition:opacity .22s ease,visibility .22s}
 #pre.out{opacity:0;visibility:hidden}
+#pre.ya *{animation-delay:0s!important;animation-duration:.01s!important}
 .pre-b{display:flex;flex-direction:column;align-items:center;gap:16px}
 .wk-mark{width:92px;height:92px;border-radius:28px;background:var(--acc);display:grid;place-items:center;box-shadow:0 18px 40px rgba(0,0,0,.25);animation:wkPop .7s cubic-bezier(.2,1.4,.4,1) both}
 .wk-mark svg{width:62px;height:62px}
@@ -3373,20 +3374,24 @@ html.wk-oscuro :is(.w68-btns button:hover:not([disabled])){border-color:#3F6B0A}
     var bar = p.querySelector('.w611-pb i'), oj = p.querySelector('.pm-oj');
     (function paso() {
       if (!p.isConnected || p.classList.contains('listo')) return;
-      var t = (performance.now() - t0) / 1000, v = Math.min(.92, 1 - Math.exp(-t / 1.15));
+      var t = (performance.now() - t0) / 1000, v = Math.min(.92, 1 - Math.exp(-t / .42));
       if (bar) bar.style.width = (v * 100).toFixed(1) + '%';
-      if (oj && (t > 1.45 || quieto)) oj.style.transform = 'translate(' + ((v - .5) * 7).toFixed(2) + 'px,2.6px)';
+      if (oj && (t > .56 || quieto)) oj.style.transform = 'translate(' + ((v - .5) * 7).toFixed(2) + 'px,2.6px)';
       setTimeout(paso, 90);
     })();
   };
   window.__preFin = function (p, fin) {
     if (!p || p.classList.contains('out')) return fin();
     var t = performance.now() - (p.__t0 || window.__pre0 || 0);
-    if (quieto) { p.classList.add('listo'); return setTimeout(fin, 250); }
-    var esperar = Math.max(0, 1450 - t);  /* que alcance a abrir los ojos antes de alegrarse */
-    setTimeout(function () { p.classList.add('listo'); setTimeout(fin, 640); }, esperar);
+    if (window.__preYa) return fin();
+    if (quieto) { p.classList.add('listo'); return setTimeout(fin, 120); }
+    var esperar = Math.max(0, 600 - t);  /* que alcance a abrir los ojos antes de alegrarse */
+    setTimeout(function () { p.classList.add('listo'); setTimeout(fin, 230); }, esperar);
   };
-  window.__preIni(document.getElementById('pre'));
+  try { window.__preYa = localStorage.getItem('wk_visto') === '1'; localStorage.setItem('wk_visto', '1'); } catch (e) { }
+  var p0 = document.getElementById('pre');
+  if (window.__preYa) p0.classList.add('ya'); else if (p0.getAnimations) p0.getAnimations({ subtree: true }).forEach(function (a) { a.playbackRate = 2.6; });
+  window.__preIni(p0);
 })();</script>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <symbol id="i-home" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5 15L16 6l11 9"/><path d="M8 13v13h16V13"/><g class="wk-a"><path d="M13.5 26v-7h5v7"/></g><circle class="wk-p" cx="26" cy="6.5" r="2.3" stroke="none"/></g></symbol>
@@ -7096,8 +7101,8 @@ function wkWord(cls) {
 const esWuaka = () => /^(la wuaka|wuaki)$/i.test(String((S.cfg && S.cfg.APP_NOMBRE) || 'Wuaki').trim());
 function marcaHtml(cls) { return esWuaka() ? wkWord(cls) : `<b class="wk-txt ${cls || ''}">${esc(S.cfg.APP_NOMBRE)}</b>`; }
 /* ---------- precarga ---------- */
-/** La animación del logo dura unos 2,4 s: la pantalla de carga no se quita antes, para que siempre se vea completa. */
-const PRE_MIN = 2400;
+/** La animación del logo dura cerca de 1 s (6.16). */
+const PRE_MIN = window.__preYa ? 0 : 650; /* 6.16: la animación corre más rápido y solo sale completa la primera vez */
 let PRE_T = setTimeout(() => preOff(true), 15000); let PRE_W = 0; let SP_REV = false;
 function preOff(force) {
   const p = $('#pre'); if (!p || p.classList.contains('out')) return;
@@ -7105,7 +7110,7 @@ function preOff(force) {
   const t = performance.now() - (window.__pre0 || 0);
   if (!force && t < PRE_MIN) { clearTimeout(PRE_W); PRE_W = setTimeout(() => preOff(), PRE_MIN - t + 30); return; }
   clearTimeout(PRE_T); clearTimeout(PRE_W); if (p.dataset.fin) return; p.dataset.fin = '1';
-  const fin = () => { p.classList.add('out'); setTimeout(() => p.remove(), 500); };
+  const fin = () => { p.classList.add('out'); setTimeout(() => p.remove(), 260); };
   if (window.__preFin) window.__preFin(p, fin); else fin();
 }
 /** Bienvenida: se muestra cuando terminó la animación del logo y la foto ya cargó (o no se pudo cargar). */
@@ -10717,6 +10722,28 @@ ${nota()}
         </div></div>
       </article>`;
     }
+    /* 6.16 · publicidad política: la primera sale en el cuarto lugar y luego una por cada 10 videos; nunca de primera */
+    async function ponerPol(vids) {
+      if (vids.length < 3 || store.get('pol_off') === '1' || S.user && (S.user.campana || role() !== 'cliente')) return;
+      const lug = []; for (let i = 3; i <= vids.length; i += 11) lug.push(i); let l = [];
+      try { l = await call('pol.ver', { mun: S.mun || '', lugar: 'feed', n: lug.length }) || []; } catch (e) { return; }
+      l.forEach((a, k) => { if (lug[k] <= vids.length) vids.splice(lug[k], 0, { id: 'pol-' + a.id + '-' + k, pol: a, img: a.formato === 'foto' ? a.medio : '', url: a.medio, portada: a.portada }); });
+    }
+    function tarjetaPol(v, i) {
+      const a = v.pol; return `<article class="wk6-card pol${v.img ? ' img' : ''}" data-i="${i}" data-id="${esc(v.id)}" aria-label="Publicidad política de ${esc(a.candidato)}">
+        <div class="wk6-unit"><div class="wk6-frame">${MARCA_CARGA}
+        <div class="wk6-media">${v.img ? `<img class="wk6-po" src="${esc(v.img)}" alt="">` : `<video class="wk6-v" muted playsinline loop preload="none" data-src="${esc(v.url)}"${v.portada ? ` poster="${esc(v.portada)}"` : ''}></video>`}</div>
+        <button type="button" class="wk6-play hide" data-v6="play" aria-label="Reproducir">${ic('play', 'lg')}</button>
+        <div class="wk6-info"><div class="wk6-who"><span class="wk6-tag">Publicidad política</span></div>
+          <h3 class="wk6-pn">${esc(a.candidato)}</h3><p class="wk6-desc" data-v6="mas" title="Ver más">${esc(a.cargo)} · ${esc(a.partido)}. ${esc(a.propuesta)}</p>
+          <span class="w616-paga">Pagada por ${esc(a.pagada_por)}</span>
+          <div class="wk6-row"><button type="button" class="btn lime sm" data-w616-pol="${i}">Leer la propuesta</button><button type="button" class="w616-no" data-w616-no>No ver política</button></div></div></div>
+        <div class="wk6-rail">${v.img ? '' : `<button type="button" data-v6="son" aria-label="Activar sonido">${ic('mute')}<span>Sonido</span></button>`}</div></div></article>`;
+    }
+    document.addEventListener('click', e => {
+      const p = e.target.closest('[data-w616-pol]'); if (p) { const v = F.lista[Number(p.dataset.w616Pol)]; if (v && v.pol && window.WK615) WK615.detalle(v.pol); return; }
+      if (e.target.closest('[data-w616-no]')) { store.set('pol_off', '1'); toast('Listo, no verás publicidad política. Puedes volver a activarla en Mi cuenta.', 'ok'); vista($('#main')); }
+    });
     async function cargar() {
       let vids = [];
       try { vids = (await call('wk.feed', { municipio_id: S.mun || '' })).videos || []; } catch (e) { vids = []; }
@@ -10737,7 +10764,7 @@ ${nota()}
         <div class="wk6-navv"><button type="button" data-v6n="-1" aria-label="Video anterior">${FLECHA(0)}</button><button type="button" data-v6n="1" aria-label="Video siguiente">${FLECHA(180)}</button></div></section>`;
       const n = Object.values(S.cart || {}).reduce((a, i) => a + (i.c || 0), 0); const cd = $('#wk6Cd'); if (n && cd) { cd.textContent = n > 9 ? '9+' : n; cd.classList.remove('hide'); }
       clearTimeout(F.lento); F.lento = setTimeout(() => { const k = $('#wk6S .wk6-sk'); if (k && !$('.wk6-lento', k)) k.insertAdjacentHTML('beforeend', '<p class="wk6-lento">Cargando los videos…</p>'); }, 3500);
-      const { vids, demo } = await cargar();
+      const { vids, demo } = await cargar(); await ponerPol(vids);
       const sc = $('#wk6S'); if (!sc || !sc.isConnected) return;
       F.lista = vids;
       clearTimeout(F.lento);
@@ -10751,7 +10778,7 @@ ${nota()}
       }
       { const w = $('.wk6-feed-w'); if (w) w.classList.remove('vacio'); }
       let ini = desdeId ? Math.max(0, vids.findIndex(v => v.id === desdeId)) : 0;
-      sc.innerHTML = (demo ? `<div class="wk6-aviso">${ic('film', 'sm')} Aún no hay videos publicados: mira lo más pedido</div>` : '') + vids.map(tarjeta).join('');
+      sc.innerHTML = (demo ? `<div class="wk6-aviso">${ic('film', 'sm')} Aún no hay videos publicados: mira lo más pedido</div>` : '') + vids.map((v, i) => v.pol ? tarjetaPol(v, i) : tarjeta(v, i)).join('');
       vids.forEach(v => { if (v.producto_id) { const fv = !!S.favs[v.producto_id]; const b = $(`.wk6-card[data-id="${CSS.escape(v.id)}"] [data-v6=fav]`, sc); if (b) { b.classList.toggle('on', fv); b.setAttribute('aria-pressed', fv); } } });
       F.modo3d = carrusel(); forma();
       if (F.modo3d) { sc.classList.add('w6-3d'); medir(); irA(ini, true); }
@@ -10822,7 +10849,7 @@ ${nota()}
       const sig = $(`.wk6-card[data-i="${i + 1}"] video`); if (sig && !sig.getAttribute('src') && modo() !== 'ahorro') { sig.preload = 'metadata'; sig.src = sig.dataset.src; }
       if (F.modo3d) { const ant = $(`.wk6-card[data-i="${i - 1}"] video`); if (ant && !ant.getAttribute('src') && !ant.getAttribute('poster') && modo() !== 'ahorro') { ant.preload = 'metadata'; ant.src = ant.dataset.src; } }
       const v = $('video', card); const vid = F.lista[i];
-      clearTimeout(F.tm); F.tm = setTimeout(() => { if (F.act === card && vid && !vid.img) { V6.vis[vid.id] = (V6.vis[vid.id] || 0) + 1; programarEnvio(); } }, 3000);
+      clearTimeout(F.tm); if (vid && vid.pol) { if (!vid.vista) F.tm = setTimeout(() => { if (F.act === card) { vid.vista = 1; call('pol.vista', { id: vid.pol.id, mun: S.mun || '' }).catch(() => { }); } }, 1000); } else F.tm = setTimeout(() => { if (F.act === card && vid && !vid.img) { V6.vis[vid.id] = (V6.vis[vid.id] || 0) + 1; programarEnvio(); } }, 3000);
       if (vid && vid.producto_id && !vid.precio) { const p = await producto(vid.producto_id); const pe = $(`.wk6-precio`, card); if (p && pe) { pe.innerHTML = (Number(p.precio_antes) > Number(p.precio) ? `<s>${pesos(p.precio_antes)}</s> ` : '') + pesos(p.precio); } }
       if (!v) return;
       const bloqueado = $('.wk6-18', card);
@@ -11468,7 +11495,7 @@ ${nota()}
         <button type="button" class="wk6-sx" data-side="mini" aria-label="${document.body.classList.contains('wk6-mini') ? 'Ampliar' : 'Contraer'} el menú" title="${document.body.classList.contains('wk6-mini') ? 'Ampliar' : 'Contraer'} el menú">${ic('menu')}</button></div>
       <form class="wk6-sq" role="search"><label class="sr" for="wk6Sq">Buscar</label>${ic('search', 'sm')}<input id="wk6Sq" type="search" placeholder="Buscar productos" autocomplete="off"></form>
       <nav class="wk6-sn">${it.map(x => `<a href="#/${x[0]}" data-r="${x[0]}" title="${esc(x[2])}">${ic(x[1])}<span>${esc(x[2])}</span>${x[0] === 'carrito' && n ? `<i class="wk6-cnt">${n > 9 ? '9+' : n}</i>` : ''}</a>`).join('')}
-        <a href="#/ayuda" data-r="ayuda" title="Ayuda y guías">${ic('help')}<span>Ayuda y guías</span></a><a href="#/apariencia" data-r="apariencia" title="Apariencia: claro u oscuro">${ic(V6.Apariencia && V6.Apariencia.oscuro() ? 'moon' : 'sun')}<span>Apariencia</span></a>${instalada() ? '' : `<a href="#" data-w6inst title="Instalar la app">${ic('download')}<span>Instalar la app</span></a>`}</nav>
+        <a href="#/prioridades" data-r="prioridades" title="Prioridades del territorio">${ic('map')}<span>Prioridades</span></a><a href="#/ayuda" data-r="ayuda" title="Ayuda y guías">${ic('help')}<span>Ayuda y guías</span></a><a href="#/apariencia" data-r="apariencia" title="Apariencia: claro u oscuro">${ic(V6.Apariencia && V6.Apariencia.oscuro() ? 'moon' : 'sun')}<span>Apariencia</span></a>${instalada() ? '' : `<a href="#" data-w6inst title="Instalar la app">${ic('download')}<span>Instalar la app</span></a>`}</nav>
       ${anon ? `<a class="btn lime wk6-sing" href="#/cuenta">${ic('login', 'sm')}<span>Ingresar</span></a>` : ''}
       <div class="wk6-sf"><a href="#/vender">Vende con nosotros</a>${safeUrl(S.cfg.TERMINOS_URL) ? `<a href="${esc(safeUrl(S.cfg.TERMINOS_URL))}" target="_blank" rel="noopener">Términos y condiciones</a>` : ''}<small>© ${new Date().getFullYear()} ${esc(S.cfg.APP_NOMBRE || NOMBRE)} by AXERVUS CTeI</small></div>`;
     const h = hashRuta(); $$('.wk6-sn a', a).forEach(x => x.classList.toggle('on', x.dataset.r === (h.split('/')[0] === 'feed' ? 'feed' : h)));
@@ -14475,6 +14502,8 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
 
   /* ---------- 7. Descubre: Wuaki enseña a pasar los videos ---------- */
   function guiaFeed() {
+    if (MODAL || $q('#splash')) { guiaFeed.t = Date.now(); return; }   // una sola ayuda a la vez
+    if (Date.now() - (guiaFeed.t || 0) < 1500) return;
     if (hash() !== 'feed' || $q('#w612Fh') || store.get('w612_feed_ok')) return;
     const n = Number(store.get('w612_feed_n') || 0); if (n >= 3) return; store.set('w612_feed_n', String(n + 1));
     const cel = matchMedia('(max-width:899px)').matches;
@@ -14886,23 +14915,29 @@ html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
   document.addEventListener('click', e => {
     const v = e.target.closest('[data-w615-ver]'); if (v) { const box = v.closest('.w615-pol'); if (box && box._a) detalle(box._a); return; }
     if (e.target.closest('[data-w615-off]')) { store.set('pol_off', '1'); $$('.w615-pol').forEach(x => x.remove()); if (MODAL) closeModal(); toast('Listo, no verás publicidad política. Puedes volver a activarla en Mi cuenta.', 'ok'); }
-    const on = e.target.closest('[data-w615-on]'); if (on) { const nv = off(); if (nv) store.del('pol_off'); else store.set('pol_off', '1'); toast(nv ? 'Volverás a ver publicidad política en Explorar.' : 'Ya no verás publicidad política.', 'ok'); const b = $('.w615-cta'); if (b) b.outerHTML = filaCuenta(); }
+    const on = e.target.closest('[data-w615-on]'); if (on) { const nv = off(); if (nv) store.del('pol_off'); else store.set('pol_off', '1'); toast(nv ? 'Volverás a ver publicidad política.' : 'Ya no verás publicidad política.', 'ok'); const b = $('.w615-cta'); if (b) b.outerHTML = filaCuenta(); }
   });
   /* ---------- en Mi cuenta: activar o quitar ---------- */
-  const filaCuenta = () => `<div class="w615-cta"><div><b>Publicidad política</b><div class="mut" style="font-size:13px">${off() ? 'Oculta. No ves anuncios de campañas.' : 'Se muestra en Explorar, marcada como publicidad política.'}</div></div><button class="btn sm ${off() ? 'pri' : 'ghost'}" data-w615-on>${off() ? 'Mostrar' : 'Ocultar'}</button></div>`;
+  const filaCuenta = () => `<div class="w615-cta"><div><b>Publicidad política</b><div class="mut" style="font-size:13px">${off() ? 'Oculta. No ves anuncios de campañas.' : 'Se muestra en Explorar y en Inicio, siempre marcada.'}</div></div><button class="btn sm ${off() ? 'pri' : 'ghost'}" data-w615-on>${off() ? 'Mostrar' : 'Ocultar'}</button></div>`;
   function enCuenta(main) { if (!S.user || role() !== 'cliente' || $('.w615-cta', main)) return; const host = $('.wrapw', main) || main; host.insertAdjacentHTML('beforeend', filaCuenta()); }
   function envolver(prueba, despues) { const r = ROUTES.find(x => x[0] && x[0].test && x[0].test(prueba)); if (!r) return; const f = r[1]; r[1] = function (main, ...a) { main._w615n = (main._w615n || 0) + 1; const x = f(main, ...a); Promise.resolve(x).then(() => despues(main, ...a)).catch(() => { }); setTimeout(() => despues(main, ...a), 700); return x; }; }
+  window.WK615 = { detalle };
   envolver('', enExplorar); envolver('cuenta', enCuenta);
 
   /* ---------- usuario de campaña ---------- */
   function statsHtml(s, simple) {
     const max = Math.max(1, ...s.por_municipio.map(m => m.impresiones));
-    return `<div class="w615-kpi"><div><b>${num(s.impresiones)}</b><span>veces que se mostró</span></div><div><b>${num(s.toques)}</b><span>veces que la abrieron</span></div><div><b>${s.impresiones ? Math.round(s.toques * 100 / s.impresiones) : 0}%</b><span>la abrieron</span></div></div>
+    return `<div class="w615-kpi"><div><b>${num(s.impresiones)}</b><span>veces que se mostró${s.feed ? ` (${num(s.feed)} en el feed)` : ''}</span></div><div><b>${num(s.toques)}</b><span>veces que la abrieron</span></div><div><b>${s.impresiones ? Math.round(s.toques * 100 / s.impresiones) : 0}%</b><span>la abrieron</span></div></div>
       ${simple || !s.por_municipio.length ? '' : `<div style="display:grid;gap:6px">${s.por_municipio.map(m => `<div class="w615-bar"><span>${H(m.municipio)}</span><i style="width:${Math.max(4, m.impresiones * 100 / max)}%"></i><em>${num(m.impresiones)}</em></div>`).join('')}</div>`}`;
   }
+  const FMT = [['explorar', 'Tarjeta en Explorar', 'Texto con su propuesta en la portada de compras.'], ['foto', 'Foto en el feed', 'Una imagen vertical entre los videos.'], ['video', 'Video en el feed', 'Vertical, de hasta 30 segundos.'], ['combo', 'Combo: Explorar + video', 'La tarjeta y el video al tiempo.']];
+  const nF = k => (FMT.find(f => f[0] === k) || FMT[0])[1];
+  const tablaT = c => `<table class="w616-tb"><thead><tr><th>Formato</th><th>1 municipio</th><th>Los 3</th></tr></thead><tbody>${FMT.map(f => `<tr><td>${f[1]}</td><td>${money(c.tarifas[f[0]][0])}</td><td>${money(c.tarifas[f[0]][1])}</td></tr>`).join('')}</tbody></table>`;
+  const medio = a => a.medio && a.formato !== 'explorar' ? (a.formato === 'foto' ? `<img class="w616-med" src="${H(a.medio)}" alt="Imagen de la pieza">` : `<video class="w616-med" src="${H(a.medio)}"${a.portada ? ` poster="${H(a.portada)}"` : ''} controls muted playsinline preload="metadata"></video>`) : '';
   const REGLAS = c => `<div class="w615-reg"><b>Reglas iguales para todas las campañas</b><ul>
-    <li>Tarifa única: <b>${money(c.tarifa)}</b> por día, para cualquier candidato o partido.</li>
+    <li>Tarifa por día, <b>igual para cualquier candidato o partido</b>. Solo cambia por el formato:</li></ul>${tablaT(c)}<ul>
     <li>Cada campaña tiene <b>una pieza activa a la vez</b> y las piezas salen por turnos parejos.</li>
+    <li>En el feed sale máximo <b>una pieza por cada 10 videos</b>, nunca de primera.</li>
     <li>Todo anuncio sale marcado como <b>Publicidad política</b> y dice quién lo paga.</li>
     <li>Solo recibes conteos totales. <b>Nunca</b> datos de personas, compras ni quién vio el anuncio.</li>
     <li>No se permiten cupones, descuentos, regalos, rifas ni beneficios de Wuaki atados al apoyo.</li>
@@ -14913,8 +14948,8 @@ html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
     let d; try { d = await call('pol.mis', {}); } catch (e) { main.innerHTML = `<div class="empty"><p>${H(e.message)}</p></div>`; return; }
     main.innerHTML = pageH('chart', 'Mi campaña', `<button class="btn pri" data-w615-nueva>${ic('edit', 'sm')} Nueva pieza</button>`) + `<div style="display:grid;gap:14px;max-width:820px">
       ${REGLAS(d.cfg)}
-      <div class="w615-ads">${d.ads.map(a => `<div class="w615-ad"><div class="row" style="gap:8px"><span class="w615-st ${a.estado}">${ESTADO[a.estado] || a.estado}</span><span class="mut" style="font-size:13px">${fecha(a.inicia)} → ${fecha(a.termina)} · ${a.dias} días · ${money(a.valor)}</span></div>
-        ${tarjeta(a, true)}
+      <div class="w615-ads">${d.ads.map(a => `<div class="w615-ad"><div class="row" style="gap:8px"><span class="w615-st ${a.estado}">${ESTADO[a.estado] || a.estado}</span><span class="mut" style="font-size:13px">${fecha(a.inicia)} → ${fecha(a.termina)} · ${a.dias} días · ${nF(a.formato)} · ${money(a.valor)}</span></div>
+        ${tarjeta(a, true)}${medio(a)}
         ${a.motivo ? `<div class="w615-nota" style="background:#FFE3DE;color:#7a1a0e">${ic('info', 'sm')}<span><b>Para corregir:</b> ${H(a.motivo)}</span></div>` : ''}
         ${a.estado === 'activa' || a.estado === 'pausada' || a.stats.impresiones ? statsHtml(a.stats) : ''}
         <div class="row wrap" style="gap:8px">${a.estado === 'activa' || a.estado === 'pausada' ? `<button class="btn sm" data-w615-pausa="${H(a.id)}">${a.estado === 'activa' ? 'Pausar' : 'Reanudar'}</button>` : ''}${a.estado === 'revision' || a.estado === 'rechazada' ? `<button class="btn sm" data-w615-edit="${H(a.id)}">${ic('edit', 'sm')} Corregir</button>` : ''}</div></div>`).join('') || '<p class="mut">Todavía no tienes piezas. Crea la primera con «Nueva pieza».</p>'}</div>
@@ -14926,9 +14961,12 @@ html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
     };
   }
   function formulario(d, a, listo) {
-    a = a || {}; const st = { color: a.color || COLORES[0], muns: (a.muns || []).slice() };
+    a = a || {}; const st = { color: a.color || COLORES[0], muns: (a.muns || []).slice(0, 1), formato: a.formato || 'explorar', medio: a.medio || '', portada: a.portada || '' }; const precio = () => d.cfg.tarifas[st.formato][st.muns.length ? 0 : 1];
     const real = new Date().toISOString().slice(0, 10), hoy = real < d.cfg.desde ? d.cfg.desde : real;
     const box = openModal(mHead(a.id ? 'Corregir la pieza' : 'Nueva pieza de publicidad política', 'edit') + `<form class="mb wk-form w615-frm" novalidate>
+      <div class="fld"><label>Formato</label><div class="w616-ft" id="pfF"></div></div>
+      <div class="fld"><label>¿Dónde sale?</label><div class="w615-muns">${[['', 'Los tres municipios']].concat(d.muns.map(m => [m.id, m.nombre])).map(m => `<button type="button" class="chip ${(st.muns[0] || '') === m[0] ? 'on' : ''}" data-mun="${H(m[0])}">${H(m[1])}</button>`).join('')}</div></div>
+      <div class="fld hide" id="pfMw"><label for="pfM" id="pfMl"></label><div class="w616-sub"><span class="btn">${ic('upload', 'sm')} <span id="pfMb">Subir archivo</span></span><input id="pfM" type="file"></div><small class="mut" id="pfMa"></small><div id="pfMv" style="margin-top:8px"></div></div>
       <div class="fld"><label for="pfC">Nombre del candidato o candidata</label><input id="pfC" maxlength="40" value="${H(a.candidato || '')}"></div>
       <div class="fld"><label for="pfG">Cargo al que aspira</label><input id="pfG" maxlength="60" value="${H(a.cargo || '')}" placeholder="Alcaldía de…, Concejo de…"></div>
       <div class="fld"><label for="pfP">Partido o movimiento</label><input id="pfP" maxlength="60" value="${H(a.partido || '')}"></div>
@@ -14936,16 +14974,27 @@ html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
       <div class="fld"><label for="pfQ">Pagada por</label><input id="pfQ" maxlength="60" value="${H(a.pagada_por || '')}" placeholder="Nombre de la campaña o del responsable"></div>
       <div class="fld"><label for="pfE">Sitio de la campaña (opcional)</label><input id="pfE" type="url" maxlength="120" value="${H(a.enlace || '')}" placeholder="https://"></div>
       <div class="fld"><label>Color</label><div class="w615-cols">${COLORES.map(c => `<button type="button" data-col="${c}" class="${c === st.color ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
-      <div class="fld"><label>Municipios <small class="mut">(ninguno marcado = todos)</small></label><div class="w615-muns">${d.muns.map(m => `<button type="button" class="chip ${st.muns.includes(m.id) ? 'on' : ''}" data-mun="${H(m.id)}">${H(m.nombre)}</button>`).join('')}</div></div>
       <div class="row" style="gap:10px"><div class="fld" style="flex:1"><label for="pfI">Empieza</label><input id="pfI" type="date" min="${hoy}" max="${H(d.cfg.hasta)}" value="${H(a.inicia && a.inicia >= hoy ? a.inicia : hoy)}"></div><div class="fld" style="width:110px"><label for="pfD">Días</label><input id="pfD" type="number" min="1" max="30" value="${a.dias || 7}"></div></div>
       <div class="w615-tot"><span id="pfV"></span></div>
       <div id="pfPv"></div>
       <div class="ffoot" style="margin-top:12px"><button type="button" class="btn ghost" data-close>Cancelar</button><span class="grow"></span><button class="btn pri" type="submit">${ic('check', 'sm')} Enviar a revisión</button></div></form>`, { wide: true });
     const f = $('form', box);
-    const leer = () => ({ id: a.id || '', candidato: $('#pfC', f).value, cargo: $('#pfG', f).value, partido: $('#pfP', f).value, propuesta: $('#pfT', f).value, pagada_por: $('#pfQ', f).value, enlace: $('#pfE', f).value.trim(), color: st.color, muns: st.muns, inicia: $('#pfI', f).value, dias: Number($('#pfD', f).value) || 1 });
-    const vista = () => { const v = leer(); $('#pfN', f).textContent = v.propuesta.length + ' / 240'; const dias = Math.max(1, Math.min(30, v.dias)); $('#pfV', f).innerHTML = `${dias} ${dias === 1 ? 'día' : 'días'} × ${money(d.cfg.tarifa)} = <b>${money(dias * d.cfg.tarifa)}</b>`; $('#pfPv', f).innerHTML = '<label style="font-weight:800;font-size:13px">Así se verá</label>' + tarjeta({ candidato: v.candidato || 'Nombre', cargo: v.cargo || 'Cargo', partido: v.partido || 'Partido', propuesta: v.propuesta || 'Tu propuesta aparece aquí.', pagada_por: v.pagada_por || '…', color: v.color }, true); };
-    vista(); f.addEventListener('input', vista);
-    f.addEventListener('click', e => { const c = e.target.closest('[data-col]'); if (c) { st.color = c.dataset.col; $$('[data-col]', f).forEach(x => x.classList.toggle('on', x === c)); vista(); } const m = e.target.closest('[data-mun]'); if (m) { const k = m.dataset.mun; const i = st.muns.indexOf(k); if (i >= 0) st.muns.splice(i, 1); else st.muns.push(k); m.classList.toggle('on', i < 0); } });
+    const leer = () => ({ id: a.id || '', candidato: $('#pfC', f).value, cargo: $('#pfG', f).value, partido: $('#pfP', f).value, propuesta: $('#pfT', f).value, pagada_por: $('#pfQ', f).value, enlace: $('#pfE', f).value.trim(), color: st.color, muns: st.muns, formato: st.formato, medio: st.medio, portada: st.portada, inicia: $('#pfI', f).value, dias: Number($('#pfD', f).value) || 1 });
+    const vista = () => { const v = leer(); $('#pfN', f).textContent = v.propuesta.length + ' / 240'; const dias = Math.max(1, Math.min(30, v.dias)); $('#pfV', f).innerHTML = `${dias} ${dias === 1 ? 'día' : 'días'} × ${money(precio())} = <b>${money(dias * precio())}</b>`; $('#pfPv', f).innerHTML = '<label style="font-weight:800;font-size:13px">Así se verá</label>' + tarjeta({ candidato: v.candidato || 'Nombre', cargo: v.cargo || 'Cargo', partido: v.partido || 'Partido', propuesta: v.propuesta || 'Tu propuesta aparece aquí.', pagada_por: v.pagada_por || '…', color: v.color }, true); };
+    const fmt = () => {
+      $('#pfF', f).innerHTML = FMT.map(x => `<label><input type="radio" name="pfFo" value="${x[0]}" ${x[0] === st.formato ? 'checked' : ''}><b>${x[1]}</b><em>${money(d.cfg.tarifas[x[0]][st.muns.length ? 0 : 1])}</em><small>${x[2]}</small></label>`).join('');
+      const con = st.formato !== 'explorar', fo = st.formato === 'foto'; $('#pfMw', f).classList.toggle('hide', !con); if (!con) return;
+      $('#pfMl', f).textContent = fo ? 'Foto vertical' : 'Video vertical'; $('#pfMb', f).textContent = st.medio ? 'Cambiar' : fo ? 'Subir foto' : 'Subir video'; $('#pfM', f).accept = fo ? 'image/jpeg,image/png,image/webp' : 'video/mp4,video/webm'; $('#pfMa', f).textContent = fo ? 'JPG, PNG o WEBP. La ajustamos a 9:16.' : 'MP4 o WEBM de hasta 30 segundos y 20 MB.';
+      $('#pfMv', f).innerHTML = st.medio ? medio({ medio: st.medio, portada: st.portada, formato: st.formato }) : '';
+    };
+    const foto = file => new Promise((ok, no) => { const u = URL.createObjectURL(file), im = new Image(); im.onload = () => { const c = document.createElement('canvas'); c.width = 720; c.height = 1280; const k = Math.max(720 / im.width, 1280 / im.height), w = im.width * k, h = im.height * k; c.getContext('2d').drawImage(im, (720 - w) / 2, (1280 - h) / 2, w, h); URL.revokeObjectURL(u); ok(c.toDataURL('image/webp', .78)); }; im.onerror = () => no(new Error('No pudimos abrir esa imagen.')); im.src = u; });
+    const video = file => new Promise((ok, no) => { if (file.size > 20971520) return no(new Error('El video pesa más de 20 MB.')); const u = URL.createObjectURL(file), v = document.createElement('video'); v.preload = 'metadata'; v.onloadedmetadata = () => v.duration > 30.5 ? no(new Error('El video dura ' + Math.round(v.duration) + ' segundos. El máximo es 30.')) : v.videoWidth > v.videoHeight ? no(new Error('El video debe ser vertical.')) : ok(u); v.onerror = () => no(new Error('No pudimos abrir ese video.')); v.src = u; });
+    f.addEventListener('change', async e => {
+      if (e.target.name === 'pfFo') { const era = st.formato === 'foto', es = e.target.value === 'foto'; if (era !== es) { st.medio = ''; st.portada = ''; $('#pfM', f).value = ''; } st.formato = e.target.value; fmt(); vista(); }
+      if (e.target.id === 'pfM' && e.target.files[0]) { try { st.medio = await (st.formato === 'foto' ? foto : video)(e.target.files[0]); st.portada = ''; fmt(); } catch (er) { e.target.value = ''; toast(er.message, 'err'); } }
+    });
+    fmt(); vista(); f.addEventListener('input', vista);
+    f.addEventListener('click', e => { const c = e.target.closest('[data-col]'); if (c) { st.color = c.dataset.col; $$('[data-col]', f).forEach(x => x.classList.toggle('on', x === c)); vista(); } const m = e.target.closest('[data-mun]'); if (m) { st.muns = m.dataset.mun ? [m.dataset.mun] : []; $$('[data-mun]', f).forEach(x => x.classList.toggle('on', x === m)); fmt(); vista(); } });
     f.onsubmit = async ev => { ev.preventDefault(); const b = $('button[type=submit]', f); b.disabled = true; try { await call('pol.guardar', leer()); closeModal(); toast('Enviada a revisión. Te avisamos cuando la aprueben.', 'ok'); listo && listo(); } catch (er) { b.disabled = false; toast(er.message, 'err'); } };
   }
   ROUTES.unshift([/^campana$/, main => vCampana(main)]);
@@ -14960,17 +15009,18 @@ html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
     const camps = Object.values(cm).sort((x, y) => y.imp - x.imp); const tot = camps.reduce((s2, x) => s2 + x.imp, 0);
     main.innerHTML = pageH('mic', 'Publicidad política') + `<div style="display:grid;gap:16px;max-width:900px">
       <div class="card" style="padding:16px;display:grid;gap:12px"><label class="w615-sw"><input type="checkbox" id="ppA" ${c.activa ? 'checked' : ''}> Mostrar publicidad política en Wuaki</label>
-        <div class="row wrap" style="gap:10px"><div class="fld"><label for="ppD">Desde</label><input type="date" id="ppD" value="${H(c.desde)}"></div><div class="fld"><label for="ppH">Hasta</label><input type="date" id="ppH" value="${H(c.hasta)}"></div><div class="fld"><label for="ppT">Tarifa por día (igual para todas)</label><input id="ppT" inputmode="numeric" value="${c.tarifa}"></div></div>
+        <div class="row wrap" style="gap:10px"><div class="fld"><label for="ppD">Desde</label><input type="date" id="ppD" value="${H(c.desde)}"></div><div class="fld"><label for="ppH">Hasta</label><input type="date" id="ppH" value="${H(c.hasta)}"></div></div>
+        <div><b>Tarifa por día, igual para todas las campañas</b><table class="w616-tb"><thead><tr><th>Formato</th><th>1 municipio</th><th>Los 3</th></tr></thead><tbody>${FMT.map(f => `<tr><td>${f[1]}</td>${[0, 1].map(i => `<td><input inputmode="numeric" data-pp-t="${f[0]}" data-i="${i}" aria-label="${f[1]}, ${i ? 'los tres municipios' : 'un municipio'}" value="${c.tarifas[f[0]][i]}"></td>`).join('')}</tr>`).join('')}</tbody></table></div>
         <p class="mut" style="margin:0;font-size:13px">Las fechas deben seguir el calendario electoral y lo que diga el abogado. Fuera de ese periodo no sale ninguna pieza.${c.demo ? ' En esta versión de prueba sí salen las campañas ficticias, como ejemplo.' : ''}</p>
         <div><button class="btn pri sm" data-pp-cfg>${ic('check', 'sm')} Guardar</button></div></div>
-      <div><h3 style="margin:0 0 8px">Por revisar (${rev.length})</h3><div class="w615-ads">${rev.map(a => `<div class="w615-ad"><div class="mut" style="font-size:13px">${H(a.campana_n)} · ${fecha(a.inicia)} → ${fecha(a.termina)} · ${a.dias} días · ${money(a.valor)} · ${a.muns.length ? a.muns.map(m => H((d.muns.find(x => x.id === m) || {}).nombre || m)).join(', ') : 'Todos los municipios'}</div>${tarjeta(a, true)}${a.enlace ? `<div class="mut" style="font-size:13px">Enlace: ${H(a.enlace)}</div>` : ''}<div class="row wrap" style="gap:8px"><button class="btn pri sm" data-pp-si="${H(a.id)}">${ic('check', 'sm')} Aprobar</button><button class="btn sm" data-pp-no="${H(a.id)}">Pedir cambios</button></div></div>`).join('') || '<p class="mut">No hay piezas por revisar.</p>'}</div></div>
+      <div><h3 style="margin:0 0 8px">Por revisar (${rev.length})</h3><div class="w615-ads">${rev.map(a => `<div class="w615-ad"><div class="mut" style="font-size:13px">${H(a.campana_n)} · ${fecha(a.inicia)} → ${fecha(a.termina)} · ${a.dias} días · ${nF(a.formato)} · ${money(a.valor)} · ${a.muns.length ? a.muns.map(m => H((d.muns.find(x => x.id === m) || {}).nombre || m)).join(', ') : 'Todos los municipios'}</div>${tarjeta(a, true)}${medio(a)}${a.enlace ? `<div class="mut" style="font-size:13px">Enlace: ${H(a.enlace)}</div>` : ''}<div class="row wrap" style="gap:8px"><button class="btn pri sm" data-pp-si="${H(a.id)}">${ic('check', 'sm')} Aprobar</button><button class="btn sm" data-pp-no="${H(a.id)}">Pedir cambios</button></div></div>`).join('') || '<p class="mut">No hay piezas por revisar.</p>'}</div></div>
       <div class="card" style="padding:16px"><h3 style="margin:0 0 4px">¿Salen por igual?</h3><p class="mut" style="margin:0 0 10px;font-size:13px">Total por campaña, sumando todas sus piezas. Cada vez que alguien abre Explorar sale la pieza que menos se ha mostrado ese día, así las campañas se reparten el espacio por igual.</p>
         <table class="w615-eq"><thead><tr><th>Campaña</th><th style="text-align:right">Piezas</th><th style="text-align:right">Se mostró</th><th style="text-align:right">La abrieron</th><th style="text-align:right">Parte</th></tr></thead><tbody>${camps.map(c => `<tr><td><b>${H(c.n)}</b><br><small class="mut">${H(c.cargo)}${c.activa ? '' : ' · sin pieza activa'}</small></td><td class="n">${c.piezas}</td><td class="n">${num(c.imp)}</td><td class="n">${num(c.toq)}</td><td class="n">${tot ? Math.round(c.imp * 100 / tot) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>
       <div><h3 style="margin:0 0 8px">Activas (${act.length})</h3><div class="w615-ads">${act.map(a => `<div class="w615-ad">${tarjeta(a, true)}${statsHtml(a.stats)}<div><button class="btn sm" data-pp-pausa="${H(a.id)}">Pausar</button></div></div>`).join('') || '<p class="mut">No hay piezas activas.</p>'}</div></div></div>`;
     main.onclick = async e => {
       try {
-        if (e.target.closest('[data-pp-cfg]')) { await call('pol.cfg', { activa: $('#ppA', main).checked, desde: $('#ppD', main).value, hasta: $('#ppH', main).value, tarifa: Number($('#ppT', main).value.replace(/\D/g, '')) }); toast('Guardado.', 'ok'); return vPolitica(main); }
-        const si = e.target.closest('[data-pp-si]'); if (si) { await call('pol.revisar', { id: si.dataset.ppSi, si: true }); toast('Aprobada. Ya sale en Explorar.', 'ok'); return vPolitica(main); }
+        if (e.target.closest('[data-pp-cfg]')) { await call('pol.cfg', { activa: $('#ppA', main).checked, desde: $('#ppD', main).value, hasta: $('#ppH', main).value, tarifas: $$('[data-pp-t]', main).reduce((o, x) => { (o[x.dataset.ppT] = o[x.dataset.ppT] || [])[+x.dataset.i] = Number(x.value.replace(/\D/g, '')); return o; }, {}) }); toast('Guardado.', 'ok'); return vPolitica(main); }
+        const si = e.target.closest('[data-pp-si]'); if (si) { await call('pol.revisar', { id: si.dataset.ppSi, si: true }); toast('Aprobada. Ya puede salir.', 'ok'); return vPolitica(main); }
         const no = e.target.closest('[data-pp-no]'); if (no) { const m = prompt('¿Qué debe corregir la campaña?'); if (m == null) return; await call('pol.revisar', { id: no.dataset.ppNo, si: false, motivo: m }); toast('Le avisamos a la campaña.', 'ok'); return vPolitica(main); }
         const pz = e.target.closest('[data-pp-pausa]'); if (pz) { await call('pol.pausar', { id: pz.dataset.ppPausa }); toast('Pieza pausada.', 'ok'); return vPolitica(main); }
       } catch (er) { toast(er.message, 'err'); }
@@ -14985,6 +15035,262 @@ html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
     if (esSuper() && !l.some(x => x[0] === 'politica')) { const i = l.findIndex(x => x[0] === 'pautas'); l.splice(i >= 0 ? i + 1 : l.length, 0, ['politica', 'mic', 'Publicidad política']); }
     return l;
   };
+})();
+</script>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-c-burger" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M5 14c0-5 5-8 11-8s11 3 11 8z"/><path d="M6 22h20v1.5a3 3 0 01-3 3H9a3 3 0 01-3-3z"/><g class="wk-a"><path d="M4.5 18c2 0 2 1.6 4 1.6s2-1.6 4-1.6 2 1.6 4 1.6 2-1.6 4-1.6 2 1.6 4 1.6 1.500-1.600 3-1.600"/></g><circle class="wk-p" cx="27" cy="5" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-vaso" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M8 10h16l-1.800 16a2 2 0 01-2 1.800h-8.400a2 2 0 01-2-1.800z"/><path d="M17 10l2-6h4"/><g class="wk-a"><path d="M9 17h14"/></g><circle class="wk-p" cx="8" cy="5" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-empanada" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 22C4 13 9.500 7 16 7s12 6 12 15z"/><path d="M4 22c1.500 2.600 3 2.600 4 0 1 2.600 3 2.600 4 0 1 2.600 3 2.600 4 0 1 2.600 3 2.600 4 0 1 2.600 3 2.600 4 0 1 2.600 2.600 2.600 4 0"/><g class="wk-a"><path d="M12 15.500l1.500 1.500M18.500 13l1.500 1.500"/></g><circle class="wk-p" cx="26.500" cy="6" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-botiquin" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="10" width="24" height="17" rx="3"/><path d="M12 10V7a2 2 0 012-2h4a2 2 0 012 2v3"/><g class="wk-a"><path d="M16 14.500v8M12 18.500h8"/></g><circle class="wk-p" cx="27.500" cy="5" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-bola" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="17" r="11"/><circle cx="15" cy="15" r="5"/><g class="wk-a"><path d="M13.500 13.500l1.800-1.200v5.400"/></g><circle class="wk-p" cx="27" cy="5" r="2.200" stroke="none"/></g></symbol>
+  <symbol id="i-c-fruta" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M16 11c-2-2.500-10-2.500-10 5.500C6 22 10 28 13 28c1.300 0 2-.8 3-.8s1.700.8 3 .8c3 0 7-6 7-11.500 0-8-8-8-10-5.500z"/><g class="wk-a"><path d="M16 11c0-3 1.500-6 5-7"/></g><circle class="wk-p" cx="9.500" cy="6" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-helado" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9 14a7 7 0 1114 0z"/><path d="M10 14l6 14 6-14"/><g class="wk-a"><path d="M13 21h6"/></g><circle class="wk-p" cx="26" cy="5.500" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-pez" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 16c3.500-5.500 8-8 12.500-8 3.500 0 6 2.500 7.500 5l4.500-3.500v13L24 19c-1.500 2.500-4 5-7.500 5C12 24 7.500 21.500 4 16z"/><g class="wk-a"><path d="M16 12c1.600 2.500 1.600 5.500 0 8"/></g><circle class="wk-p" cx="10.500" cy="14.500" r="1.700" stroke="none"/></g></symbol>
+  <symbol id="i-c-celular" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><rect x="8" y="4" width="16" height="24" rx="3"/><g class="wk-a"><path d="M14 8h4"/></g><circle class="wk-p" cx="16" cy="23.500" r="1.800" stroke="none"/></g></symbol>
+  <symbol id="i-c-mercado" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M4 13h24l-2.500 12a2 2 0 01-2 1.600h-15a2 2 0 01-2-1.600z"/><path d="M10 13l5-8M22 13l-5-8"/><g class="wk-a"><path d="M12 17.500v5M16 17.500v5M20 17.500v5"/></g><circle class="wk-p" cx="27" cy="6" r="2" stroke="none"/></g></symbol>
+</svg>
+<style id="w616css">
+/* ===== 6.16 · ancho completo, íconos parejos, menú con segundo nivel y cabecera que se encoge ===== */
+:root{--wkw:1840px}
+symbol g[stroke-width]{stroke-width:var(--wk-tr,2.45)}
+@media (min-width:900px){
+  .wrapw{max-width:var(--wkw);padding-left:clamp(20px,2vw,30px);padding-right:clamp(20px,2vw,30px)}
+  body.shop main:not(:has(>.wrapw)){max-width:var(--wkw);padding-left:clamp(20px,2vw,30px);padding-right:clamp(20px,2vw,30px)}
+  body.shop main:has(.wk-legal-txt),body.shop main:has(#coBtn){max-width:1120px}
+  body:not(.shop) main{max-width:1600px;padding-left:clamp(18px,2vw,30px);padding-right:clamp(18px,2vw,30px)}
+  body.wk6-lat .hd{padding:14px max(clamp(20px,2vw,30px),calc((100% - var(--wkw)) / 2 + 30px));min-height:80px;gap:16px;transition:min-height .28s ease,padding .28s ease,background-color .6s ease}
+  .w612-ban{max-width:none;margin-left:clamp(20px,2vw,30px);margin-right:clamp(20px,2vw,30px)}
+  body.wk6-lat .w3-sh,body.wk6-lat .w3-tabs,body.wk6-lat .store-band{--edge:calc((100vw - var(--w6-side,0px) - var(--sbw,0px) - 100%) / 2)}
+  .wk13-cp{max-width:1500px}
+  .wk13-cp-g{grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:26px 14px}
+  .wk13-ci{font-size:15px}.wk13-ci .wk13-r{width:112px;height:112px}
+  /* un solo grosor de línea (~1,8 px) sin importar el tamaño */
+  body.wk6-lat .hd .tact .icon-btn .ic,body.wk6-lat .hd .tact .acct .ic,body.wk6-lat .hd #btnTemp svg{width:28px;height:28px;--wk-tr:2.05;stroke-width:1.55}
+  body.wk6-lat .hd .tact .acct .ic.sm{width:18px;height:18px;stroke-width:2.2}
+  body.wk6-lat .hd .tact .icon-btn{width:46px;height:46px}
+  body.wk6-lat .hd .zona-b .ic{width:28px;height:28px;--wk-tr:2.05}
+  body.wk6-lat .hd .sbtn .ic,body.wk6-lat .hd .mic .ic{width:24px;height:24px;--wk-tr:2.4}
+  body.wk6-lat .dep-btn .ic:first-child{width:24px;height:24px;--wk-tr:2.4}
+  .wk6-sn a .ic{width:26px;height:26px;--wk-tr:2.2;stroke-width:1.65}
+  .atajo .ic{width:30px;height:30px;--wk-tr:1.92}
+  body.wk6-lat .hd #btnCart{align-self:center;align-content:center;grid-template-rows:auto}body.wk6-lat .hd #btnCart .cart-t:empty{display:none}
+  /* cabecera compacta al bajar */
+  body.wk6-lat.w616-baja .hd{min-height:60px;padding-top:6px;padding-bottom:6px}
+  body.wk6-lat .dep-btn,body.wk6-lat .search,body.wk6-lat .hd .tact .icon-btn{transition:height .28s ease,background-color .2s ease}
+  body.wk6-lat.w616-baja .dep-btn,body.wk6-lat.w616-baja .search{height:42px}
+  body.wk6-lat.w616-baja .hd .tact .icon-btn{height:42px}
+  .grid{grid-template-columns:repeat(auto-fill,minmax(196px,1fr))}
+  .rail{grid-auto-columns:calc((100% - 70px) / 6)}
+}
+@media (min-width:1180px) and (max-width:1339px){.rail{grid-auto-columns:calc((100% - 56px) / 5)}}
+@media (min-width:900px) and (max-width:1179px){.rail{grid-auto-columns:calc((100% - 42px) / 4)}}
+@media (min-width:1700px){.rail{grid-auto-columns:calc((100% - 84px) / 7)}.slider{min-height:460px}.sl-tx h2{font-size:46px}.sl-tx{max-width:640px}.promo h3{font-size:24px}}
+/* cierre de fila: cuando hay pocos productos, el espacio se aprovecha */
+.w616-fin{position:relative;overflow:hidden;border-radius:14px;color:#fff;background:#16181D;display:flex;flex-direction:column;justify-content:flex-end;padding:22px 24px;text-decoration:none;min-height:100%}
+.w616-fin img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;opacity:.55;transition:transform .5s ease}
+.w616-fin:hover img{transform:scale(1.04)}
+.w616-fin::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(14,16,19,.86),rgba(14,16,19,.2))}
+.w616-fin>*:not(img){position:relative;z-index:1}
+.w616-fin b{font-size:clamp(20px,1.7vw,28px);line-height:1.12;font-weight:800;max-width:15em;text-wrap:balance}
+.w616-fin span{margin-top:6px;font-size:15px;max-width:26em}
+.w616-fin em{align-self:flex-start;margin-top:14px;font-style:normal;font-weight:800;background:#C6F432;color:#16181D;border-radius:10px;padding:11px 18px;font-size:15px}
+/* menú de categorías */
+.w616-m{position:fixed;z-index:120;display:flex;filter:drop-shadow(0 18px 34px rgba(12,16,20,.2));opacity:0;transform:translateY(-10px);transition:opacity .22s ease,transform .3s cubic-bezier(.2,.8,.2,1);pointer-events:none}
+.w616-m.on{opacity:1;transform:none;pointer-events:auto}
+.w616-l{width:284px;max-height:calc(100vh - 110px);overflow-y:auto;scrollbar-width:thin;background:var(--sur,#fff);border-radius:0 0 0 16px;padding:8px 0;margin:0;list-style:none}
+.w616-l a{display:flex;align-items:center;gap:14px;height:46px;padding:0 14px 0 18px;color:var(--ink,#16181D);text-decoration:none;font-weight:600;font-size:15px;transition:background-color .16s ease,color .16s ease}
+.w616-l a .ic{width:25px;height:25px;--wk-tr:2.3}
+.w616-l a .ch{margin-left:auto;width:16px;height:16px;stroke-width:2;opacity:.45;transition:transform .2s ease,opacity .2s}
+.w616-l a.on,.w616-l a:hover{background:#C6F432;color:#16181D}
+.w616-l a.on .ch{opacity:1;transform:translateX(3px)}
+.w616-l a.on .wk-p,.w616-l a:hover .wk-p{fill:#16181D}
+.w616-l li.sep{border-top:1px solid var(--line,#e3e6e8);margin-top:6px;padding-top:6px}
+.w616-r{width:min(620px,calc(100vw - 420px));background:var(--sur,#fff);border-left:1px solid var(--line,#e3e6e8);border-radius:0 0 16px 0;overflow:hidden;position:relative}
+.w616-p{display:grid;grid-template-columns:minmax(0,1fr) 220px;height:100%;min-height:420px;animation:w616in .3s cubic-bezier(.2,.8,.2,1) both}
+@keyframes w616in{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+.w616-c{padding:22px 24px}
+.w616-c h3{font-size:19px;font-weight:800;margin:0 0 4px}
+.w616-c h4{font-size:13.5px;font-weight:800;margin:18px 0 4px;color:var(--mut,#5d686c)}
+.w616-c a.pr{display:flex;justify-content:space-between;gap:14px;padding:7px 0;color:var(--ink);text-decoration:none;font-size:15px;line-height:1.3}
+.w616-c a.pr b{font-weight:800;white-space:nowrap}
+.w616-c a.pr:hover span,.w616-c a.ng:hover{text-decoration:underline;text-decoration-thickness:2px;text-decoration-color:#C6F432;text-underline-offset:4px}
+.w616-c a.ng{display:flex;align-items:center;gap:9px;padding:6px 0;color:var(--ink);text-decoration:none;font-weight:600;font-size:14.5px}
+.w616-c a.ng .ic{width:20px;height:20px;--wk-tr:2.6}
+.w616-f{position:relative;overflow:hidden;background:#16181D}
+.w616-f img{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.w616-f a{position:absolute;left:14px;right:14px;bottom:16px;background:#C6F432;color:#16181D;font-weight:800;text-align:center;border-radius:10px;padding:12px 10px;text-decoration:none;font-size:14.5px;line-height:1.2}
+.w616-sk{height:15px;border-radius:6px;background:var(--sur-2,#eef0f1);margin:14px 0}
+.w616-velo{position:fixed;inset:0;z-index:55;background:rgba(12,14,17,.28);opacity:0;transition:opacity .22s;pointer-events:none}
+.w616-velo.on{opacity:1}
+html.wk-oscuro .w616-l,html.wk-oscuro .w616-r{border-color:#2d3138}
+@media (prefers-reduced-motion:reduce){.w616-m,.w616-p,body.wk6-lat .hd{transition:none;animation:none}}
+
+/* ===== 6.16 · publicidad política en el feed ===== */
+.wk6-card.pol .wk6-tag{background:#16181D;color:#fff;border:1px solid rgba(255,255,255,.35)}
+.wk6-card.pol .w616-paga{font-size:12.5px;font-weight:600;opacity:.95}
+.wk6-card.pol .w616-no{background:none;border:0;color:inherit;font:700 13px/1.2 var(--font,inherit);text-decoration:underline;padding:10px 4px;cursor:pointer}
+.w616-ft{display:grid;gap:8px}
+.w616-ft label{display:grid;grid-template-columns:auto 1fr auto;gap:4px 12px;align-items:center;border:1.5px solid var(--line,#e2e5e4);border-radius:14px;padding:11px 14px;cursor:pointer}
+.w616-ft label:has(input:checked){border-color:#16181D;background:#F3FBD9;color:#16181D}
+html.wk-oscuro .w616-ft label:has(input:checked){border-color:#C6F432}
+.w616-ft input{width:20px;height:20px;accent-color:#16181D;margin:0}
+.w616-ft b{font-size:15px}.w616-ft small{grid-column:2;font-size:13px;opacity:.8}.w616-ft em{font-style:normal;font-weight:800;grid-row:1;grid-column:3}
+.w616-tb{width:100%;border-collapse:collapse;font-size:14px}.w616-tb th,.w616-tb td{padding:8px 6px;border-bottom:1px solid rgba(20,24,29,.12);text-align:left}.w616-tb td+td,.w616-tb th+th{text-align:right}.w616-tb td+td{font-weight:800}
+.w616-tb input{width:112px;text-align:right}
+.w616-sub{position:relative;display:inline-flex}.w616-sub input{position:absolute;inset:0;opacity:0;width:100%;cursor:pointer}.w616-sub:focus-within .btn{outline:3px solid #C6F432;outline-offset:2px}#pfMw small{display:block;margin-top:6px}
+.w616-med{display:block;width:150px;aspect-ratio:9/16;object-fit:cover;border-radius:14px;background:#16181D}
+
+/* ===== 6.16 · prioridades del territorio ===== */
+.w616-pr{display:grid;gap:22px;max-width:1240px}
+.w616-av{background:var(--sur-2,#f1f3f3);border-radius:14px;padding:13px 16px;font-size:14px;line-height:1.5}
+.w616-tm{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}
+.w616-tm button{display:grid;gap:8px;justify-items:start;text-align:left;border:1.5px solid var(--line,#dfe3e4);background:var(--sur,#fff);color:var(--ink);border-radius:16px;padding:14px;font:700 14.5px/1.25 var(--font,inherit);cursor:pointer;min-height:96px;transition:background-color .16s,border-color .16s,transform .16s}
+.w616-tm button .ic{width:28px;height:28px;--wk-tr:2.05}
+.w616-tm button.on{background:#C6F432;border-color:#C6F432;color:#16181D}.w616-tm button.on .wk-p{fill:#16181D}
+.w616-tm button:active{transform:scale(.98)}
+.w616-mp{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:22px;align-items:start}
+.w616-mp svg.mapa{width:100%;height:auto;display:block;border-radius:20px;background:#16181D}
+.w616-mp svg .mu{cursor:pointer}.w616-mp svg .mu circle.f{fill:#C6F432;fill-opacity:.28;stroke:#C6F432;stroke-width:2;transition:fill-opacity .2s,r .4s cubic-bezier(.2,.8,.2,1)}
+.w616-mp svg .mu.on circle.f{fill-opacity:.95}.w616-mp svg .mu.on text.n{fill:#16181D}
+.w616-mp svg text{fill:#fff;font-family:Figtree,system-ui,sans-serif;text-anchor:middle;pointer-events:none}
+.w616-bs{display:grid;gap:9px}
+.w616-bs div{display:grid;grid-template-columns:minmax(0,1fr) 52px;gap:4px 10px;font-size:14.5px;font-weight:700}
+.w616-bs i{grid-column:1/-1;height:12px;border-radius:99px;background:var(--sur-2,#eceff0);overflow:hidden}
+.w616-bs i::before{content:"";display:block;height:100%;width:var(--v);background:#C6F432;border-radius:99px;transition:width .5s cubic-bezier(.2,.8,.2,1)}
+.w616-bs em{font-style:normal;text-align:right;font-weight:800}
+.w616-inv{display:flex;align-items:center;gap:18px;background:#16181D;color:#fff;border-radius:18px;padding:20px 24px;margin:18px 0 26px;text-decoration:none}
+.w616-inv .ic{width:40px;height:40px;--wk-tr:1.7;flex:none;color:#C6F432}.w616-inv b{display:block;font-size:19px;line-height:1.2}.w616-inv span{font-size:14.5px;opacity:.9}.w616-inv em{margin-left:auto;font-style:normal;font-weight:800;background:#C6F432;color:#16181D;border-radius:10px;padding:11px 16px;white-space:nowrap}
+@media (max-width:860px){.w616-mp{grid-template-columns:minmax(0,1fr)}.w616-inv{flex-wrap:wrap;padding:18px}.w616-inv>div{flex:1;min-width:60%}.w616-inv em{margin-left:0;width:100%;text-align:center}.w616-tm{grid-template-columns:repeat(2,minmax(0,1fr))}}
+</style>
+<script>
+/* =====================================================================
+ *  6.16 · cabecera compacta, menú con segundo nivel, filas que llenan el ancho, prioridades del territorio
+ * ===================================================================== */
+(function () {
+  const H = s => esc(s); const ancho = () => innerWidth >= 900;
+  /* ---------- cabecera que se encoge (con margen para que no parpadee) ---------- */
+  let raf = 0; const baja = () => { raf = 0; const y = scrollY, b = document.body.classList; if (y > 130) b.add('w616-baja'); else if (y < 50) b.remove('w616-baja'); };
+  addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(baja); }, { passive: true });
+
+  /* ---------- menú de categorías: lista a la izquierda, contenido a la derecha ---------- */
+  const ICO = [[/mercado|abarrot|grano/i, 'c-mercado'], [/r[aá]pida|hambur|perro/i, 'c-burger'], [/postre|helad|malte|fr[ií]a/i, 'c-helado'], [/bebida|jugo|licor/i, 'c-vaso'], [/picar|frito|empanad/i, 'c-empanada'], [/salud|droguer|farmac|cuidado/i, 'c-botiquin'], [/moto|taller|repuest/i, 'moto'], [/billar/i, 'c-bola'], [/fruta|verdura|fruver/i, 'c-fruta'], [/coste|pescad|almuerz|restaur/i, 'c-pez'], [/celular|accesor|tecnolog/i, 'c-celular'], [/soporte|t[eé]cnic|repar/i, 'tool']];
+  const icono = c => { const x = ICO.find(i => i[0].test(c.nombre || '')); return ic(x ? x[1] : 'tag'); };
+  const href = c => '#/c/todos/' + encodeURIComponent(c.id);
+  const memo = {}; let M = null, V = null, tIn = 0, tOut = 0, act = '';
+  async function datos(id) {
+    if (memo[id] && Date.now() - memo[id].t < 180000) return memo[id].d;
+    const d = toObjs(await call('list', { e: 'Productos', g: 0, f: { categoria_id: id }, q: '', s: 'vendidos', d: -1, n: 12, p: 1 })).recs || [];
+    memo[id] = { t: Date.now(), d }; return d;
+  }
+  async function panel(c) {
+    if (!M || act === c.id) return; act = c.id;
+    M.querySelectorAll('.w616-l a').forEach(a => { const s = a.dataset.c === c.id; a.classList.toggle('on', s); a.setAttribute('aria-expanded', s); });
+    const r = M.querySelector('.w616-r'); const img = safeUrl(c.imagen || '').replace('-mini.', '.');
+    const marco = x => `<div class="w616-p"><div class="w616-c"><h3>${H(c.nombre)}</h3>${x}</div><div class="w616-f">${img ? `<img src="${H(img)}" alt="" referrerpolicy="no-referrer">` : ''}<a href="${href(c)}">Ver todo en ${H(c.nombre)}</a></div></div>`;
+    if (!memo[c.id]) r.innerHTML = marco('<div class="w616-sk"></div><div class="w616-sk" style="width:80%"></div><div class="w616-sk" style="width:88%"></div><div class="w616-sk" style="width:66%"></div>');
+    let l = []; try { l = await datos(c.id); } catch (e) { }
+    if (!M || act !== c.id) return;
+    const ng = []; l.forEach(p => { if (p.tienda_id && !ng.some(x => x[0] === p.tienda_id)) ng.push([p.tienda_id, p.tienda_id__n]); });
+    r.innerHTML = marco((l.length ? `<h4>Lo más pedido</h4>${l.slice(0, 6).map(p => `<a class="pr" href="#/t/${H(p.tienda_id)}"><span>${H(p.nombre)}</span><b>${money(p.precio)}</b></a>`).join('')}` : `<p style="margin:12px 0;line-height:1.5">En ${H((typeof munNombre === 'function' && munNombre()) || (($('[data-mun-name]') || {}).textContent) || 'tu municipio')} todavía no hay productos de esta categoría.</p><button type="button" class="btn sm" data-act="mun">Ver otro municipio</button>`)
+      + (ng.length ? `<h4>Negocios</h4>${ng.slice(0, 4).map(n => `<a class="ng" href="#/t/${H(n[0])}">${ic('store')} ${H(n[1] || 'Negocio')}</a>`).join('')}` : ''));
+  }
+  function cerrar(ya) {
+    clearTimeout(tIn); clearTimeout(tOut); if (!M) return; const m = M, v = V; M = V = null; act = ''; m.classList.remove('on'); if (v) v.classList.remove('on');
+    setTimeout(() => { m.remove(); v && v.remove(); }, ya ? 0 : 240); const b = $('#depBtn'); if (b) b.setAttribute('aria-expanded', 'false');
+  }
+  function ubicar() {
+    const b = $('#depBtn'); if (!M || !b) return; const r = b.getBoundingClientRect(), y = Math.round($('#hd').getBoundingClientRect().bottom) + 'px';
+    M.style.top = y; if (V) V.style.top = y; M.style.left = Math.round(Math.max(8, Math.min(r.left, innerWidth - 284 - Math.min(620, innerWidth - 420) - 12))) + 'px';
+  }
+  if (window.ResizeObserver) new ResizeObserver(ubicar).observe($('#hd'));
+  function abrir() {
+    if (M) return; const b = $('#depBtn'); if (!b || !ancho() || !(S.cats || []).length) return;
+    const r = b.getBoundingClientRect(), hd = $('#hd').getBoundingClientRect(); V = document.createElement('div'); V.className = 'w616-velo'; V.style.top = Math.round(hd.bottom) + 'px'; document.body.appendChild(V);
+    M = document.createElement('div'); M.className = 'w616-m'; M.id = 'w616m'; ubicar();
+    M.innerHTML = `<ul class="w616-l" aria-label="Categorías">${S.cats.map(c => `<li><a href="${href(c)}" data-c="${H(c.id)}" aria-expanded="false">${icono(c)}<span>${H(c.nombre)}</span><svg class="ic ch" aria-hidden="true"><use href="#i-chevr"/></svg></a></li>`).join('')}<li class="sep"><a href="#/c/ofertas">${ic('percent')}<span>Ofertas</span></a></li><li><a href="#/tiendas">${ic('store')}<span>Todas las tiendas</span></a></li></ul><div class="w616-r"></div>`;
+    document.body.appendChild(M); b.setAttribute('aria-expanded', 'true'); b.setAttribute('aria-controls', 'w616m');
+    const m = M; requestAnimationFrame(() => requestAnimationFrame(() => { m.classList.add('on'); V && V.classList.add('on'); }));
+    M.addEventListener('mouseover', e => { const a = e.target.closest('a[data-c]'); clearTimeout(tIn); if (a) tIn = setTimeout(() => { const c = S.cats.find(x => x.id === a.dataset.c); if (c) panel(c); }, act ? 70 : 0); });
+    M.addEventListener('focusin', e => { const a = e.target.closest('a[data-c]'); if (a) { const c = S.cats.find(x => x.id === a.dataset.c); if (c) panel(c); } });
+    M.addEventListener('mouseenter', () => clearTimeout(tOut)); M.addEventListener('mouseleave', () => { tOut = setTimeout(cerrar, 260); });
+    panel(S.cats[0]);
+  }
+  ACTS.dep = () => { if (!ancho()) { location.hash = '#/categorias'; return; } M ? cerrar() : abrir(); };
+  const fino = matchMedia('(hover:hover) and (pointer:fine)');
+  document.addEventListener('mouseover', e => { if (!fino.matches) return; const b = e.target.closest('#depBtn'); if (b) { clearTimeout(tOut); if (!M) { clearTimeout(tIn); tIn = setTimeout(abrir, 110); } } });
+  document.addEventListener('mouseout', e => { if (!e.movementX && !e.movementY && M) return; /* el botón se corrió solo, no el mouse */ if (e.target.closest('#depBtn') && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest('#depBtn'))) { clearTimeout(tIn); if (M) tOut = setTimeout(cerrar, 260); } });
+  document.addEventListener('click', e => { if (M && !e.target.closest('.w616-m,#depBtn')) cerrar(); });
+  document.addEventListener('keydown', e => {
+    if (!M) return; if (e.key === 'Escape') { cerrar(); const b = $('#depBtn'); b && b.focus(); return; }
+    if (e.key !== 'ArrowDown' && e.key !== 'ArrowUp') return; e.preventDefault(); const l = [...M.querySelectorAll('.w616-l a')], i = l.indexOf(document.activeElement); l[(i + (e.key === 'ArrowDown' ? 1 : -1) + l.length) % l.length].focus();
+  });
+  addEventListener('hashchange', () => cerrar(true)); let anc = innerWidth; addEventListener('resize', () => { if (innerWidth !== anc) { anc = innerWidth; cerrar(true); } else ubicar(); });
+
+  /* ---------- filas con pocos productos: una pieza final ocupa lo que sobra ---------- */
+  const FIN = [['#hFlash', 'Todas las ofertas de tu municipio', 'Precios rebajados de los negocios de aquí.', 'Ver ofertas', '#/c/ofertas']];
+  function llenar() {
+    if (!ancho() || !/^#?\/?$/.test(location.hash)) return;
+    FIN.forEach(f => {
+      let r = $(f[0]); if (!r) return; if (!r.classList.contains('rail')) r = $('.rail', r) || r; const hj = [...r.children].filter(x => !x.classList.contains('w616-fin')); if (!hj.length || r.querySelector('.skel')) return;
+      const cs = getComputedStyle(r), gap = parseFloat(cs.columnGap) || 14, w = hj[0].getBoundingClientRect().width; if (w < 60) return;
+      const caben = Math.round((r.clientWidth + gap) / (w + gap)), libres = caben - hj.length; let t = r.querySelector('.w616-fin');
+      if (libres < 1) { t && t.remove(); return; }
+      if (!t) { t = document.createElement('a'); t.className = 'w616-fin'; t.href = f[4]; const im = hj[hj.length - 1].querySelector('img'); t.innerHTML = `${im ? `<img src="${H(im.src)}" alt="">` : ''}<b>${f[1]}</b><span>${f[2]}</span><em>${f[3]}</em>`; r.appendChild(t); }
+      if (r.lastElementChild !== t) r.appendChild(t);
+      t.style.gridColumn = 'span ' + libres;
+    });
+  }
+  setInterval(llenar, 700); addEventListener('resize', llenar);
+
+  /* =====================================================================
+   *  PRIORIDADES DEL TERRITORIO: se vota por temas, nunca por candidatos ni partidos
+   * ===================================================================== */
+  const TEMAS = [['agua', 'Agua potable', 'c-vaso'], ['vias', 'Vías y transporte', 'route'], ['salud', 'Salud', 'c-botiquin'], ['empleo', 'Empleo', 'wk-herramienta'], ['educacion', 'Educación', 'wk-documento'], ['energia', 'Energía', 'wk-tema-claro'], ['internet', 'Internet', 'wk-senal'], ['seguridad', 'Seguridad', 'wk-escudo'], ['campo', 'Campo y pesca', 'c-pez'], ['cultura', 'Cultura y deporte', 'wk-estrella']];
+  const nT = k => (TEMAS.find(t => t[0] === k) || [])[1] || k;
+  const icT = n => document.getElementById('i-' + n) ? ic(n) : ic('tag');
+  function mapa(d, sel) {
+    const chico = innerWidth < 700, W = chico ? 430 : 640, A = chico ? 400 : 420, ps = d.muns.filter(m => m.lat); const la = ps.map(p => p.lat), lo = ps.map(p => p.lon); const x0 = Math.min(...lo), x1 = Math.max(...lo), y0 = Math.min(...la), y1 = Math.max(...la), esc1 = Math.min((W - (chico ? 190 : 250)) / Math.max(1e-4, x1 - x0), 30000);
+    const mx = Math.max(1, ...ps.map(p => p.total)); const cx = (x0 + x1) / 2, cy = (y0 + y1) / 2;
+    const pt = ps.map(p => ({ p, x: W / 2 + (p.lon - cx) * esc1, y: A / 2 - (p.lat - cy) * esc1 * 1.012, r: p.total >= d.minimo ? (chico ? 27 + 22 * Math.sqrt(p.total / mx) : 40 + 34 * Math.sqrt(p.total / mx)) : chico ? 26 : 34 }));
+    return `<svg class="mapa" viewBox="0 0 ${W} ${A}" role="group" aria-label="Mapa de participación por municipio"><g stroke="#fff" stroke-opacity=".07">${[1, 2, 3, 4, 5, 6, 7].map(i => `<path d="M${i * 80} 0V${A}"/>`).join('')}${[1, 2, 3, 4].map(i => `<path d="M0 ${i * 84}H${W}"/>`).join('')}</g>
+      ${pt.map(q => `<g class="mu ${sel === q.p.id ? 'on' : ''}" data-mu="${H(q.p.id)}" tabindex="0" role="button" aria-label="${H(q.p.nombre)}: ${q.p.total} participaciones"><circle class="f" cx="${q.x.toFixed(1)}" cy="${q.y.toFixed(1)}" r="${q.r.toFixed(1)}"/><text class="n" x="${q.x.toFixed(1)}" y="${(q.y + 9).toFixed(1)}" font-size="26" font-weight="900">${num(q.p.total)}</text><text x="${q.x.toFixed(1)}" y="${(q.y + q.r + 25).toFixed(1)}" font-size="17" font-weight="800">${H(q.p.nombre.replace(' de Loba', ''))}</text>${q.p.total >= d.minimo ? `<text x="${q.x.toFixed(1)}" y="${(q.y + q.r + 45).toFixed(1)}" font-size="14.5" font-weight="600" fill-opacity=".85">${H(nT(q.p.top))}</text>` : ''}</g>`).join('')}
+      <text x="${W - 26}" y="34" font-size="15" font-weight="800">N</text><path d="M${W - 26} 40v18m-5-12l5-6 5 6" fill="none" stroke="#fff" stroke-width="2"/></svg>`;
+  }
+  async function vPrior(main) {
+    main.innerHTML = '<div class="skel" style="height:320px"></div>'; let d; try { d = await call('prio.ver', {}); } catch (e) { main.innerHTML = `<div class="empty"><p>${H(e.message)}</p></div>`; return; }
+    if (!main.isConnected || !/^#\/prioridades/.test(location.hash)) return;
+    const st = { mun: S.mun && d.muns.some(m => m.id === S.mun) ? S.mun : d.muns[0].id, t: [], sel: '' }; const adm = typeof esSuper === 'function' && esSuper();
+    const pinta = () => {
+      const S1 = st.sel ? d.muns.find(m => m.id === st.sel) : null; const cont = S1 ? S1.cont : d.suma; const tot = S1 ? S1.total : d.total; const ok = tot >= d.minimo; const mx = Math.max(1, tot);
+      const orden = TEMAS.slice().sort((a, b) => (cont[b[0]] || 0) - (cont[a[0]] || 0));
+      main.innerHTML = pageH('map', 'Prioridades del territorio') + `<div class="w616-pr">
+        <div><p style="margin:0;font-size:17px;line-height:1.5;max-width:46em">¿Qué necesita primero tu municipio? Escoge hasta tres temas y mira en el mapa qué dice la gente de cada pueblo.</p></div>
+        ${adm ? `<div class="card" style="padding:14px 16px;display:flex;gap:14px;align-items:center;flex-wrap:wrap"><b>Administración:</b><span>${d.abierta ? 'La consulta está abierta.' : 'La consulta está cerrada.'} Antes de usarla con gente real, debe revisarla el abogado.</span><button class="btn sm" data-pr-abre>${d.abierta ? 'Cerrar consulta' : 'Abrir consulta'}</button></div>` : ''}
+        ${!d.abierta ? '<div class="w616-av"><b>La consulta está cerrada.</b> Puedes ver los resultados.</div>' : d.ya ? `<div class="w616-av"><b>Gracias, ya participaste.</b> Cada cuenta participa una sola vez y no guardamos qué temas escogiste.</div>` : !S.user ? `<div class="w616-av" style="display:flex;gap:14px;align-items:center;flex-wrap:wrap"><span><b>Entra con tu cuenta para participar.</b> Así cada persona participa una sola vez.</span><a class="btn pri" href="#/cuenta">Ingresar</a></div>` :
+          `<section><div class="fld" style="max-width:340px;margin-bottom:14px"><label for="prM">Tu municipio</label><select id="prM">${d.muns.map(m => `<option value="${H(m.id)}" ${m.id === st.mun ? 'selected' : ''}>${H(m.nombre)}</option>`).join('')}</select></div>
+          <div class="w616-tm" role="group" aria-label="Temas">${TEMAS.map(t => `<button type="button" data-tm="${t[0]}" class="${st.t.includes(t[0]) ? 'on' : ''}" aria-pressed="${st.t.includes(t[0])}">${icT(t[2])}${t[1]}</button>`).join('')}</div>
+          <div style="display:flex;gap:14px;align-items:center;margin-top:14px;flex-wrap:wrap"><button class="btn pri" data-pr-ok ${st.t.length ? '' : 'disabled'}>Enviar mis prioridades</button><span class="mut">${st.t.length} de 3 escogidos</span></div></section>`}
+        <section class="w616-mp"><div>${mapa(d, st.sel)}<p class="mut" style="font-size:13px;margin:8px 0 0">El tamaño muestra cuántas personas participaron. Toca un municipio para ver sus prioridades.</p></div>
+          <div><h2 style="font-size:20px;margin:0 0 2px">${S1 ? H(S1.nombre) : 'Los tres municipios'}</h2><p class="mut" style="margin:0 0 14px">${num(tot)} ${tot === 1 ? 'persona participó' : 'personas participaron'}${S1 ? ' · <a href="#/prioridades" data-pr-todo>Ver los tres</a>' : ''}</p>
+          ${ok ? `<div class="w616-bs">${orden.map(t => { const n = cont[t[0]] || 0; return `<div><span>${t[1]}</span><em>${Math.round(n * 100 / tot)} %</em><i style="--v:${n * 100 / mx}%"></i></div>`; }).join('')}</div><p class="mut" style="font-size:13px">Porcentaje de participantes que escogió cada tema. Suma más de 100 % porque se escogen hasta tres.</p>` : `<p>Los resultados salen cuando participen al menos ${d.minimo} personas.</p>`}</div></section>
+        <div class="w616-av"><b>Este sondeo no es representativo de la población.</b> Participa quien quiere, así que no reemplaza una encuesta técnica. No pregunta por candidatos ni partidos. ${d.demo ? '<b>Los datos que ves son de ejemplo.</b>' : ''}</div></div>`;
+      const s = $('#prM', main); if (s) s.onchange = () => { st.mun = s.value; };
+    };
+    pinta();
+    const tocar = async e => {
+      const tm = e.target.closest('[data-tm]'); if (tm) { const k = tm.dataset.tm, i = st.t.indexOf(k); if (i >= 0) st.t.splice(i, 1); else if (st.t.length < 3) st.t.push(k); else return toast('Ya escogiste tres. Quita uno para cambiarlo.', 'info'); const y = scrollY; pinta(); scrollTo(0, y); return; }
+      const mu = e.target.closest('[data-mu]'); if (mu) { st.sel = st.sel === mu.dataset.mu ? '' : mu.dataset.mu; const y = scrollY; pinta(); scrollTo(0, y); return; }
+      if (e.target.closest('[data-pr-todo]')) { e.preventDefault(); st.sel = ''; pinta(); return; }
+      if (e.target.closest('[data-pr-ok]')) { try { const m = st.mun; d = await call('prio.votar', { mun: m, temas: st.t }); st.sel = m; st.t = []; toast('Gracias por participar.', 'ok'); pinta(); } catch (er) { toast(er.message, 'err'); } return; }
+      if (e.target.closest('[data-pr-abre]')) { try { d = await call('prio.cfg', { abierta: !d.abierta }); pinta(); } catch (er) { toast(er.message, 'err'); } }
+    };
+    main.onclick = tocar; main.onkeydown = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.closest('[data-mu]')) { e.preventDefault(); tocar(e); } };
+  }
+  ROUTES.unshift([/^prioridades$/, main => vPrior(main)]);
+  const _nav616 = navItems;
+  navItems = function () { const l = _nav616.apply(this, arguments); const r = role(); if ((r === 'cliente' || r === 'anon' || (typeof esSuper === 'function' && esSuper())) && !(S.user && S.user.campana) && !l.some(x => x[0] === 'prioridades')) { const i = l.findIndex(x => x[0] === 'cuenta' || x[0] === 'politica' || x[0] === 'ayuda'); l.splice(i >= 0 ? i : l.length, 0, ['prioridades', 'map', 'Prioridades']); } return l; };
+  setInterval(() => { if (!/^#?\/?$/.test(location.hash)) return; const b = $('#main .biz'); if (b && !$('.w616-inv') && (role() === 'cliente' || role() === 'anon')) b.insertAdjacentHTML('beforebegin', `<a class="w616-inv" href="#/prioridades">${ic('map')}<div><b>¿Qué necesita primero tu municipio?</b><span>Escoge tres temas y mira el mapa del territorio.</span></div><em>Participar</em></a>`); }, 900);
 })();
 </script>
 

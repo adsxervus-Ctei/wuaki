@@ -3167,9 +3167,9 @@ TIENDAS.forEach(t => { t.municipio_id = MUN_DE[t.id] || t.municipio_id; });
 const MUNS = [{ id: 'm1', nombre: 'Barranco de Loba' }, { id: 'm2', nombre: 'San Martín de Loba' }, { id: 'm3', nombre: 'Hatillo de Loba' }];
 const LOCS = [
   { id: 'l1', nombre: 'Barranco de Loba', municipio_id: 'm1', centro: '8.9486,-74.1053', radio_km: 8, activo: true },
-  { id: 'l2', nombre: 'San Martín de Loba', municipio_id: 'm2', centro: '8.9386,-73.9567', radio_km: 8, activo: true },
+  { id: 'l2', nombre: 'San Martín de Loba', municipio_id: 'm2', centro: '8.9436,-74.0417', radio_km: 8, activo: true },
   { id: 'l3', nombre: 'Chimí', municipio_id: 'm2', centro: '8.9100,-73.9900', radio_km: 5, activo: true },
-  { id: 'l4', nombre: 'Hatillo de Loba', municipio_id: 'm3', centro: '9.0489,-74.0814', radio_km: 8, activo: true }
+  { id: 'l4', nombre: 'Hatillo de Loba', municipio_id: 'm3', centro: '8.9586,-74.0808', radio_km: 8, activo: true }
 ];
 const munDeTienda = id => { const t = TIENDAS.find(x => x.id === id); return t ? t.municipio_id : ''; };
 // búsqueda: sin tildes, sin plurales, con sinónimos del pueblo
@@ -3799,15 +3799,15 @@ MQ.pol = MQ.pol || null;
 function polIni615() {
   if (MQ.pol) return MQ.pol;
   var hoy = new Date().toISOString().slice(0, 10), fin = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
-  MQ.pol = { cfg: { activa: true, demo: true, desde: '2027-08-05', hasta: '2027-10-24', tarifa: 30000 }, seq: 3, ads: [
-    { id: 'pa1', campana: 'u51', candidato: 'Laura Ejemplo', cargo: 'Alcaldía de Barranco de Loba', partido: 'Movimiento Ejemplo Ciudadano', propuesta: 'Agua potable las 24 horas para todos los barrios y veredas, y un mercado campesino cada sábado en la plaza.', pagada_por: 'Campaña Laura Ejemplo Alcaldía', enlace: '', color: '#2F6FED', muns: [], inicia: hoy, termina: fin, dias: 20, valor: 600000, estado: 'activa', creado: Date.now() - 5 * 86400000, imp: { m1: 184, m2: 61, m3: 40 }, toq: { m1: 23, m2: 6, m3: 4 } },
-    { id: 'pa2', campana: 'u52', candidato: 'Andrés Muestra', cargo: 'Concejo de Barranco de Loba', partido: 'Partido Demostración', propuesta: 'Vías terciarias arregladas con la comunidad y becas para que los jóvenes estudien en su propio municipio.', pagada_por: 'Campaña Andrés Muestra Concejo', enlace: '', color: '#C2410C', muns: ['m1'], inicia: hoy, termina: fin, dias: 20, valor: 600000, estado: 'activa', creado: Date.now() - 4 * 86400000, imp: { m1: 279 }, toq: { m1: 31 } }] };
+  MQ.pol = { cfg: { activa: true, demo: true, desde: '2027-08-05', hasta: '2027-10-24', tarifas: { explorar: [15000, 30000], foto: [25000, 50000], video: [40000, 80000], combo: [45000, 90000] } }, seq: 3, ads: [
+    { id: 'pa1', campana: 'u51', candidato: 'Laura Ejemplo', cargo: 'Alcaldía de Barranco de Loba', partido: 'Movimiento Ejemplo Ciudadano', propuesta: 'Agua potable las 24 horas para todos los barrios y veredas, y un mercado campesino cada sábado en la plaza.', pagada_por: 'Campaña Laura Ejemplo Alcaldía', enlace: '', color: '#2F6FED', formato: 'combo', medio: IMG('pol/laura').replace('.webp', '.mp4'), portada: IMG('pol/laura'), muns: [], inicia: hoy, termina: fin, dias: 20, valor: 1800000, impF: 96, estado: 'activa', creado: Date.now() - 5 * 86400000, imp: { m1: 184, m2: 61, m3: 40 }, toq: { m1: 23, m2: 6, m3: 4 } },
+    { id: 'pa2', campana: 'u52', candidato: 'Andrés Muestra', cargo: 'Concejo de Barranco de Loba', partido: 'Partido Demostración', propuesta: 'Vías terciarias arregladas con la comunidad y becas para que los jóvenes estudien en su propio municipio.', pagada_por: 'Campaña Andrés Muestra Concejo', enlace: '', color: '#0F766E', formato: 'foto', medio: IMG('pol/andres'), portada: '', muns: ['m1'], inicia: hoy, termina: fin, dias: 20, valor: 500000, impF: 279, estado: 'activa', creado: Date.now() - 4 * 86400000, imp: { m1: 279 }, toq: { m1: 31 } }] };
   return MQ.pol;
 }
 var POL_PROHIBIDO = /cup[oó]n|descuent|gratis|regal|rifa|ruleta|premio|sorteo|\bbono|promoci[oó]n|\d+\s?%|obsequi|mercado gratis|te pagamos|pago por (tu )?voto/i;
-function polPub615(a) { return { id: a.id, candidato: a.candidato, cargo: a.cargo, partido: a.partido, propuesta: a.propuesta, pagada_por: a.pagada_por, enlace: a.enlace, color: a.color }; }
+function polPub615(a) { return { id: a.id, candidato: a.candidato, cargo: a.cargo, partido: a.partido, propuesta: a.propuesta, pagada_por: a.pagada_por, enlace: a.enlace, color: a.color, formato: a.formato || 'explorar', medio: a.medio || '', portada: a.portada || '' }; }
 function polSuma615(o) { return Object.keys(o || {}).reduce(function (s, k) { return s + (o[k] || 0); }, 0); }
-function polStats615(a) { var mn = {}; MUNS.forEach(function (m) { mn[m.id] = m.nombre; }); var imp = a.imp || {}, toq = a.toq || {}; return { impresiones: polSuma615(imp), toques: polSuma615(toq), por_municipio: Object.keys(Object.assign({}, imp, toq)).map(function (k) { return { municipio: mn[k] || 'Sin municipio', impresiones: imp[k] || 0, toques: toq[k] || 0 }; }).sort(function (x, y) { return y.impresiones - x.impresiones; }) }; }
+function polStats615(a) { var mn = {}; MUNS.forEach(function (m) { mn[m.id] = m.nombre; }); var imp = a.imp || {}, toq = a.toq || {}; return { feed: a.impF || 0, impresiones: polSuma615(imp), toques: polSuma615(toq), por_municipio: Object.keys(Object.assign({}, imp, toq)).map(function (k) { return { municipio: mn[k] || 'Sin municipio', impresiones: imp[k] || 0, toques: toq[k] || 0 }; }).sort(function (x, y) { return y.impresiones - x.impresiones; }) }; }
 function polVigente615(a, hoy) { return a.estado === 'activa' && (!a.inicia || a.inicia <= hoy) && (!a.termina || a.termina >= hoy); }
 function polAdmins615() { return Object.keys(USUARIOS).map(function (k) { return USUARIOS[k]; }).filter(function (u) { return u.rol === 'admin'; }).map(function (u) { return u.id; }); }
 var _mq615 = mqApi;
@@ -3818,14 +3818,21 @@ mqApi = function (action, p, user) {
   switch (action) {
     case 'pol.ver': {
       var c = P.cfg; if (!c.activa || (!c.demo && (hoy < c.desde || hoy > c.hasta))) return ok(null); // demo: la versión de prueba enseña campañas ficticias antes del periodo legal
-      var mun = String(p.mun || ''); var l = P.ads.filter(function (a) { return polVigente615(a, hoy) && (!a.muns.length || !mun || a.muns.indexOf(mun) >= 0); });
+      var enFeed = p.lugar === 'feed', mun = String(p.mun || ''); var l = P.ads.filter(function (a) { var fo = a.formato || 'explorar'; return (enFeed ? fo !== 'explorar' : fo === 'explorar' || fo === 'combo') && polVigente615(a, hoy) && (!a.muns.length || !mun || a.muns.indexOf(mun) >= 0); });
       if (!l.length) return ok(null);
       // turno parejo: sale la pieza que menos se ha mostrado hoy; a igualdad, la que lleva más tiempo sin salir
+      if (enFeed) {   // el feed lleva su propio turno; la vista se cuenta cuando la pieza sale en pantalla (pol.vista)
+        l.forEach(function (a) { a.hoyF = a.hoyF && a.hoyF.d === hoy ? a.hoyF : { d: hoy, n: 0, t: 0 }; });
+        var sal = [], q = Math.max(1, Math.min(6, Number(p.n) || 1));
+        for (var z = 0; z < q; z++) { l.sort(function (x, y) { return x.hoyF.n - y.hoyF.n || x.hoyF.t - y.hoyF.t; }); l[0].hoyF.n++; l[0].hoyF.t = Date.now() + z; sal.push(polPub615(l[0])); }
+        return ok(sal);
+      }
       l.forEach(function (a) { a.hoy = a.hoy && a.hoy.d === hoy ? a.hoy : { d: hoy, n: 0, t: 0 }; });
       l.sort(function (x, y) { return x.hoy.n - y.hoy.n || x.hoy.t - y.hoy.t; });
       var a = l[0]; a.hoy.n++; a.hoy.t = Date.now(); var k = mun || 'otro'; a.imp[k] = (a.imp[k] || 0) + 1;
       return ok(polPub615(a));
     }
+    case 'pol.vista': { var tv = P.ads.filter(function (a) { return a.id === p.id; })[0]; if (tv) { var kv = String(p.mun || 'otro'); tv.imp[kv] = (tv.imp[kv] || 0) + 1; tv.impF = (tv.impF || 0) + 1; } return ok({}); }
     case 'pol.toque': { var t = P.ads.filter(function (a) { return a.id === p.id; })[0]; if (t) { var k2 = String(p.mun || 'otro'); t.toq[k2] = (t.toq[k2] || 0) + 1; } return ok({}); }
     case 'pol.mis': {
       if (!camp) return mqErr('Esta sección es solo para usuarios de campaña.');
@@ -3833,7 +3840,7 @@ mqApi = function (action, p, user) {
     }
     case 'pol.guardar': {
       if (!camp) return mqErr('Solo un usuario de campaña puede crear publicidad política.');
-      var f = {}; ['candidato', 'cargo', 'partido', 'propuesta', 'pagada_por', 'enlace', 'color', 'inicia'].forEach(function (x) { f[x] = String(p[x] || '').trim(); });
+      var f = {}; ['candidato', 'cargo', 'partido', 'propuesta', 'pagada_por', 'enlace', 'color', 'inicia', 'formato', 'medio', 'portada'].forEach(function (x) { f[x] = String(p[x] || '').trim(); });
       if (f.candidato.length < 3 || f.cargo.length < 3 || f.partido.length < 2) return mqErr('Completa el nombre, el cargo al que aspira y el partido o movimiento.');
       if (f.propuesta.length < 20 || f.propuesta.length > 240) return mqErr('La propuesta debe tener entre 20 y 240 caracteres.');
       if (f.pagada_por.length < 3) return mqErr('Escribe quién paga la publicidad: así sale en el anuncio.');
@@ -3841,15 +3848,17 @@ mqApi = function (action, p, user) {
       if (POL_PROHIBIDO.test(todo)) return mqErr('La publicidad política no puede ofrecer cupones, descuentos, regalos, rifas, premios ni beneficios de Wuaki. Quita esa parte del texto.');
       if (f.enlace && !/^https:\/\/[^\s]+\.[^\s]+$/.test(f.enlace)) return mqErr('El enlace debe empezar por https://');
       if (!/^#[0-9a-f]{6}$/i.test(f.color)) f.color = '#2F6FED';
+      if (!P.cfg.tarifas[f.formato]) return mqErr('Escoge un formato.');
+      if (f.formato === 'explorar') { f.medio = ''; f.portada = ''; } else if (!/^(https:|blob:https?:|data:image\/(webp|jpeg|png);base64,)/.test(f.medio)) return mqErr(f.formato === 'foto' ? 'Sube la foto de la pieza.' : 'Sube el video de la pieza.');
       var dias = Math.max(1, Math.min(30, Number(p.dias) || 7)); var c2 = P.cfg;
       if (!f.inicia || f.inicia < hoy) f.inicia = hoy; if (f.inicia < c2.desde) f.inicia = c2.desde;
       var term = new Date(new Date(f.inicia + 'T12:00:00').getTime() + (dias - 1) * 86400000).toISOString().slice(0, 10);
       if (term > c2.hasta) return mqErr('Las fechas pasan del periodo permitido para publicidad política (hasta ' + c2.hasta + ').');
-      var muns = (p.muns || []).filter(function (m) { return MUNS.some(function (x) { return x.id === m; }); });
+      var muns = (p.muns || []).filter(function (m) { return MUNS.some(function (x) { return x.id === m; }); }); if (muns.length > 1) muns = []; // más de uno se cobra y sale como los tres
       var a2 = p.id ? P.ads.filter(function (a) { return a.id === p.id && a.campana === camp; })[0] : null;
       if (a2 && ['revision', 'rechazada'].indexOf(a2.estado) < 0) return mqErr('Una pieza aprobada no se puede cambiar. Crea una nueva.');
       if (!a2) { a2 = { id: 'pa' + (++P.seq), campana: camp, imp: {}, toq: {}, creado: Date.now() }; P.ads.push(a2); }
-      Object.assign(a2, f, { muns: muns, dias: dias, termina: term, valor: dias * c2.tarifa, estado: 'revision', motivo: '' });
+      Object.assign(a2, f, { muns: muns, dias: dias, termina: term, valor: dias * c2.tarifas[f.formato][muns.length ? 0 : 1], estado: 'revision', motivo: '' });
       avisa612(polAdmins615(), 'Publicidad política por revisar', f.candidato + ' (' + f.cargo + ') envió una pieza.', '', 'info');
       return ok(polPub615(a2));
     }
@@ -3871,7 +3880,7 @@ mqApi = function (action, p, user) {
       var c3 = P.cfg; if (p.activa !== undefined) c3.activa = !!p.activa;
       if (p.desde && /^\d{4}-\d\d-\d\d$/.test(p.desde)) c3.desde = p.desde; if (p.hasta && /^\d{4}-\d\d-\d\d$/.test(p.hasta)) c3.hasta = p.hasta;
       if (c3.hasta < c3.desde) return mqErr('La fecha final no puede ser antes de la inicial.');
-      if (p.tarifa !== undefined) { var tf = Math.round(Number(p.tarifa) || 0); if (tf < 1000) return mqErr('Escribe una tarifa por día.'); c3.tarifa = tf; }
+      if (p.tarifas) { var nt = {}; for (var kf in c3.tarifas) { nt[kf] = [0, 1].map(function (i) { return Math.round(Number((p.tarifas[kf] || [])[i]) || 0); }); if (nt[kf][0] < 1000 || nt[kf][1] < nt[kf][0]) return mqErr('Revisa las tarifas: cada una debe ser de $1.000 o más, y la de los tres municipios no puede ser menor que la de uno.'); } c3.tarifas = nt; }
       return ok(c3);
     }
     case 'pol.revisar': {
@@ -3885,10 +3894,36 @@ mqApi = function (action, p, user) {
   return mqErr('Acción desconocida.');
 };
 
+/* ===== 6.16 · prioridades del territorio: solo temas, conteos por municipio, sin guardar qué escogió cada quien ===== */
+MQ.prio = MQ.prio || null;
+var PRIO_T = ['agua', 'vias', 'salud', 'empleo', 'educacion', 'energia', 'internet', 'seguridad', 'campo', 'cultura'];
+function prio616(action, p, user) {
+  if (!MQ.prio) MQ.prio = { abierta: true, demo: true, ya: {}, m: {   // datos de ejemplo
+    m1: { total: 64, cont: { agua: 41, vias: 37, salud: 28, empleo: 24, educacion: 14, energia: 17, internet: 9, seguridad: 6, campo: 8, cultura: 5 } },
+    m2: { total: 112, cont: { agua: 58, vias: 49, salud: 63, empleo: 55, educacion: 26, energia: 31, internet: 19, seguridad: 14, campo: 11, cultura: 8 } },
+    m3: { total: 38, cont: { agua: 19, vias: 27, salud: 15, empleo: 16, educacion: 9, energia: 8, internet: 6, seguridad: 3, campo: 7, cultura: 2 } } } };
+  var Q = MQ.prio, MIN = 10; p = p || {};
+  if (action === 'prio.votar') {
+    if (!user || user.rol !== 'cliente' || user.campana) return mqErr('Para participar entra con tu cuenta de cliente.');
+    if (!Q.abierta) return mqErr('La consulta está cerrada.');
+    if (Q.ya[user.id]) return mqErr('Ya participaste. Cada cuenta participa una sola vez.');
+    var t = (p.temas || []).filter(function (x, i, l) { return PRIO_T.indexOf(x) >= 0 && l.indexOf(x) === i; }); if (!t.length || t.length > 3) return mqErr('Escoge de uno a tres temas.');
+    var m = Q.m[p.mun]; if (!m) return mqErr('Escoge tu municipio.');
+    m.total++; t.forEach(function (x) { m.cont[x] = (m.cont[x] || 0) + 1; }); Q.ya[user.id] = 1;
+  } else if (action === 'prio.cfg') { if (!user || user.rol !== 'admin') return mqErr('Solo el superadministrador.'); Q.abierta = !!p.abierta; }
+  var suma = {}, tot = 0; PRIO_T.forEach(function (x) { suma[x] = 0; });
+  var muns = MUNS.map(function (mu) {
+    var d = Q.m[mu.id] || { total: 0, cont: {} }, lo = LOCS.filter(function (l) { return l.municipio_id === mu.id && l.nombre === mu.nombre; })[0], c = lo ? lo.centro.split(',').map(Number) : [0, 0], ve = d.total >= MIN;
+    tot += d.total; PRIO_T.forEach(function (x) { suma[x] += d.cont[x] || 0; });
+    return { id: mu.id, nombre: mu.nombre, lat: c[0], lon: c[1], total: d.total, cont: ve ? d.cont : {}, top: ve ? PRIO_T.slice().sort(function (a, b) { return (d.cont[b] || 0) - (d.cont[a] || 0); })[0] : '' };
+  });
+  return { ok: true, data: { abierta: Q.abierta, demo: Q.demo, minimo: MIN, ya: !!(user && Q.ya[user.id]), muns: muns, suma: tot >= MIN ? suma : {}, total: tot } };
+}
 function mqSnap() { return JSON.stringify({ P: PEDIDOS, MQ: MQ }); }
-function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; MQ.inv = o.MQ.inv || {}; MQ.qrsol = o.MQ.qrsol || []; MQ.pol = o.MQ.pol || null; Object.keys(MQ.inv).forEach(function (k) { USUARIOS[k] = MQ.inv[k]; }); } catch (e) { } }
+function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; MQ.inv = o.MQ.inv || {}; MQ.qrsol = o.MQ.qrsol || []; MQ.pol = o.MQ.pol || null; MQ.prio = o.MQ.prio || null; Object.keys(MQ.inv).forEach(function (k) { USUARIOS[k] = MQ.inv[k]; }); } catch (e) { } }
 
 function datosApp(action, p, user) {
+  if (/^prio\./.test(action)) return prio616(action, p, user);
   if (/^(mq|pol)\./.test(action)) return mqApi(action, p, user);
   const ok = data => ({ ok: true, data });
   switch (action) {
@@ -3961,7 +3996,7 @@ function api(action, payload, token) {
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
 }
 function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
-var LISTO = false, BASE = '', MQ_VER = '1797860000', SNAP_T = null;
+var LISTO = false, BASE = '', MQ_VER = '1797870000', SNAP_T = null;
 function snapDb() {
   var h = {}; Object.keys(LIBRO._hojas).forEach(function (k) { h[k] = LIBRO._hojas[k]._datos; });
   return JSON.stringify({ v: MQ_VER, h: h, pr: PROPS, d: DATOS.mqSnap() });
@@ -3971,7 +4006,7 @@ function restDb(t) {
     Object.keys(o.h).forEach(function (k) { var hj = LIBRO.getSheetByName(k) || LIBRO.insertSheet(k); hj._datos.length = 0; o.h[k].forEach(function (f) { hj._datos.push(f); }); });
     Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {}; return true; } catch (e) { console.warn('restDb', e); return false; }
 }
-var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.mesa\.qr|mq\.qr\.cola|pol\.(mis|admin)|mq\.domi\.(sol|disponibles|mias))$/;
+var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.mesa\.qr|mq\.qr\.cola|pol\.(mis|admin)|prio\.ver|mq\.domi\.(sol|disponibles|mias))$/;
 function iniciar() {
   try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
   try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }
