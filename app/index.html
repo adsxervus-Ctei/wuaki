@@ -156,7 +156,35 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
     ['', 'Alistamiento', 'Droguería La Esperanza · pantalla', '#/cocina/ALI-7D3Q'],
     ['', 'Taller', 'El Pistón · pantalla de trabajos', '#/cocina/TAL-5P8M'],
     ['tok-admin', 'Jorge · Equipo Wuaki', 'Superadministrador', '#/panel'],
-    ['tok-gestor', 'Marcela', 'Administradora de la plataforma', '#/panel']
+    ['tok-gestor', 'Marcela', 'Administradora de la plataforma', '#/panel'],
+    ['#', "Aguas del Rocío"],
+    ["tok-agua", "Nubia", "Dueña", "#/panel"],
+    ["tok-agua-adm", "Wilmer", "Administrador", "#/panel"],
+    ["tok-agua-planta", "Édgar", "Operario de planta", "#/planta"],
+    ["tok-agua-caja", "Yulis", "Vendedora de mostrador", "#/wk-tablero"],
+    ["tok-agua-domi", "Chela", "Reparto", "#/entregas"],
+    ["", "Despacho", "Pantalla de alistamiento", "#/cocina/ALI-2A6G"],
+    ['#', "TecniSistemas Loba"],
+    ["tok-tecni", "Óscar", "Dueño y técnico", "#/agenda"],
+    ["tok-tecni-2", "Diana", "Técnica", "#/agenda"],
+    ['#', "Patinaje Sobre Ruedas"],
+    ["tok-ruedas", "Marcos", "Director", "#/agenda"],
+    ["tok-ruedas-prof", "Karina", "Entrenadora", "#/agenda"],
+    ["tok-ruedas-caja", "Jhon", "Tienda de patines", "#/wk-tablero"],
+    ['#', "Refuerzo y clases particulares"],
+    ["tok-luz", "Seño Luz", "Refuerzo escolar", "#/agenda"],
+    ["tok-profe", "Julián", "Clases de sistemas", "#/agenda"],
+    ['#', "Bisutería Manos de Loba"],
+    ["tok-manos", "Marleidis", "Líder del grupo", "#/panel"],
+    ["tok-manos-2", "Yaneth", "Artesana", "#/pedidos"],
+    ['#', "Academias"],
+    ["tok-tambor", "Delfina", "Directora · Tambor y Río", "#/agenda"],
+    ["tok-tambor-prof", "Rafa", "Profesor de percusión", "#/agenda"],
+    ["tok-artes", "Camilo", "Director · Cuatro Artes", "#/agenda"],
+    ["tok-artes-prof", "Sara", "Profesora audiovisual", "#/agenda"],
+    ['#', "Maderas del Río"],
+    ["tok-maderas", "Don Álvaro", "Dueño", "#/agenda"],
+    ["tok-maderas-2", "Jairo", "Carpintero", "#/agenda"]
   ];
   const tokActual = () => ls.get('mt_tok') || '';
   const esGloria = t => t === 'tok-esp-dueno' || t === 'tok-gloria-flores';
@@ -185,7 +213,7 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
       <h3><b>W</b> Maqueta de prueba<button class="mq-x" data-mq-cerrar aria-label="Cerrar">×</button></h3>
       <p class="mq-n">Datos de ejemplo. Nada se guarda en el servidor real. Lo que hagas (pedidos, partidas, domicilios) se queda en este navegador para que puedas cambiar de persona y seguir el recorrido.</p>
       <h4>Entrar como</h4>
-      <div class="mq-ps">${P.map((p, i) => `<button class="mq-p ${p[0] === pAct || (!p[0] && !t) ? 'on' : ''}" data-mq-p="${i}"><b>${p[1]}</b><small>${p[2]}</small></button>`).join('')}</div>
+      <div class="mq-ps">${P.map((p, i) => p[0] === '#' ? `</div><h5 class="mq-g">${p[1]}</h5><div class="mq-ps">` : `<button class="mq-p ${p[0] === pAct || (!p[0] && !t) ? 'on' : ''}" data-mq-p="${i}"><b>${p[1]}</b><small>${p[2]}</small></button>`).join('')}</div>
       ${staff ? `<h4>Conexión (el bombillo)</h4>
       <div class="mq-fila"><button class="mq-b ${R.estado === 'ok' ? 'on' : ''}" data-mq-red="ok"><i style="background:#22C55E"></i>En línea</button><button class="mq-b ${R.estado === 'ines' ? 'on' : ''}" data-mq-red="ines"><i style="background:#F59E0B"></i>Volvió la señal</button><button class="mq-b ${R.estado === 'sin' ? 'on' : ''}" data-mq-red="sin"><i style="background:#EF4444"></i>Sin señal</button></div>
       <p class="mq-n" style="margin-top:8px">Sin señal puedes seguir vendiendo en la caja: cada venta queda "por subir". Con "Volvió la señal" se suben y el bombillo pasa a verde.</p>
@@ -194,7 +222,7 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
       <div class="mq-fila"><button class="mq-b" data-mq-reset>Borrar pedidos y partidas de prueba</button></div>
       <h4>Pantalla de inicio</h4>
       <div class="mq-fila" style="margin-top:10px"><button class="mq-b on" data-mq-inicio>Ver la pantalla de inicio</button></div>
-      <p class="mq-pie">Wuaki 6.10 + prototipos (planes por zona, plan Vitrina, íconos propios, mesas con foto, bombillo y sedes) · Maqueta 1.6, diciembre de 2026</p></div>`);
+      <p class="mq-pie">Wuaki 6.17 · Maqueta de prueba, diciembre de 2026</p></div>`);
   }
   function cerrarHoja() { document.querySelectorAll('.mq-fondo,.mq-hoja').forEach(x => x.remove()); }
   document.addEventListener('click', e => {
@@ -3599,7 +3627,7 @@ const ESTC = { pendiente: 'b-warn', aceptado: 'b-pri', preparando: 'b-pri', list
 const STEPS = ['pendiente', 'aceptado', 'preparando', 'listo', 'en_camino', 'entregado'];
 const ROLE_L = { admin: 'Superadministrador', gestor: 'Administrador', soporte: 'Soporte', vendedor: 'Vendedor', repartidor: 'Domiciliario', cliente: 'Cliente' };
 const CARGO_L = { dueno: 'Dueño', administrador: 'Administrador del negocio', vendedor: 'Vendedor' };
-const rolL = u => !u ? '' : u.rol === 'vendedor' ? (CARGO_L[u.cargo] || 'Dueño') : u.rol === 'repartidor' ? (u.tienda_id ? 'Domiciliario propio' : 'Domiciliario') : (ROLE_L[u.rol] || u.rol);
+const rolL = u => !u ? '' : u.rol === 'vendedor' ? (u.puesto || CARGO_L[u.cargo] || 'Dueño') : u.rol === 'repartidor' ? (u.tienda_id ? 'Domiciliario propio' : 'Domiciliario') : (ROLE_L[u.rol] || u.rol);
 
 /* ---------- utilidades ---------- */
 const $ = (s, r = document) => r.querySelector(s);
@@ -5993,7 +6021,7 @@ function patronDe(t) {
     [/hotel|hosped|residencia|hostal/, 'hotel'], [/ferreter|herramient|construc/, 'ferreteria'], [/dep[oó]sito|distribuidora|por mayor|mayorista/, 'deposito'],
     [/pollo|asad|comida|restaurante|empanad|frit|almuerzo|rancho|sabores/, 'comida'], [/granero|tienda|mercado|supermercado|abarrote/, 'mercado'], [/hogar|muebles|decoraci/, 'hogar']];
   for (const k of K) if (k[0].test(s)) return k[1];
-  return ({ 'Comercio': 'mercado', 'Gastronomía': 'comida', 'Cantinas': 'bebidas', 'Discotecas': 'musica', 'Almacén': 'hogar', 'Ferretería': 'ferreteria', 'Hoteles': 'hotel', 'Carnicería': 'carniceria', 'Farmacia': 'farmacia', 'Depósitos': 'deposito', 'Gastro bar': 'bebidas' })[t.rubro] || 'mercado';
+  return ({ 'Comercio': 'mercado', 'Gastronomía': 'comida', 'Cantinas': 'bebidas', 'Discotecas': 'musica', 'Almacén': 'hogar', 'Ferretería': 'ferreteria', 'Hoteles': 'hotel', 'Carnicería': 'carniceria', 'Farmacia': 'farmacia', 'Depósitos': 'deposito', 'Gastro bar': 'bebidas', 'Educación': 'cafe', 'Deporte': 'moda', 'Artesanías': 'moda', 'Servicios': 'tecnologia', 'Muebles': 'hogar' })[t.rubro] || 'mercado';
 }
 /** Mosaico SVG (240×240) con los íconos del tema, girados y repartidos; se repite como fondo. */
 function patronUrl(tema, color) {
@@ -6552,7 +6580,7 @@ async function destinoDlg(row) {
  * v1.4 · EQUIPO, CARNET, ASISTENCIA, SOPORTE, ESTADOS (gestión), VIAJES
  * ===================================================================== */
 const pageH = (icon, title, extra = '') => `<div class="page-h"><h1>${ic(icon)} ${esc(title)}</h1><span class="grow"></span>${extra}</div>`;
-const cargoTag = m => m.rol === 'vendedor' ? `<span class="badge ${m.cargo === 'dueno' ? 'b-pri' : m.cargo === 'administrador' ? 'b-info' : ''}">${esc(CARGO_L[m.cargo] || 'Vendedor')}</span>` : m.rol === 'repartidor' ? rtag('propio').replace('Propio', 'Domiciliario propio') : m.rol === 'soporte' ? `<span class="badge b-info">${ic('tool', 'sm')} Soporte</span>` : '';
+const cargoTag = m => m.rol === 'vendedor' ? `<span class="badge ${m.cargo === 'dueno' ? 'b-pri' : m.cargo === 'administrador' ? 'b-info' : ''}">${esc(m.puesto || CARGO_L[m.cargo] || 'Vendedor')}</span>` : m.rol === 'repartidor' ? rtag('propio').replace('Propio', 'Domiciliario propio') : m.rol === 'soporte' ? `<span class="badge b-info">${ic('tool', 'sm')} Soporte</span>` : '';
 const usuarioDe = m => m.email || m.telefono || '';
 
 /* ---------- Mi equipo ---------- */
@@ -9101,8 +9129,8 @@ ${nota()}
   const BASE_MUESTRAS = 'https://adsxervus-ctei.github.io/shop/muaka/muestras/';
   const muestra = n => (IN_GAS ? BASE_MUESTRAS + n : new URL('muestras/' + n, location.href.split('#')[0]).href);
   const conMuestras = () => String(((V3.vit || {}).cfg || {}).FOTOS_MUESTRA || 'SI').toUpperCase() !== 'NO';
-  const TIPOS_DEF = ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Billares', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar'];
-  const FOTO_TIPO = { comercio: 'mandarina.jpg', gastronomia: 'hamburguesa.jpg', cantinas: 'bebida.jpg', discotecas: 'musica-dj.jpg', billares: 'billar.svg', almacen: 'tienda-ropa.jpg', ferreteria: 'bombillo.jpg', hoteles: 'muelle.jpg', carniceria: 'fogon.jpg', farmacia: 'planta.jpg', depositos: 'camioneta.jpg', 'gastro bar': 'jugo.jpg' };
+  const TIPOS_DEF = ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Billares', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar', 'Educación', 'Deporte', 'Artesanías', 'Servicios', 'Muebles'];
+  const FOTO_TIPO = { comercio: 'mandarina.jpg', gastronomia: 'hamburguesa.jpg', cantinas: 'bebida.jpg', discotecas: 'musica-dj.jpg', billares: 'billar.svg', almacen: 'tienda-ropa.jpg', ferreteria: 'bombillo.jpg', hoteles: 'muelle.jpg', carniceria: 'fogon.jpg', farmacia: 'planta.jpg', depositos: 'camioneta.jpg', 'gastro bar': 'jugo.jpg', educacion: '../img/ref-cuadernos-mini.webp', deporte: '../img/pat-patin-casco-mini.webp', artesanias: '../img/man-hilo-mini.webp', servicios: '../img/tec-portatil-mini.webp', muebles: '../img/mue-repisa-mini.webp' };
   const FOTO_CAT = [[/comida|restaur|almuerzo|rapida|asad|pollo|hambur|pizza|frit/, 'hamburguesa.jpg'], [/bebida|licor|cerveza|trago|gaseosa/, 'bebida.jpg'], [/jugo|batido|cocte/, 'jugo.jpg'],
     [/fruta|verdura|mercado|granero|viver|abarrot|despensa|aliment/, 'mandarina.jpg'], [/carne|carnic|pescad|embutid/, 'fogon.jpg'], [/huevo|granja|agro|campo|avicol/, 'gallinas.jpg'],
     [/calzado|zapat|teni/, 'tenis.jpg'], [/ropa|moda|vestu|prenda|almacen/, 'tienda-ropa.jpg'], [/ferret|construc|herramient|electric/, 'bombillo.jpg'], [/drogu|farma|salud|medic/, 'planta.jpg'],
@@ -10708,10 +10736,10 @@ ${nota()}
         <button type="button" class="wk6-play hide" data-v6="play" aria-label="Reproducir">${ic('play', 'lg')}</button>
         ${lic && !mayor() ? `<div class="wk6-18"><b>+18</b><p>Contenido sobre bebidas alcohólicas. Solo para mayores de edad.</p><button type="button" class="btn lime" data-v6="18">Soy mayor de 18 años</button></div>` : ''}
         <div class="wk6-info">
-          <div class="wk6-who"><a class="wk6-store" href="#/t/${esc(v.tienda_id)}">${logo ? `<img class="wk6-lg" src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="wk6-lg">${ic('store', 'sm')}</span>`}<b>${tn}</b></a>${v.patrocinado ? '<span class="wk6-tag">Patrocinado</span>' : ''}</div>
+          <div class="wk6-who"><a class="wk6-store" href="${v.tienda_id === 'wuaki' ? '#/comprar' : '#/t/' + esc(v.tienda_id)}">${logo ? `<img class="wk6-lg" src="${esc(logo)}" alt="" loading="lazy" referrerpolicy="no-referrer">` : `<span class="wk6-lg">${ic('store', 'sm')}</span>`}<b>${tn}</b></a>${v.patrocinado ? '<span class="wk6-tag">Patrocinado</span>' : ''}</div>
           ${v.producto_nombre ? `<h3 class="wk6-pn">${esc(v.producto_nombre)}</h3>` : ''}${v.descripcion ? `<p class="wk6-desc" data-v6="mas" title="Ver más">${esc(v.descripcion)}</p>` : ''}
-          <div class="wk6-row"><span class="wk6-precio" data-p="${esc(v.producto_id || '')}">${v.precio ? pesos(v.precio) : ''}</span>${v.producto_id ? `<button type="button" class="btn lime sm wk6-quiero" data-v6="quiero">${ic('cart', 'sm')} Lo quiero</button>` : `<a class="btn lime sm wk6-quiero" href="#/t/${esc(v.tienda_id)}">${ic('store', 'sm')} Ver negocio</a>`}</div>
-          <small class="wk6-leg"><span class="c">Le compras al negocio · ${app} conecta, no vende ni cobra.</span><span class="l">Le compras a ${tn}. ${app} conecta, no vende ni cobra.</span></small>
+          <div class="wk6-row"><span class="wk6-precio" data-p="${esc(v.producto_id || '')}">${v.precio ? pesos(v.precio) : ''}</span>${v.producto_id ? `<button type="button" class="btn lime sm wk6-quiero" data-v6="quiero">${/^pg/.test(v.producto_id) ? ic(/^pg38/.test(v.producto_id) ? 'edit' : 'calendar', 'sm') + (/^pg38/.test(v.producto_id) ? ' Cotizar' : ' Reservar') : ic('cart', 'sm') + ' Lo quiero'}</button>` : `<a class="btn lime sm wk6-quiero" href="${v.tienda_id === 'wuaki' ? '#/comprar' : '#/t/' + esc(v.tienda_id)}">${ic('store', 'sm')} ${v.tienda_id === 'wuaki' ? 'Explorar negocios' : 'Ver negocio'}</a>`}</div>
+          <small class="wk6-leg"${v.tienda_id === 'wuaki' ? ' hidden' : ''}><span class="c">Le compras al negocio · ${app} conecta, no vende ni cobra.</span><span class="l">Le compras a ${tn}. ${app} conecta, no vende ni cobra.</span></small>
           ${lic ? '<small class="wk6-alc">El exceso de alcohol es perjudicial para la salud (Ley 30 de 1986). Prohibido el expendio a menores de edad (Ley 124 de 1994).</small>' : ''}
         </div></div>
         <div class="wk6-rail">
@@ -12647,7 +12675,7 @@ html.wk-oscuro .wk13-mi:hover,html.wk-oscuro .wk13-tile .wk13-f,html.wk-oscuro .
     document.body.classList.add('wk13-catp');
     main.innerHTML = `<div class="wk13-cp"><div class="wk13-cp-h"><button type="button" class="wk13-x" data-wk13-atras aria-label="Cerrar">${ic('x')}</button><h1>Categorías</h1><span style="width:40px"></span></div>
       <div class="wk13-cp-g">${cats().map(c => `<a class="wk13-ci" href="${catHref(c)}"><span class="wk13-r">${foto(c)}</span><span>${esc(c.nombre)}</span></a>`).join('')}</div>
-      <h2>Tipos de negocio</h2><div class="wk13-rub"><a href="#/tiendas">${ic('store', 'sm')} Todas las tiendas</a>${rubros().slice(0, 12).map(r => `<a href="#/tiendas" data-wk13-rubro="${esc(r)}">${esc(r)}</a>`).join('')}</div>
+      <h2>Tipos de negocio</h2><div class="wk13-rub"><a href="#/tiendas">${ic('store', 'sm')} Todas las tiendas</a>${rubros().slice(0, 24).map(r => `<a href="#/tiendas" data-wk13-rubro="${esc(r)}">${esc(r)}</a>`).join('')}</div>
       <h2>Para ti</h2><div class="wk13-rub"><a href="#/c/ofertas">${ic('tag', 'sm')} Ofertas</a><a href="#/c/vendidos">Más vendidos</a><a href="#/c/baratos">Menos de ${money(10000)}</a><a href="#/c/nuevos">Lo más nuevo</a></div></div>`;
   }
   ROUTES.unshift([/^categorias$/, vCategorias]);
@@ -13388,7 +13416,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
     if (clave !== colaPrev) { if ((pidio || qrs.length) && colaPrev) { sonar('pedido'); toast(qrs.length ? 'Escanearon el QR de una mesa.' : 'Una mesa pidió la cuenta.', 'info'); } colaPrev = clave; }
     const alerta = pidio + qrs.length;
     w.innerHTML = (nuevos ? `<button class="pill alerta" data-mq-ped>${ic('package', 'sm')} ${nuevos} ${nuevos === 1 ? 'pedido nuevo' : 'pedidos nuevos'}</button>` : '') + (cola.length || qrs.length ? `<button class="pill ${alerta ? 'alerta' : ''}" data-mq-cola>${ic('clock', 'sm')} ${qrs.length ? qrs.length + (qrs.length === 1 ? ' mesa por confirmar' : ' mesas por confirmar') : pidio ? pidio + (pidio === 1 ? ' mesa pidió la cuenta' : ' mesas pidieron la cuenta') : cola.length + (cola.length === 1 ? ' mesa en juego' : ' mesas en juego')}</button>` : '') +
-      (S.user.rol === 'vendedor' ? `<button class="pill" data-mq-qrmesas>${ic('qr', 'sm')} QR de las mesas</button>` : '');
+      (S.user.rol === 'vendedor' && !(S.tienda && /^(Educación|Deporte|Artesanías|Servicios|Muebles)$/.test(S.tienda.rubro) || S.tienda && S.tienda.planta) ? `<button class="pill" data-mq-qrmesas>${ic('qr', 'sm')} QR de las mesas</button>` : '');
     w._cola = cola;
   }
   setInterval(tickDueno, 4000); setTimeout(tickDueno, 1500);
@@ -14383,7 +14411,7 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
   const bien = fn => async function (...a) { try { return await fn.apply(this, a); } catch (e) { toast(e.message || 'No se pudo completar.', 'err'); } };
   const hash = () => location.hash.replace(/^#\/?/, '');
   const PREPARA = /./;
-  const tipoNeg = () => { const t = S.tienda || {}; const k = (t.rubro || '') + ' ' + (t.nombre || ''); return /taller|repuest|t[eé]cnic|celular|lavader|papeler|sastr|ferreter/i.test(k) ? 'trabajos' : /gastro|restau|comida|r[aá]pida|panad|helad|bar\b|cantina|discot|caf[eé]|cocteler|pasteler|asader|pizz|billar|jugo/i.test(k) ? 'preparacion' : 'alistamiento'; };
+  const tipoNeg = () => { const t = S.tienda || {}; const k = (t.rubro || '') + ' ' + (t.nombre || ''); return /taller|repuest|t[eé]cni|celular|lavader|papeler|sastr|ferreter|mueble|carpinter/i.test(k) ? 'trabajos' : /gastro|restau|comida|r[aá]pida|panad|helad|bar\b|cantina|discot|caf[eé]|cocteler|pasteler|asader|pizz|billar|jugo/i.test(k) ? 'preparacion' : 'alistamiento'; };
   const TIPOS = { preparacion: { n: 'Pantalla de preparación', d: 'la cocina o la barra', cols: ['Por preparar', 'Preparando', 'Listos'] }, alistamiento: { n: 'Pantalla de alistamiento', d: 'la bodega o donde alistan los pedidos', cols: ['Por alistar', 'Alistando', 'Listos para entregar'] }, trabajos: { n: 'Pantalla de trabajos', d: 'el taller o donde se hacen los trabajos', cols: ['Por hacer', 'En proceso', 'Listos para entregar'] } };
 
   /* ---------- 1. encabezado: alto para ubicar a Wuaki y el aviso de ubicación ---------- */
@@ -15174,7 +15202,7 @@ html.wk-oscuro .w616-ft label:has(input:checked){border-color:#C6F432}
   addEventListener('scroll', () => { if (!raf) raf = requestAnimationFrame(baja); }, { passive: true });
 
   /* ---------- menú de categorías: lista a la izquierda, contenido a la derecha ---------- */
-  const ICO = [[/mercado|abarrot|grano/i, 'c-mercado'], [/r[aá]pida|hambur|perro/i, 'c-burger'], [/postre|helad|malte|fr[ií]a/i, 'c-helado'], [/bebida|jugo|licor/i, 'c-vaso'], [/picar|frito|empanad/i, 'c-empanada'], [/salud|droguer|farmac|cuidado/i, 'c-botiquin'], [/moto|taller|repuest/i, 'moto'], [/billar/i, 'c-bola'], [/fruta|verdura|fruver/i, 'c-fruta'], [/coste|pescad|almuerz|restaur/i, 'c-pez'], [/celular|accesor|tecnolog/i, 'c-celular'], [/soporte|t[eé]cnic|repar/i, 'tool']];
+  const ICO = [[/^agua/i, 'c-gota'], [/clase|curso/i, 'c-libro'], [/patin|deport/i, 'c-patin'], [/bisut|artesan/i, 'c-aro'], [/mueble/i, 'c-repisa'], [/mercado|abarrot|grano/i, 'c-mercado'], [/r[aá]pida|hambur|perro/i, 'c-burger'], [/postre|helad|malte|fr[ií]a/i, 'c-helado'], [/bebida|jugo|licor/i, 'c-vaso'], [/picar|frito|empanad/i, 'c-empanada'], [/salud|droguer|farmac|cuidado/i, 'c-botiquin'], [/moto|taller|repuest/i, 'moto'], [/billar/i, 'c-bola'], [/fruta|verdura|fruver/i, 'c-fruta'], [/coste|pescad|almuerz|restaur/i, 'c-pez'], [/celular|accesor|tecnolog/i, 'c-celular'], [/soporte|t[eé]cnic|repar/i, 'tool']];
   const icono = c => { const x = ICO.find(i => i[0].test(c.nombre || '')); return ic(x ? x[1] : 'tag'); };
   const href = c => '#/c/todos/' + encodeURIComponent(c.id);
   const memo = {}; let M = null, V = null, tIn = 0, tOut = 0, act = '';
@@ -15291,6 +15319,159 @@ html.wk-oscuro .w616-ft label:has(input:checked){border-color:#C6F432}
   const _nav616 = navItems;
   navItems = function () { const l = _nav616.apply(this, arguments); const r = role(); if ((r === 'cliente' || r === 'anon' || (typeof esSuper === 'function' && esSuper())) && !(S.user && S.user.campana) && !l.some(x => x[0] === 'prioridades')) { const i = l.findIndex(x => x[0] === 'cuenta' || x[0] === 'politica' || x[0] === 'ayuda'); l.splice(i >= 0 ? i : l.length, 0, ['prioridades', 'map', 'Prioridades']); } return l; };
   setInterval(() => { if (!/^#?\/?$/.test(location.hash)) return; const b = $('#main .biz'); if (b && !$('.w616-inv') && (role() === 'cliente' || role() === 'anon')) b.insertAdjacentHTML('beforebegin', `<a class="w616-inv" href="#/prioridades">${ic('map')}<div><b>¿Qué necesita primero tu municipio?</b><span>Escoge tres temas y mira el mapa del territorio.</span></div><em>Participar</em></a>`); }, 900);
+})();
+</script>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <symbol id="i-c-gota" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M16 4c5 6.500 9 11 9 16a9 9 0 01-18 0c0-5 4-9.500 9-16z"/><g class="wk-a"><path d="M11.500 20.500a4.600 4.600 0 004 4.500"/></g><circle class="wk-p" cx="26" cy="6" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-libro" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M16 9C13 6 9 6 4.500 6.500v17C9 23 13 23 16 26c3-3 7-3 11.500-2.500v-17C23 6 19 6 16 9z"/><g class="wk-a"><path d="M16 9v17"/></g><circle class="wk-p" cx="16" cy="4" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-patin" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4.500h7V13l7.500 3c1.500.7 2.500 2 2.500 4H9z"/><g class="wk-a"><circle cx="11" cy="25.500" r="2.300"/><circle cx="17.500" cy="25.500" r="2.300"/><circle cx="24" cy="25.500" r="2.300"/></g><circle class="wk-p" cx="24" cy="6" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-aro" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><circle cx="16" cy="17" r="9.500"/><g class="wk-a"><circle cx="16" cy="7.500" r="2.600" fill="var(--sur,#fff)"/><circle cx="7.800" cy="21.800" r="2.300" fill="var(--sur,#fff)"/><circle cx="24.200" cy="21.800" r="2.300" fill="var(--sur,#fff)"/></g><circle class="wk-p" cx="26.500" cy="6" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-c-repisa" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><path d="M7 5v22M25 5v22M7 9h18M7 24h18"/><g class="wk-a"><path d="M7 16.500h18"/></g><circle class="wk-p" cx="16" cy="12.800" r="2" stroke="none"/></g></symbol>
+  <symbol id="i-calendar" viewBox="0 0 32 32"><g fill="none" stroke-width="2.45" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="7" width="22" height="20" rx="4"/><path d="M5 13.500h22M11 4v5M21 4v5"/><g class="wk-a"><path d="M11.500 20l3 3 6-5.500"/></g></g></symbol>
+  <symbol id="i-chevl" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+</defs></svg>
+<style id="w617css">
+#hd #btnCart .cart-t:empty{display:none}
+.mq-g{margin:16px 0 8px;font:800 14px var(--font);color:inherit;opacity:.8}
+.w617-s{margin:0 0 26px}.w617-s>header{display:flex;align-items:flex-end;gap:14px;flex-wrap:wrap;margin-bottom:14px}.w617-s>header h2{margin:0;font-size:22px;font-weight:800}.w617-s>header p{margin:2px 0 0;color:var(--mut);font-size:14.5px}
+.w617-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,340px),1fr));gap:16px}
+.w617-c{background:var(--sur,#fff);border:1px solid var(--line);border-radius:16px;overflow:hidden;display:flex;flex-direction:column}
+.w617-c .ft{position:relative;height:150px;overflow:hidden}.w617-c .ft img{width:100%;height:100%;object-fit:cover;display:block;transition:transform .5s ease}.w617-c:hover .ft img{transform:scale(1.04)}
+.w617-c .bd{padding:14px 16px 16px;display:flex;flex-direction:column;gap:10px;flex:1}
+.w617-c h3{margin:0;font-size:18px;font-weight:800;line-height:1.2}.w617-c .ds{margin:0;color:var(--mut);font-size:14.5px;line-height:1.45}
+.w617-pr{font-weight:900;font-size:20px}.w617-pr small{font-weight:600;font-size:14px;color:var(--mut)}
+.w617-h{display:flex;align-items:center;gap:12px;border-top:1px solid var(--line);padding-top:10px}.w617-h .g{flex:1;min-width:0}.w617-h b{display:block;font-size:15px}.w617-h small{color:var(--mut);font-size:13.5px}
+.w617-h .cu{font-size:13px;font-weight:700;white-space:nowrap}.w617-h .cu.po{color:#B42318}html.wk-oscuro .w617-h .cu.po{color:#FF8A80}
+.w617-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px}.w617-f .full{grid-column:1/-1}
+.w617-op{display:flex;flex-direction:column;gap:8px}.w617-op label{display:flex;gap:12px;align-items:center;border:1.5px solid var(--line);border-radius:12px;padding:11px 14px;cursor:pointer;font-weight:600}.w617-op label:has(input:checked){border-color:var(--ink);background:rgba(198,244,50,.22)}.w617-op label:has(input:disabled){opacity:.5;cursor:not-allowed}.w617-op em{margin-left:auto;font-style:normal;font-size:13.5px;color:var(--mut)}.w617-op input{width:18px;height:18px;accent-color:#16181D;flex:none}
+.w617-ck{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;line-height:1.4}.w617-ck input{width:18px;height:18px;margin-top:2px;accent-color:#16181D;flex:none}
+.w617-l{display:grid;gap:14px;grid-template-columns:repeat(auto-fill,minmax(min(100%,420px),1fr));align-items:start}
+.w617-r{background:var(--sur,#fff);border:1px solid var(--line);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:10px}
+.w617-r .tp{display:flex;gap:12px;align-items:center}.w617-r .tp img{width:56px;height:56px;border-radius:12px;object-fit:cover;flex:none}.w617-r .tp div{flex:1;min-width:0}.w617-r .tp b{display:block;font-size:16px;line-height:1.25}.w617-r .tp small{color:var(--mut);font-size:13.5px}
+.w617-r dl{display:grid;grid-template-columns:auto 1fr;gap:4px 14px;margin:0;font-size:14.5px}.w617-r dt{color:var(--mut)}.w617-r dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.w617-r .ac{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.w617-e{font-size:12.5px;font-weight:800;border-radius:8px;padding:5px 9px;background:#E9EBEE;color:#16181D;white-space:nowrap}.w617-e.ok{background:#C6F432}.w617-e.no{background:#FDE2E0;color:#8A1C12}.w617-e.es{background:#FFF0B8;color:#5C4300}
+.w617-ps{display:flex;gap:4px}.w617-ps i{flex:1;height:5px;border-radius:3px;background:var(--line)}.w617-ps i.on{background:#16181D}html.wk-oscuro .w617-ps i.on{background:#C6F432}
+.w617-t{display:flex;gap:8px;overflow-x:auto;margin-bottom:16px;scrollbar-width:none}.w617-t button{border:1px solid var(--line);background:var(--sur,#fff);color:var(--ink);border-radius:12px;padding:10px 16px;font:700 15px var(--font);cursor:pointer;white-space:nowrap}.w617-t button.on{background:#16181D;color:#fff;border-color:#16181D}html.wk-oscuro .w617-t button.on{background:#C6F432;color:#16181D}
+.w617-as{list-style:none;margin:0;padding:0}.w617-as li{display:flex;gap:12px;align-items:center;padding:10px 0;border-top:1px solid var(--line);min-height:48px}.w617-as li .g{flex:1;min-width:0}.w617-as small{color:var(--mut)}.w617-as button{min-width:104px}
+.w617-tb{width:100%;border-collapse:collapse;font-size:14.5px}.w617-tb th{text-align:left;color:var(--mut);font-weight:600;padding:8px 10px 8px 0}.w617-tb td{border-top:1px solid var(--line);padding:11px 10px 11px 0;font-variant-numeric:tabular-nums}
+.w617-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-bottom:18px}.w617-k div{background:var(--sur,#fff);border:1px solid var(--line);border-radius:14px;padding:14px 16px}.w617-k b{display:block;font-size:26px;font-weight:900;line-height:1.1}.w617-k span{color:var(--mut);font-size:14px}
+body.w617-solo .w3-ent{display:none}
+.pcard .w617-por{font-weight:600;font-size:13px;color:var(--mut);margin-left:4px}
+@media (max-width:560px){.w617-h{flex-wrap:wrap}.w617-h .g{flex-basis:100%}.w617-h .btn{margin-left:auto}.w617-tb .oc{display:none}}
+</style>
+<script>
+/* =====================================================================
+ * Wuaki 6.17 · clases con cupos, servicios técnicos, trabajos a la medida
+ * y producción de la planta de agua. Powered by AXERVUS CTeI
+ * ===================================================================== */
+(() => {
+  'use strict';
+  const H = s => esc(String(s == null ? '' : s)), Q = (s, r) => (r || document).querySelector(s), ES = id => /^pg\d/.test(String(id || ''));
+  const POR = { mes: ' al mes', clase: ' por clase', curso: ' el curso', desde: '' }; const pre = x => (x.por === 'desde' ? 'Desde ' : '') + money(x.precio);
+  const EST = { solicitada: ['Por confirmar', 'es'], confirmada: ['Cupo confirmado', 'ok'], cancelada: ['Cancelada', 'no'], recibida: ['Recibida', 'es'], diagnostico: ['En diagnóstico', ''], medidas: ['Tomando medidas', ''], cotizada: ['Cotizada', 'es'], aceptada: ['Cotización aceptada', 'ok'], proceso: ['En proceso', ''], lista: ['Lista', 'ok'], entregada: ['Entregada', 'ok'] };
+  const eti = r => { const e = EST[r.estado] || [r.estado, '']; return `<span class="w617-e ${e[1]}">${r.estado === 'proceso' ? (r.tipo === 'medida' ? 'En fabricación' : 'En reparación') : e[0]}</span>`; };
+  const pasos = r => r.estado === 'cancelada' ? '' : `<div class="w617-ps" aria-hidden="true">${r.pasos.map((p, i) => `<i class="${i <= r.pasos.indexOf(r.estado) ? 'on' : ''}"></i>`).join('')}</div>`;
+  const fch = s => { try { return new Date(s).toLocaleDateString('es-CO', { day: 'numeric', month: 'short' }); } catch (e) { return ''; } };
+  const puesto = () => (S.user && S.user.puesto) || '', enAg = () => S.user && S.user.rol === 'vendedor' && S.tienda && S.tienda.agenda, planta = () => S.user && S.user.rol === 'vendedor' && S.tienda && S.tienda.planta;
+  const TIT = { clases: 'Clases y alumnos', servicios: 'Servicios técnicos', medida: 'Trabajos a la medida' };
+
+  /* ---------- reservar una clase, pedir un servicio o una cotización ---------- */
+  async function abrirAg(id, g0) {
+    let x; try { x = await call('ag.item', { id }); } catch (e) { toast(e.message, 'err'); return; }
+    const u = S.user, cli = u && u.rol === 'cliente' && !u.campana; const cab = `<div class="w617-r" style="border:0;padding:0 0 4px"><div class="tp"><img src="${H(x.imagen)}" alt=""><div><b>${H(x.tienda)}</b><small>${H(x.descripcion)}</small></div></div><div class="w617-pr">${pre(x)}<small>${POR[x.por] || ''}</small></div></div>`;
+    if (!cli) { openModal(mHead(x.nombre, x.tipo === 'clase' ? 'calendar' : 'tool') + `<div class="mb stack">${cab}${x.tipo === 'clase' ? x.grupos.map(g => `<div class="w617-h"><div class="g"><b>${H(g.n)}</b><small>${H(g.dias)} · ${H(g.hora)}</small></div><span class="cu ${g.libres < 3 ? 'po' : ''}">${g.libres ? g.libres + (g.libres === 1 ? ' cupo' : ' cupos') : 'Lleno'}</span></div>`).join('') : ''}<p style="margin:0">${u ? 'Las reservas se hacen con una cuenta de cliente.' : 'Entra con tu cuenta para reservar.'}</p>${u ? '<button class="btn" data-close>Cerrar</button>' : '<a class="btn pri" href="#/cuenta" data-close>Ingresar</a>'}</div>`); return; }
+    const inp = (i, l, v, a) => `<div class="fld"><label for="ag${i}">${l}</label><input id="ag${i}" value="${H(v || '')}" ${a || ''}></div>`;
+    const lib = x.grupos.filter(g => g.libres > 0), sel = g0 && lib.some(g => g.id === g0) ? g0 : (lib[0] || {}).id;
+    const cuerpo = x.tipo === 'clase' ? `<div class="full"><b style="display:block;margin-bottom:8px">Horario</b><div class="w617-op">${x.grupos.map(g => `<label><input type="radio" name="agG" value="${H(g.id)}" ${g.id === sel ? 'checked' : ''} ${g.libres ? '' : 'disabled'}><span>${H(g.n)}<br><small class="mut">${H(g.dias)} · ${H(g.hora)}</small></span><em>${g.libres ? g.libres + (g.libres === 1 ? ' cupo' : ' cupos') : 'Lleno'}</em></label>`).join('')}</div></div>
+        <label class="w617-ck full"><input type="checkbox" id="agM"> La clase es para un menor de edad</label>${inp('P', 'Nombre de quien toma la clase', '', 'maxlength="60" autocomplete="off"')}<div class="fld hide" id="agAc"><label for="agA">Nombre del acudiente</label><input id="agA" maxlength="60" value="${H(u.nombre)}"></div>${inp('T', 'Celular de contacto', u.telefono, 'inputmode="tel" maxlength="14"')}
+        <label class="w617-ck full hide" id="agAu"><input type="checkbox" id="agAz"> Como madre, padre o acudiente, autorizo que el negocio use el nombre del menor solo para esta inscripción.</label>`
+      : x.tipo === 'servicio' ? `<div class="fld"><label for="agE">Equipo</label><select id="agE">${['Portátil', 'Computador de mesa', 'Impresora'].map(o => `<option ${/impresora|cabezal/i.test(x.nombre) === /Impresora/.test(o) && (o !== 'Computador de mesa') ? 'selected' : ''}>${o}</option>`).join('')}</select></div>${inp('Mo', 'Marca y modelo (si lo sabes)', '', 'maxlength="60"')}
+        <div class="fld full"><label for="agF">¿Qué le pasa?</label><textarea id="agF" rows="3" maxlength="240" placeholder="Ej: prende, pero la pantalla queda negra."></textarea></div>
+        <div class="full"><b style="display:block;margin-bottom:8px">¿Dónde lo revisamos?</b><div class="w617-op"><label><input type="radio" name="agD" value="taller" checked>Lo llevo al taller</label><label><input type="radio" name="agD" value="casa">Que vayan a mi casa o negocio<em>la visita se cotiza</em></label></div></div><div class="fld full hide" id="agDd"><label for="agDi">Dirección</label><input id="agDi" maxlength="120" placeholder="Calle, número y una referencia"></div>${inp('T', 'Celular de contacto', u.telefono, 'inputmode="tel" maxlength="14"')}`
+      : `${inp('W', 'Ancho (cm)', '', 'inputmode="numeric" maxlength="4" placeholder="220"')}${inp('L', 'Alto (cm)', '', 'inputmode="numeric" maxlength="4" placeholder="240"')}${inp('Fo', 'Fondo (cm)', '', 'inputmode="numeric" maxlength="4" placeholder="60"')}<div class="fld"><label for="agMt">Material</label><select id="agMt"><option>Que me asesoren</option><option>Madera cedro</option><option>MDF enchapado</option><option>Melamina</option></select></div>${inp('Di', 'Dirección para tomar medidas', '', 'maxlength="120"')}${inp('T', 'Celular de contacto', u.telefono, 'inputmode="tel" maxlength="14"')}`;
+    const box = openModal(mHead(x.nombre, x.tipo === 'clase' ? 'calendar' : 'tool') + `<form class="mb stack" id="agFr" novalidate>${cab}<div class="w617-f">${cuerpo}<div class="fld full"><label for="agN">${x.tipo === 'medida' ? 'Cuéntanos cómo lo quieres' : 'Nota (opcional)'}</label><textarea id="agN" rows="2" maxlength="240"></textarea></div></div><div class="form-err hide"></div>
+      <button class="btn pri block" type="submit" ${x.tipo === 'clase' && !lib.length ? 'disabled' : ''}>${x.tipo === 'clase' ? (lib.length ? 'Separar cupo' : 'No hay cupos') : x.tipo === 'servicio' ? 'Pedir el servicio' : 'Pedir cotización'}</button><small class="mut">${x.tipo === 'clase' ? 'El negocio confirma tu cupo. Le pagas directamente al negocio.' : 'Primero recibes la cotización y tú decides si la aceptas. Le pagas directamente al negocio.'}</small></form>`, { wide: true });
+    const v = i => { const e = Q('#ag' + i, box); return e ? e.value.trim() : ''; };
+    const f = Q('#agFr', box); f.onchange = () => { const m = Q('#agM', box); if (m) { Q('#agAc', box).classList.toggle('hide', !m.checked); Q('#agAu', box).classList.toggle('hide', !m.checked); } const d = Q('[name=agD]:checked', box); if (d) Q('#agDd', box).classList.toggle('hide', d.value !== 'casa'); };
+    f.onsubmit = async e => { e.preventDefault(); const er = Q('.form-err', f), b = Q('[type=submit]', f); er.classList.add('hide'); b.disabled = true;
+      try { const g = Q('[name=agG]:checked', f), d = Q('[name=agD]:checked', f); await call('ag.reservar', { id: x.id, g: g && g.value, persona: v('P'), menor: !!(Q('#agM', f) || {}).checked, acudiente: v('A'), autoriza: !!(Q('#agAz', f) || {}).checked, tel: v('T'), nota: v('N'), equipo: v('E'), modelo: v('Mo'), falla: v('F'), donde: d && d.value, dir: v('Di'), ancho: v('W'), alto: v('L'), fondo: v('Fo'), material: v('Mt') });
+        closeModal(); try { window.WK_SONIDOS && WK_SONIDOS.play('exito'); } catch (z) { } toast(x.tipo === 'clase' ? 'Cupo separado. Falta que el negocio lo confirme.' : 'Solicitud enviada. Te avisamos cuando haya respuesta.', 'ok'); location.hash = '#/agenda'; }
+      catch (z) { er.textContent = z.message; er.classList.remove('hide'); b.disabled = false; er.scrollIntoView({ block: 'nearest' }); } };
+  }
+  window.WK617 = { abrir: abrirAg };
+  if (typeof addToCart === 'function') { const _a = addToCart; addToCart = function (p) { if (p && ES(p.id)) { abrirAg(p.id); return false; } return _a.apply(this, arguments); }; }
+  if (typeof openProduct === 'function') { const _o = openProduct; openProduct = function (p) { if (p && ES(p.id)) return abrirAg(p.id); return _o.apply(this, arguments); }; }
+  if (typeof prodCard === 'function') { const _c = prodCard; prodCard = function (p) { let h = _c.apply(this, arguments); if (!ES(p.id)) return h; const cl = p.por && p.por !== 'desde'; h = h.replace(/(\d[\d.]*) vendidos/, cl ? '$1 inscritos' : '$1 atendidos').replace(/aria-label="Agregar ([^"]*) al carrito"/, 'aria-label="Reservar $1"').replace(/(<div class="pprice">)(<b>[^<]*<\/b>)/, (m, a, b) => a + (p.por === 'desde' ? '<span class="w617-por" style="margin:0 4px 0 0">Desde</span>' : '') + b + (cl ? `<span class="w617-por">${POR[p.por].trim()}</span>` : '')); return h; }; }
+
+  /* ---------- la página del negocio: clases con horario o servicios ---------- */
+  (window.WK_HOOKS_TIENDA = window.WK_HOOKS_TIENDA || []).push(async (main, t) => {
+    document.body.classList.toggle('w617-solo', !!t.agenda && t.id !== 't32'); if (!t.agenda) return;
+    let d; try { d = await call('ag.pub', { tienda_id: t.id }); } catch (e) { return; } const r = Q('.w3-r', main); if (!r || location.hash !== '#/t/' + t.id || !d.items.length) return;
+    const cl = t.agenda === 'clases'; if (t.id !== 't32') { const b = Q('.w3-tabs [data-v=productos]', main); if (b && b.firstChild) b.firstChild.nodeValue = cl ? 'Clases ' : 'Servicios '; const h = Q('#w3All h2', main); if (h) h.textContent = cl ? 'Todas las clases' : 'Todos los servicios'; }
+    const T2 = { clases: ['Clases y horarios', 'Escoge el grupo y separa el cupo. El negocio te confirma.'], servicios: ['Pide tu servicio', 'Cuéntanos qué le pasa al equipo. Primero cotizamos y tú decides.'], medida: ['Hecho a tu medida', 'Danos las medidas aproximadas. Vamos a tu casa, medimos y cotizamos.'] }[t.agenda];
+    r.insertAdjacentHTML('afterbegin', `<section class="w617-s"><header><div><h2>${T2[0]}</h2><p>${T2[1]}</p></div></header><div class="w617-g">${d.items.map(x => `<article class="w617-c"><div class="ft"><img src="${H(x.imagen)}" alt="" loading="lazy"></div><div class="bd"><h3>${H(x.nombre)}</h3><p class="ds">${H(x.descripcion)}</p><div class="w617-pr">${pre(x)}<small>${POR[x.por] || ''}</small></div>
+      ${x.tipo === 'clase' ? x.grupos.map(g => `<div class="w617-h"><div class="g"><b>${H(g.n)}</b><small>${H(g.dias)} · ${H(g.hora)}</small></div><span class="cu ${g.libres < 3 ? 'po' : ''}">${g.libres ? g.libres + (g.libres === 1 ? ' cupo' : ' cupos') : 'Lleno'}</span><button class="btn sm ${g.libres ? 'pri' : ''}" data-ag="${H(x.id)}" data-g="${H(g.id)}" ${g.libres ? '' : 'disabled'}>Separar cupo</button></div>`).join('') : `<button class="btn pri" style="margin-top:auto" data-ag="${H(x.id)}">${x.tipo === 'medida' ? 'Pedir cotización' : 'Pedir el servicio'}</button>`}</div></article>`).join('')}</div></section>`);
+    const top = Q('#w3TopS', main); if (top) top.remove(); if (t.id !== 't32') { const s = Q('#tProds', main); if (s && s.closest('section')) s.closest('section').classList.add('w617-dup'); }
+  });
+  addEventListener('hashchange', () => { if (!/^#\/t\//.test(location.hash)) document.body.classList.remove('w617-solo'); });
+  document.addEventListener('click', e => { const b = e.target.closest('[data-ag]'); if (b) abrirAg(b.dataset.ag, b.dataset.g); });
+
+  /* ---------- agenda: lo que pidió el cliente y lo que atiende el negocio ---------- */
+  const datos = r => r.tipo === 'clase' ? [['Quién', r.persona], r.acudiente ? ['Acudiente', r.acudiente] : 0, ['Horario', r.grupo + ' · ' + r.dias + ' ' + r.hora], r.nota ? ['Nota', r.nota] : 0] : r.tipo === 'servicio' ? [['Equipo', [r.equipo, r.modelo].filter(Boolean).join(' · ')], ['Falla', r.falla], ['Dónde', r.donde === 'casa' ? 'Visita: ' + (r.dir || 'por confirmar') : 'En el taller'], r.valor ? ['Cotización', money(r.valor)] : 0, r.nota ? ['Nota', r.nota] : 0] : [['Medidas', r.ancho + ' × ' + r.alto + (r.fondo ? ' × ' + r.fondo : '') + ' cm'], ['Material', r.material], r.dir ? ['Dirección', r.dir] : 0, r.valor ? ['Cotización', money(r.valor)] : 0, r.nota ? ['Detalle', r.nota] : 0];
+  const ficha = (r, ac, de) => `<article class="w617-r" data-r="${H(r.id)}"><div class="tp"><img src="${H(r.imagen)}" alt=""><div><b>${H(r.servicio)}</b><small>${H(de)} · ${fch(r.creado)}</small></div>${eti(r)}</div>${pasos(r)}<dl>${datos(r).filter(Boolean).map(d => `<dt>${d[0]}</dt><dd>${H(d[1])}</dd>`).join('')}</dl>${ac ? `<div class="ac">${ac}</div>` : ''}</article>`;
+  const SIG = { solicitada: ['confirmada', 'Confirmar cupo'], recibida: { servicio: ['diagnostico', 'Empezar diagnóstico'], medida: ['medidas', 'Agendar visita de medidas'] }, diagnostico: ['cotizada', 'Enviar cotización'], medidas: ['cotizada', 'Enviar cotización'], aceptada: { servicio: ['proceso', 'Empezar reparación'], medida: ['proceso', 'Empezar fabricación'] }, proceso: ['lista', 'Marcar como lista'], lista: ['entregada', 'Entregar'] };
+  const sig = r => { const s = SIG[r.estado]; return !s ? null : Array.isArray(s) ? s : s[r.tipo]; };
+  async function vAgenda(main) {
+    if (!S.user) { main.innerHTML = pageH('calendar', 'Mis clases y servicios') + `<div class="empty">${ic('calendar')}<p>Entra con tu cuenta para ver tus clases y servicios.</p><a class="btn pri" href="#/cuenta">Ingresar</a></div>`; return; }
+    main.innerHTML = '<div class="skel" style="height:300px"></div>'; const st = enAg(); let d; const pide = async () => { d = await call(st ? 'ag.staff' : 'ag.mis', {}); };
+    try { await pide(); } catch (e) { main.innerHTML = `<div class="empty"><p>${H(e.message)}</p></div>`; return; } if (!main.isConnected || !/^#\/agenda/.test(location.hash)) return;
+    let tab = '', gr = null;
+    const cli = () => { main.innerHTML = pageH('calendar', 'Mis clases y servicios') + (d.list.length ? `<div class="w617-l">${d.list.map(r => ficha(r, (r.estado === 'cotizada' ? `<button class="btn pri sm" data-es="aceptada">Aceptar ${money(r.valor)}</button>` : '') + (['solicitada', 'confirmada', 'recibida', 'diagnostico', 'medidas', 'cotizada'].includes(r.estado) ? `<button class="btn sm ghost" data-es="cancelada">${r.estado === 'cotizada' ? 'No me interesa' : 'Cancelar'}</button>` : '') + `<a class="btn sm" href="#/t/${H(r.tienda_id)}">Ver negocio</a>`, r.tienda)).join('')}</div>` : `<div class="empty">${ic('calendar')}<p>Todavía no has separado clases ni pedido servicios.</p><a class="btn pri" href="#/c/todos/c15">Ver clases</a></div>`); };
+    const neg = () => {
+      const cl = S.tienda.agenda === 'clases', ab = d.list.filter(r => !['entregada', 'cancelada'].includes(r.estado)), por = d.list.filter(r => ['solicitada', 'recibida'].includes(r.estado)); const TB = cl ? [['', 'Grupos'], ['sol', 'Por confirmar (' + por.length + ')']] : [['', 'En curso (' + ab.length + ')'], ['fin', 'Terminados']];
+      const tarj = r => { const s = sig(r); return ficha(r, (s ? `<button class="btn pri sm" data-es="${s[0]}">${s[1]}</button>` : r.estado === 'cotizada' ? '<small class="mut">Esperando que el cliente acepte.</small>' : '') + (['solicitada', 'recibida', 'diagnostico', 'medidas'].includes(r.estado) ? '<button class="btn sm ghost" data-es="cancelada">No puedo atender</button>' : ''), r.cliente + ' · ' + r.tel); };
+      let cu = '';
+      if (cl && gr) { const it = d.items.find(i => i.id === gr[0]), g = it.grupos.find(x => x.id === gr[1]), al = d.list.filter(r => r.pid === it.id && r.g === g.id && r.estado === 'confirmada'), k = it.id + '|' + g.id + '|' + d.hoy, si = d.asis[k] || [];
+        cu = `<button class="btn sm" data-atras>${ic('chevl', 'sm')} Volver a los grupos</button><div class="card pad" style="margin-top:14px"><h2 style="margin:0;font-size:20px">${H(it.nombre)}</h2><p class="mut" style="margin:4px 0 12px">${H(g.n)} · ${H(g.dias)} ${H(g.hora)} · ${g.tom} de ${g.cupos} cupos ocupados</p>${al.length ? `<h3 style="font-size:16px;margin:0 0 4px">Asistencia de hoy</h3><ul class="w617-as">${al.map(r => `<li><div class="g"><b>${H(r.persona)}</b><br><small>${r.acudiente ? 'Acudiente: ' + H(r.acudiente) + ' · ' : ''}${H(r.tel)}</small></div><button class="btn sm ${si.includes(r.id) ? 'pri' : ''}" data-as="${H(r.id)}" data-k="${H(k)}" aria-pressed="${si.includes(r.id)}">${si.includes(r.id) ? 'Asistió' : 'Marcar'}</button></li>`).join('')}</ul>` : '<p style="margin:0">Aquí salen los alumnos que se inscriban por Wuaki. Los demás cupos son de alumnos que ya venían.</p>'}</div>`; }
+      else if (cl && !tab) cu = `<div class="w617-g">${d.items.map(x => `<article class="w617-c"><div class="ft" style="height:110px"><img src="${H(x.imagen)}" alt=""></div><div class="bd"><h3>${H(x.nombre)}</h3>${x.grupos.map(g => `<div class="w617-h"><div class="g"><b>${H(g.n)}</b><small>${H(g.dias)} · ${H(g.hora)}</small></div><span class="cu ${g.libres < 1 ? 'po' : ''}">${g.tom} de ${g.cupos}</span><button class="btn sm" data-gr="${H(x.id)}" data-gg="${H(g.id)}">Ver alumnos</button></div>`).join('')}</div></article>`).join('')}</div>`;
+      else { const l = cl ? por : tab ? d.list.filter(r => ['entregada', 'cancelada'].includes(r.estado)) : ab; cu = l.length ? `<div class="w617-l">${l.map(tarj).join('')}</div>` : `<div class="empty">${ic('check')}<p>${cl ? 'No hay inscripciones por confirmar.' : 'No hay trabajos en esta lista.'}</p></div>`; }
+      main.innerHTML = pageH(cl ? 'calendar' : 'tool', TIT[S.tienda.agenda], `<a class="btn" href="#/t/${H(S.tienda.id)}">${ic('eye', 'sm')} Ver mi página</a>`) + (gr ? '' : `<div class="w617-t">${TB.map(b => `<button data-tab="${b[0]}" class="${tab === b[0] ? 'on' : ''}">${b[1]}</button>`).join('')}</div>`) + cu;
+    };
+    const pinta = st ? neg : cli; pinta();
+    main.onclick = async e => {
+      const t = e.target.closest('[data-tab]'); if (t) { tab = t.dataset.tab; pinta(); return; } const g = e.target.closest('[data-gr]'); if (g) { gr = [g.dataset.gr, g.dataset.gg]; pinta(); scrollTo(0, 0); return; } if (e.target.closest('[data-atras]')) { gr = null; pinta(); return; }
+      const a = e.target.closest('[data-as]'); if (a) { const k = a.dataset.k, l = (d.asis[k] || []).slice(), i = l.indexOf(a.dataset.as); if (i >= 0) l.splice(i, 1); else l.push(a.dataset.as); try { await call('ag.asis', { k, ids: l }); d.asis[k] = l; pinta(); } catch (z) { toast(z.message, 'err'); } return; }
+      const b = e.target.closest('[data-es]'); if (!b) return; const id = b.closest('[data-r]').dataset.r, es = b.dataset.es; let valor;
+      if (es === 'cotizada') { valor = await pideValor(d.list.find(r => r.id === id)); if (!valor) return; } if (es === 'cancelada') { const ok = await confirmDlg({ title: st ? '¿No puedes atenderla?' : '¿Cancelar la solicitud?', msg: st ? 'Le avisamos al cliente.' : 'Le avisamos al negocio.', ok: 'Sí, cancelar', danger: true }); if (!ok) return; }
+      b.disabled = true; try { await call('ag.estado', { id, estado: es, valor }); await pide(); pinta(); toast(st ? 'Listo. Ya le avisamos al cliente.' : 'Listo. Ya le avisamos al negocio.', 'ok'); } catch (z) { toast(z.message, 'err'); b.disabled = false; }
+    };
+  }
+  function pideValor(r) { return new Promise(res => { let v = 0; const box = openModal(mHead('Enviar cotización', 'card') + `<form class="mb stack" novalidate><p style="margin:0"><b>${H(r.servicio)}</b> para ${H(r.cliente)}. Precio publicado: desde ${money(r.precio)}.</p><div class="fld"><label for="agV">Valor total</label><input id="agV" inputmode="numeric" maxlength="11" placeholder="$ 0"></div><button class="btn pri block" type="submit">Enviar al cliente</button></form>`, { onClose: () => res(v) }); const i = Q('#agV', box); i.oninput = () => { const n = Number(i.value.replace(/\D/g, '')); i.value = n ? money(n) : ''; }; Q('form', box).onsubmit = e => { e.preventDefault(); v = Number(i.value.replace(/\D/g, '')); if (v < 1000) { toast('Escribe el valor.', 'err'); v = 0; return; } closeModal(); }; }); }
+
+  /* ---------- planta de agua: lotes con control de calidad que suman al inventario ---------- */
+  async function vPlanta(main) {
+    if (!planta()) { main.innerHTML = `<div class="empty">${ic('lock')}<p>Esta pantalla es del equipo de la planta.</p></div>`; return; }
+    main.innerHTML = '<div class="skel" style="height:300px"></div>'; let d; try { d = await call('pl.ver', {}); } catch (e) { main.innerHTML = `<div class="empty"><p>${H(e.message)}</p></div>`; return; } const v0 = new Date(Date.now() + 30 * 864e5).toISOString().slice(0, 10), hoy = new Date().toDateString();
+    const pinta = () => { const h = d.lotes.filter(l => new Date(l.creado).toDateString() === hoy);
+      main.innerHTML = pageH('c-gota', 'Producción de la planta') + `<div class="w617-k"><div><b>${num(h.reduce((s, l) => s + l.n, 0))}</b><span>unidades hoy</span></div>${d.prods.slice(0, 2).map(p => `<div><b>${num(p.stock)}</b><span>${H(p.nombre)} en bodega</span></div>`).join('')}<div><b>${h.length ? H(h[0].cloro) : '—'}</b><span>cloro del último lote (mg/L)</span></div></div>
+      <form class="card pad stack" id="plF" novalidate><h2 style="margin:0;font-size:20px">Registrar un lote</h2><div class="w617-f"><div class="fld"><label for="plP">Producto</label><select id="plP">${d.prods.map(p => `<option value="${H(p.id)}" ${p.id === 'p302' ? 'selected' : ''}>${H(p.nombre)}</option>`).join('')}</select></div><div class="fld"><label for="plN">Unidades que salieron</label><input id="plN" inputmode="numeric" maxlength="4" placeholder="48"></div><div class="fld"><label for="plC">Cloro residual (mg/L)</label><input id="plC" inputmode="decimal" maxlength="4" placeholder="1,0"></div><div class="fld"><label for="plH">pH</label><input id="plH" inputmode="decimal" maxlength="4" placeholder="7,2"></div><div class="fld"><label for="plV">Fecha de vencimiento</label><input id="plV" type="date" value="${v0}"></div></div><div class="form-err hide"></div><div><button class="btn pri" type="submit">Guardar lote</button></div><small class="mut">Al guardar, las unidades suman al inventario. Si el cloro o el pH están por fuera del rango, el lote no se registra.</small></form>
+      <div class="card pad" style="margin-top:16px"><h2 style="margin:0 0 6px;font-size:20px">Lotes</h2><table class="w617-tb"><thead><tr><th>Lote</th><th>Producto</th><th>Unid.</th><th class="oc">Cloro</th><th class="oc">pH</th><th class="oc">Vence</th><th class="oc">Registró</th></tr></thead><tbody>${d.lotes.map(l => `<tr><td><b>${H(l.id)}</b><br><small class="mut">${fch(l.creado)}</small></td><td>${H(l.producto)}</td><td>${num(l.n)}</td><td class="oc">${H(l.cloro)}</td><td class="oc">${H(l.ph)}</td><td class="oc">${H(l.vence)}</td><td class="oc">${H(l.por)}</td></tr>`).join('')}</tbody></table></div>`;
+      Q('#plF', main).onsubmit = async e => { e.preventDefault(); const f = e.target, er = Q('.form-err', f), x = i => Q('#pl' + i, f).value.trim(); er.classList.add('hide'); try { d = await call('pl.lote', { pid: x('P'), n: x('N'), cloro: x('C'), ph: x('H'), vence: x('V') }); toast('Lote guardado. Ya sumó al inventario.', 'ok'); pinta(); } catch (z) { er.textContent = z.message; er.classList.remove('hide'); } }; };
+    pinta();
+  }
+  ROUTES.unshift([/^agenda$/, m => vAgenda(m)], [/^planta$/, m => vPlanta(m)]);
+
+  /* ---------- menús por puesto ---------- */
+  const _nav = navItems; navItems = function () {
+    let l = _nav.apply(this, arguments); const r = role();
+    if (r === 'cliente' && !(S.user && S.user.campana) && !l.some(x => x[0] === 'agenda')) { const i = l.findIndex(x => x[0] === 'pedidos'); l.splice(i + 1, 0, ['agenda', 'calendar', 'Clases y servicios']); }
+    if (r === 'vendedor') { const fin = [['wk-mensajes', 'chat', 'Mensajes'], ['mi-carnet', 'id', 'Mi carnet'], ['-'], ['', 'home', 'Marketplace'], ['feed', 'play', 'Descubre'], ['cuenta', 'user', 'Mi cuenta']];
+      if (/planta/i.test(puesto())) return [['planta', 'c-gota', 'Producción'], ['pedidos', 'package', 'Pedidos por alistar'], ...fin]; if (/profesor|t[eé]cnica|carpintero/i.test(puesto())) return [['agenda', enAg() === 'clases' ? 'calendar' : 'tool', TIT[enAg()] || 'Agenda'], ...fin];
+      const ad = []; if (enAg()) ad.push(['agenda', enAg() === 'clases' ? 'calendar' : 'tool', TIT[enAg()]]); if (planta()) ad.push(['planta', 'c-gota', 'Producción']); ad.reverse().forEach(a => { if (!l.some(x => x[0] === a[0])) l.splice(1, 0, a); }); }
+    return l; };
+  if (typeof landing === 'function') { const _l = landing; landing = function () { return role() === 'vendedor' && /planta/i.test(puesto()) ? 'planta' : role() === 'vendedor' && enAg() && (/profesor|t[eé]cnica|carpintero/i.test(puesto()) || cargo() === 'dueno') ? 'agenda' : _l.apply(this, arguments); }; }
+  if (typeof abrirNotif === 'function') { const _n = abrirNotif; abrirNotif = function (r) { if (r && r.ref === 'AGENDA') { if (r.leida !== true && r.id) { S.nu = Math.max(0, (S.nu || 0) - 1); updateBell(); enqueue('bulk', { e: 'Notificaciones', ids: [r.id], op: 'set', patch: { leida: true } }).catch(() => { }); } location.hash = '#/agenda'; return; } return _n.apply(this, arguments); }; }
 })();
 </script>
 
