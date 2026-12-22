@@ -160,16 +160,18 @@ var WK_HOJAS = {
 
 /** Valores iniciales. Se editan desde la app: Panel → Operador y legal. */
 var WK_CFG_DEFECTO = {
-  OPERADOR_RAZON_SOCIAL: '',
+  OPERADOR_TIPO: 'NATURAL',
+  OPERADOR_RAZON_SOCIAL: 'Rosembergth Castro Cervantes',
   OPERADOR_NIT: '',
-  OPERADOR_REPRESENTANTE: '',
+  OPERADOR_REPRESENTANTE: 'Rosembergth Castro Cervantes',
   OPERADOR_DIRECCION: '',
-  OPERADOR_MUNICIPIO: 'Barranco de Loba, Bolívar',
+  OPERADOR_MUNICIPIO: 'San Martín de Loba, Bolívar',
   OPERADOR_CORREO: 'prod.axv@gmail.com',
   OPERADOR_CORREO_DATOS: 'prod.axv@gmail.com',
-  OPERADOR_TELEFONO: '',
-  LEGAL_VERSION: '2026-11-26',
-  TARIFA_MENSUAL: 'La que se acuerde por escrito con cada negocio',
+  OPERADOR_TELEFONO: '300 469 3145',
+  LEGAL_VERSION: '2026-12-21',
+  LEGAL_NOTA: 'Los negocios, productos, precios y pedidos son de ejemplo. Lo que escribas aquí se guarda solo en tu navegador: no se envía a un servidor. No uses datos reales.',
+  TARIFA_MENSUAL: 'en cabecera municipal: Vitrina $26.900, Negocio $44.900 y Negocio + Factura desde $64.900 al mes; en zona rural: $19.900, $33.900 y desde $48.900; en zona urbana: $33.900, $55.900 y Negocio + Factura a consultar',
   PQR_PLAZO_DIAS: '15',
   MOSTRAR_DEMO: 'NO',
   PALABRAS_LICOR: 'cerveza,aguardiente,ron,whisky,whiskey,vodka,tequila,vino,licor,champaña,champagne,brandy,ginebra,gin,anisado,sangría,sangria,michelada,guaro,pola,six pack,sixpack,águila,aguila,poker,club colombia,costeña,costenita,old parr,buchanan,medellín añejo,tres esquinas,antioqueño',
@@ -342,7 +344,7 @@ function wkTiendaDe_(u, p) {
  * 5. ACCIONES
  * ------------------------------------------------------------------------- */
 
-var WK_CLAVES_PUBLICAS = ['OPERADOR_RAZON_SOCIAL', 'OPERADOR_NIT', 'OPERADOR_REPRESENTANTE', 'OPERADOR_DIRECCION', 'OPERADOR_MUNICIPIO', 'OPERADOR_CORREO', 'OPERADOR_CORREO_DATOS', 'OPERADOR_TELEFONO', 'LEGAL_VERSION', 'TARIFA_MENSUAL', 'PQR_PLAZO_DIAS', 'MOSTRAR_DEMO', 'PALABRAS_LICOR', 'PALABRAS_FORMULA'];
+var WK_CLAVES_PUBLICAS = ['OPERADOR_TIPO', 'LEGAL_NOTA', 'OPERADOR_RAZON_SOCIAL', 'OPERADOR_NIT', 'OPERADOR_REPRESENTANTE', 'OPERADOR_DIRECCION', 'OPERADOR_MUNICIPIO', 'OPERADOR_CORREO', 'OPERADOR_CORREO_DATOS', 'OPERADOR_TELEFONO', 'LEGAL_VERSION', 'TARIFA_MENSUAL', 'PQR_PLAZO_DIAS', 'MOSTRAR_DEMO', 'PALABRAS_LICOR', 'PALABRAS_FORMULA'];
 
 var WK_ACCIONES = {
 
@@ -3136,6 +3138,8 @@ const USUARIOS = {
   'tok-esp-caja': { id: 'u26', rol: 'vendedor', cargo: 'vendedor', tienda_id: 't20', nombre: 'Cajera Sofía', email: 'caja@laesperanza.demo', telefono: '3000000026' },
   'tok-piston': { id: 'u22', rol: 'vendedor', cargo: 'dueno', tienda_id: 't22', nombre: 'Mauricio Cerpa', email: 'mauricio@elpiston.demo', telefono: '3000000022' },
   'tok-chepe': { id: 'u23', rol: 'vendedor', cargo: 'dueno', tienda_id: 't23', nombre: 'Chepe', email: 'chepe@tienda.demo', telefono: '3000000023' },
+  'tok-campana-1': { id: 'u51', rol: 'cliente', campana: 'c1', nombre: 'Campaña Laura Ejemplo', email: 'campana1@ejemplo.demo', telefono: '3000000051', municipio_id: 'm1' },
+  'tok-campana-2': { id: 'u52', rol: 'cliente', campana: 'c2', nombre: 'Campaña Andrés Muestra', email: 'campana2@ejemplo.demo', telefono: '3000000052', municipio_id: 'm1' },
   'tok-mesera-billar': { id: 'u41', rol: 'vendedor', cargo: 'mesero', tienda_id: 't24', nombre: 'Kelly Mesera', email: 'kelly@dondekno.demo', telefono: '3000000041' },
   'tok-billar': { id: 'u24', rol: 'vendedor', cargo: 'dueno', tienda_id: 't24', nombre: 'Don Cano', email: 'cano@dondekno.demo', telefono: '3000000024' },
   'tok-esquina': { id: 'u25', rol: 'vendedor', cargo: 'dueno', tienda_id: 't25', nombre: 'Yesenia', email: 'yesenia@esquina.demo', telefono: '3000000025' },
@@ -3246,7 +3250,7 @@ const PEDIDOS = [
 const verPedido = (o, u) => !!u && (u.rol === 'admin' || u.rol === 'gestor' || o.cliente_id === u.id || (u.rol === 'vendedor' && o.tienda_id === u.tienda_id) || (u.rol === 'repartidor' && o.repartidor_id === u.id));
 
 const CFG = {
-  APP_NOMBRE: 'Wuaki', APP_ESLOGAN: 'Lo que conecta al Zode de Loba', MONEDA: 'COP', LOCALE: 'es-CO', WHATSAPP_SOPORTE: '3001234567', EMAIL_SOPORTE: 'prod.axv@gail.com',
+  APP_NOMBRE: 'Wuaki', APP_ESLOGAN: 'Lo que conecta al Zode de Loba', MONEDA: 'COP', LOCALE: 'es-CO', WHATSAPP_SOPORTE: '3004693145', EMAIL_SOPORTE: 'prod.axv@gmail.com',
   RUBROS: 'Comercio,Gastronomía,Cantinas,Discotecas,Almacén,Ferretería,Hoteles,Carnicería,Farmacia,Depósitos,Gastro bar',
   BANNER_1: 'Todo nuestro comercio en la palma de tu mano | Tiendas, droguerías, restaurantes, billares, talleres y más del Zode de Loba. | Explorar negocios | #/tiendas | https://img.wuaka.test/portada-pueblo.webp | #0d3b40 |  | ', BANNER_2: 'Malteadas y batidos | La Estación: malteada de fresa, batido de mango y frappé. | Ver la carta | #/t/t26 | https://img.wuaka.test/malteada-fresa.webp | #4a1530 |  | ', BANNER_3: 'Hamburguesa con papas | La Esquina del Sabor: hoy a $16.000. | Pídela ya | #/t/t25 | https://img.wuaka.test/hamburguesa.webp | #3a1d0f |  | ', PROMO_1: 'Mercado a domicilio | Tiendas y fruvers del territorio | Ver tiendas | #/tiendas | https://img.wuaka.test/canasta-frutas.webp | #1e5a32', PROMO_2: '¿Tienes un negocio? | Vende en línea y lleva tu caja en el celular | Registrar mi negocio | #/vender | https://img.wuaka.test/negocio-caja.webp | #14181b',
   METODOS_PAGO: 'Efectivo contra entrega,Transferencia (Nequi/Daviplata),Datáfono', REGISTRO_ABIERTO: 'SI', SOLICITUD_TIENDA: 'SI', TERMINOS_URL: '', PAGINA_TAM: '24', SYNC_SEGUNDOS: '600', ENVIO_GRATIS_DESDE: '0', FEED_ACTIVO: 'SI'
@@ -3790,11 +3794,102 @@ function quita614(pa, i) {
   syncCuenta614(pa);
 }
 
+/* ===== 6.15 · publicidad política: igual para todas las campañas, sin datos de votantes, sin beneficios ===== */
+MQ.pol = MQ.pol || null;
+function polIni615() {
+  if (MQ.pol) return MQ.pol;
+  var hoy = new Date().toISOString().slice(0, 10), fin = new Date(Date.now() + 20 * 86400000).toISOString().slice(0, 10);
+  MQ.pol = { cfg: { activa: true, demo: true, desde: '2027-08-05', hasta: '2027-10-24', tarifa: 30000 }, seq: 3, ads: [
+    { id: 'pa1', campana: 'u51', candidato: 'Laura Ejemplo', cargo: 'Alcaldía de Barranco de Loba', partido: 'Movimiento Ejemplo Ciudadano', propuesta: 'Agua potable las 24 horas para todos los barrios y veredas, y un mercado campesino cada sábado en la plaza.', pagada_por: 'Campaña Laura Ejemplo Alcaldía', enlace: '', color: '#2F6FED', muns: [], inicia: hoy, termina: fin, dias: 20, valor: 600000, estado: 'activa', creado: Date.now() - 5 * 86400000, imp: { m1: 184, m2: 61, m3: 40 }, toq: { m1: 23, m2: 6, m3: 4 } },
+    { id: 'pa2', campana: 'u52', candidato: 'Andrés Muestra', cargo: 'Concejo de Barranco de Loba', partido: 'Partido Demostración', propuesta: 'Vías terciarias arregladas con la comunidad y becas para que los jóvenes estudien en su propio municipio.', pagada_por: 'Campaña Andrés Muestra Concejo', enlace: '', color: '#C2410C', muns: ['m1'], inicia: hoy, termina: fin, dias: 20, valor: 600000, estado: 'activa', creado: Date.now() - 4 * 86400000, imp: { m1: 279 }, toq: { m1: 31 } }] };
+  return MQ.pol;
+}
+var POL_PROHIBIDO = /cup[oó]n|descuent|gratis|regal|rifa|ruleta|premio|sorteo|\bbono|promoci[oó]n|\d+\s?%|obsequi|mercado gratis|te pagamos|pago por (tu )?voto/i;
+function polPub615(a) { return { id: a.id, candidato: a.candidato, cargo: a.cargo, partido: a.partido, propuesta: a.propuesta, pagada_por: a.pagada_por, enlace: a.enlace, color: a.color }; }
+function polSuma615(o) { return Object.keys(o || {}).reduce(function (s, k) { return s + (o[k] || 0); }, 0); }
+function polStats615(a) { var mn = {}; MUNS.forEach(function (m) { mn[m.id] = m.nombre; }); var imp = a.imp || {}, toq = a.toq || {}; return { impresiones: polSuma615(imp), toques: polSuma615(toq), por_municipio: Object.keys(Object.assign({}, imp, toq)).map(function (k) { return { municipio: mn[k] || 'Sin municipio', impresiones: imp[k] || 0, toques: toq[k] || 0 }; }).sort(function (x, y) { return y.impresiones - x.impresiones; }) }; }
+function polVigente615(a, hoy) { return a.estado === 'activa' && (!a.inicia || a.inicia <= hoy) && (!a.termina || a.termina >= hoy); }
+function polAdmins615() { return Object.keys(USUARIOS).map(function (k) { return USUARIOS[k]; }).filter(function (u) { return u.rol === 'admin'; }).map(function (u) { return u.id; }); }
+var _mq615 = mqApi;
+mqApi = function (action, p, user) {
+  if (!/^pol\./.test(action)) return _mq615(action, p, user);
+  p = p || {}; var P = polIni615(); var ok = function (d) { return { ok: true, data: d }; }; var hoy = new Date().toISOString().slice(0, 10);
+  var esAdm = user && user.rol === 'admin'; var camp = user && user.campana ? user.id : '';
+  switch (action) {
+    case 'pol.ver': {
+      var c = P.cfg; if (!c.activa || (!c.demo && (hoy < c.desde || hoy > c.hasta))) return ok(null); // demo: la versión de prueba enseña campañas ficticias antes del periodo legal
+      var mun = String(p.mun || ''); var l = P.ads.filter(function (a) { return polVigente615(a, hoy) && (!a.muns.length || !mun || a.muns.indexOf(mun) >= 0); });
+      if (!l.length) return ok(null);
+      // turno parejo: sale la pieza que menos se ha mostrado hoy; a igualdad, la que lleva más tiempo sin salir
+      l.forEach(function (a) { a.hoy = a.hoy && a.hoy.d === hoy ? a.hoy : { d: hoy, n: 0, t: 0 }; });
+      l.sort(function (x, y) { return x.hoy.n - y.hoy.n || x.hoy.t - y.hoy.t; });
+      var a = l[0]; a.hoy.n++; a.hoy.t = Date.now(); var k = mun || 'otro'; a.imp[k] = (a.imp[k] || 0) + 1;
+      return ok(polPub615(a));
+    }
+    case 'pol.toque': { var t = P.ads.filter(function (a) { return a.id === p.id; })[0]; if (t) { var k2 = String(p.mun || 'otro'); t.toq[k2] = (t.toq[k2] || 0) + 1; } return ok({}); }
+    case 'pol.mis': {
+      if (!camp) return mqErr('Esta sección es solo para usuarios de campaña.');
+      return ok({ cfg: P.cfg, muns: MUNS, ads: P.ads.filter(function (a) { return a.campana === camp; }).map(function (a) { return Object.assign(polPub615(a), { estado: a.estado, motivo: a.motivo || '', muns: a.muns, inicia: a.inicia, termina: a.termina, dias: a.dias, valor: a.valor, creado: a.creado, stats: polStats615(a) }); }).sort(function (x, y) { return y.creado - x.creado; }) });
+    }
+    case 'pol.guardar': {
+      if (!camp) return mqErr('Solo un usuario de campaña puede crear publicidad política.');
+      var f = {}; ['candidato', 'cargo', 'partido', 'propuesta', 'pagada_por', 'enlace', 'color', 'inicia'].forEach(function (x) { f[x] = String(p[x] || '').trim(); });
+      if (f.candidato.length < 3 || f.cargo.length < 3 || f.partido.length < 2) return mqErr('Completa el nombre, el cargo al que aspira y el partido o movimiento.');
+      if (f.propuesta.length < 20 || f.propuesta.length > 240) return mqErr('La propuesta debe tener entre 20 y 240 caracteres.');
+      if (f.pagada_por.length < 3) return mqErr('Escribe quién paga la publicidad: así sale en el anuncio.');
+      var todo = [f.candidato, f.cargo, f.partido, f.propuesta, f.pagada_por].join(' ');
+      if (POL_PROHIBIDO.test(todo)) return mqErr('La publicidad política no puede ofrecer cupones, descuentos, regalos, rifas, premios ni beneficios de Wuaki. Quita esa parte del texto.');
+      if (f.enlace && !/^https:\/\/[^\s]+\.[^\s]+$/.test(f.enlace)) return mqErr('El enlace debe empezar por https://');
+      if (!/^#[0-9a-f]{6}$/i.test(f.color)) f.color = '#2F6FED';
+      var dias = Math.max(1, Math.min(30, Number(p.dias) || 7)); var c2 = P.cfg;
+      if (!f.inicia || f.inicia < hoy) f.inicia = hoy; if (f.inicia < c2.desde) f.inicia = c2.desde;
+      var term = new Date(new Date(f.inicia + 'T12:00:00').getTime() + (dias - 1) * 86400000).toISOString().slice(0, 10);
+      if (term > c2.hasta) return mqErr('Las fechas pasan del periodo permitido para publicidad política (hasta ' + c2.hasta + ').');
+      var muns = (p.muns || []).filter(function (m) { return MUNS.some(function (x) { return x.id === m; }); });
+      var a2 = p.id ? P.ads.filter(function (a) { return a.id === p.id && a.campana === camp; })[0] : null;
+      if (a2 && ['revision', 'rechazada'].indexOf(a2.estado) < 0) return mqErr('Una pieza aprobada no se puede cambiar. Crea una nueva.');
+      if (!a2) { a2 = { id: 'pa' + (++P.seq), campana: camp, imp: {}, toq: {}, creado: Date.now() }; P.ads.push(a2); }
+      Object.assign(a2, f, { muns: muns, dias: dias, termina: term, valor: dias * c2.tarifa, estado: 'revision', motivo: '' });
+      avisa612(polAdmins615(), 'Publicidad política por revisar', f.candidato + ' (' + f.cargo + ') envió una pieza.', '', 'info');
+      return ok(polPub615(a2));
+    }
+    case 'pol.pausar': {
+      var a3 = P.ads.filter(function (a) { return a.id === p.id; })[0]; if (!a3) return mqErr('No existe.');
+      if (!esAdm && a3.campana !== camp) return mqErr('No puedes cambiar esta pieza.');
+      if (a3.estado === 'activa') a3.estado = 'pausada'; else if (a3.estado === 'pausada') { if (P.ads.some(function (x) { return x !== a3 && x.campana === a3.campana && x.estado === 'activa'; })) return mqErr('Cada campaña tiene una pieza activa a la vez. Pausa la otra primero.'); a3.estado = 'activa'; } else return mqErr('Esta pieza no está publicada.');
+      return ok({ estado: a3.estado });
+    }
+    case 'pol.admin': {
+      if (!esAdm) return mqErr('Solo el superadministrador maneja la publicidad política.');
+      var nom = {}; Object.keys(USUARIOS).forEach(function (k) { nom[USUARIOS[k].id] = USUARIOS[k].nombre; });
+      var ads = P.ads.map(function (a) { return Object.assign(polPub615(a), { campana: a.campana, campana_n: nom[a.campana] || a.campana, estado: a.estado, motivo: a.motivo || '', muns: a.muns, inicia: a.inicia, termina: a.termina, dias: a.dias, valor: a.valor, creado: a.creado, stats: polStats615(a) }); });
+      var tot = ads.filter(function (a) { return a.estado === 'activa'; }).reduce(function (s, a) { return s + a.stats.impresiones; }, 0);
+      return ok({ cfg: P.cfg, muns: MUNS, ads: ads, total_imp: tot });
+    }
+    case 'pol.cfg': {
+      if (!esAdm) return mqErr('Solo el superadministrador.');
+      var c3 = P.cfg; if (p.activa !== undefined) c3.activa = !!p.activa;
+      if (p.desde && /^\d{4}-\d\d-\d\d$/.test(p.desde)) c3.desde = p.desde; if (p.hasta && /^\d{4}-\d\d-\d\d$/.test(p.hasta)) c3.hasta = p.hasta;
+      if (c3.hasta < c3.desde) return mqErr('La fecha final no puede ser antes de la inicial.');
+      if (p.tarifa !== undefined) { var tf = Math.round(Number(p.tarifa) || 0); if (tf < 1000) return mqErr('Escribe una tarifa por día.'); c3.tarifa = tf; }
+      return ok(c3);
+    }
+    case 'pol.revisar': {
+      if (!esAdm) return mqErr('Solo el superadministrador.');
+      var a4 = P.ads.filter(function (a) { return a.id === p.id; })[0]; if (!a4 || a4.estado !== 'revision') return mqErr('Esa pieza ya no está en revisión.');
+      if (p.si) { if (P.ads.some(function (x) { return x !== a4 && x.campana === a4.campana && x.estado === 'activa'; })) return mqErr('Esta campaña ya tiene una pieza activa. Cada campaña tiene una a la vez, para que todas salgan por igual.'); a4.estado = 'activa'; a4.aprobo = user.nombre; avisa612(a4.campana, 'Tu publicidad fue aprobada', a4.candidato + ': ya sale en Wuaki desde el ' + a4.inicia + '.', '', 'info'); }
+      else { var mo = String(p.motivo || '').trim(); if (mo.length < 5) return mqErr('Escribe el motivo para que la campaña lo corrija.'); a4.estado = 'rechazada'; a4.motivo = mo; avisa612(a4.campana, 'Tu publicidad necesita cambios', mo, '', 'info'); }
+      return ok({ estado: a4.estado });
+    }
+  }
+  return mqErr('Acción desconocida.');
+};
+
 function mqSnap() { return JSON.stringify({ P: PEDIDOS, MQ: MQ }); }
-function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; MQ.inv = o.MQ.inv || {}; MQ.qrsol = o.MQ.qrsol || []; Object.keys(MQ.inv).forEach(function (k) { USUARIOS[k] = MQ.inv[k]; }); } catch (e) { } }
+function mqRest(t) { try { var o = JSON.parse(t); PEDIDOS.length = 0; o.P.forEach(function (x) { PEDIDOS.push(x); }); MQ.partidas = o.MQ.partidas; MQ.solis = o.MQ.solis; MQ.seq = o.MQ.seq; MQ.notifs = o.MQ.notifs || []; MQ.nseq = o.MQ.nseq || 0; MQ.prep = o.MQ.prep || {}; MQ.prepT = o.MQ.prepT || {}; MQ.sem612 = o.MQ.sem612 || {}; MQ.inv = o.MQ.inv || {}; MQ.qrsol = o.MQ.qrsol || []; MQ.pol = o.MQ.pol || null; Object.keys(MQ.inv).forEach(function (k) { USUARIOS[k] = MQ.inv[k]; }); } catch (e) { } }
 
 function datosApp(action, p, user) {
-  if (/^mq\./.test(action)) return mqApi(action, p, user);
+  if (/^(mq|pol)\./.test(action)) return mqApi(action, p, user);
   const ok = data => ({ ok: true, data });
   switch (action) {
     case 'boot': return ok({ cfg: CFG, meta: META, cats: tabla(['id', 'nombre', 'icono', 'imagen'], CATS), zonas: tabla(['id', 'nombre'], [{ id: 'z1', nombre: 'Centro' }]), muns: tabla(['id', 'nombre'], MUNS), locs: tabla(['id', 'nombre', 'municipio_id', 'centro', 'radio_km', 'activo'], LOCS), sop: [], user: user ? Object.assign({ municipio_id: (user.tienda_id ? munDeTienda(user.tienda_id) : '') || 'm1' }, user) : null, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v: {} });
@@ -3837,6 +3932,12 @@ function datosApp(action, p, user) {
     }
     case 'tomar': { const x = PEDIDOS.find(y => y.id === p.id); if (!x || !user || user.rol !== 'repartidor') return { ok: false, error: 'No se pudo tomar' }; x.repartidor_id = user.id; x.repartidor_nombre = user.nombre; ULTIMO.tomar = p; return ok(Object.assign({}, x)); }
     case 'viajeros': return ok({ local: true, list: [] });
+    case 'equipo': {   // personas que trabajan en el negocio (o administradores de la plataforma)
+      if (!user) return { ok: false, error: 'Inicia sesión.' };
+      const tid = user.rol === 'vendedor' ? user.tienda_id : String(p.tienda_id || ''); const vistos = {};
+      const gente = Object.keys(USUARIOS).map(k => USUARIOS[k]).filter(u => (p.sop ? u.rol === 'gestor' && p.sop === 'gestor' : tid && u.tienda_id === tid) && !vistos[u.id] && (vistos[u.id] = 1));
+      return ok({ tienda: p.sop ? null : TIENDAS.find(t => t.id === tid) || null, soportes: 0, list: gente.map(u => ({ id: u.id, nombre: u.nombre, email: u.email, telefono: u.telefono, rol: u.rol, cargo: u.cargo || '', dueno: u.cargo === 'dueno', estado: 'activo', horario: u.cargo === 'dueno' ? '' : '07:00-17:00', tiendas_sop: [], ultimo_acceso: '' })) });
+    }
     case 'registroDomi': return ok({ id: 'r1' });
     case 'upload': return ok({ url: 'https://img.wuaka.test/r-efrain.jpg' });
     case 'pautaSave': CFG[p.k] = [p.titulo, p.sub, p.cta, p.href, p.img, p.color, p.video, p.audio ? 'audio' : ''].join(' | '); return ok({});
@@ -3844,7 +3945,9 @@ function datosApp(action, p, user) {
     case 'dash': {
       const dias = Array.from({ length: 14 }, (_, i) => { const d = new Date(Date.UTC(2026, 10, 20 + i)); return [d.toISOString().slice(0, 10), String(d.getUTCDate()), [0, 35000, 82000, 41000, 0, 120000, 96000, 54000, 30000, 0, 77000, 140000, 65000, 88000][i]]; });
       const negocio = user && user.rol === 'vendedor'; const mios = negocio ? PRODUCTOS.filter(x => x.tienda_id === user.tienda_id) : [];
-      return ok({ st: { nuevo: 2, preparando: 1, en_camino: 1, entregado: 9 }, k: negocio ? [['pend', 'Pedidos nuevos', 2, 'n', 'package'], ['vHoy', 'Ventas de hoy', 88000, 'm', 'cash'], ['prod', 'Productos publicados', mios.length, 'n', 'bag'], ['cli', 'Clientes del mes', 37, 'n', 'users']] : [['pend', 'Pedidos nuevos', 2, 'n', 'package'], ['vHoy', 'Ventas de hoy', 88000, 'm', 'cash'], ['tPend', 'Tiendas por revisar', 3, 'n', 'store'], ['usr', 'Usuarios', 14, 'n', 'users']], s: dias, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v14: [], top: { tiendas: negocio ? [] : [['Comidas Rápidas La Esquina del Sabor', 420000, 't25'], ['Tienda Donde Chepe', 310000, 't23']], productos: (negocio ? mios : PRODUCTOS).slice().sort((a, b) => b.vendidos - a.vendidos).slice(0, 3).map(x => [x.nombre, x.vendidos, x.id]) }, bajo: (negocio ? mios : PRODUCTOS).filter(x => x.controla_stock && x.stock < 10).slice(0, 3).map(x => [x.id, x.nombre, x.stock]), roles: negocio ? undefined : { cliente: 9, vendedor: 4, repartidor: 1 } });
+      // los conteos salen de los pedidos que de verdad puede ver quien pregunta
+      const st = {}; PEDIDOS.filter(x => verPedido(x, user)).forEach(x => { st[x.estado] = (st[x.estado] || 0) + 1; });
+      return ok({ st: st, k: negocio ? [['pend', 'Pedidos nuevos', st.nuevo || 0, 'n', 'package'], ['vHoy', 'Ventas de hoy', 88000, 'm', 'cash'], ['prod', 'Productos publicados', mios.length, 'n', 'bag'], ['cli', 'Clientes del mes', 37, 'n', 'users']] : [['pend', 'Pedidos nuevos', st.nuevo || 0, 'n', 'package'], ['vHoy', 'Ventas de hoy', 88000, 'm', 'cash'], ['tPend', 'Tiendas por revisar', 3, 'n', 'store'], ['usr', 'Usuarios', 14, 'n', 'users']], s: dias, tienda: user && user.tienda_id ? TIENDAS.find(t => t.id === user.tienda_id) : null, v14: [], top: { tiendas: negocio ? [] : [['Comidas Rápidas La Esquina del Sabor', 420000, 't25'], ['Tienda Donde Chepe', 310000, 't23']], productos: (negocio ? mios : PRODUCTOS).slice().sort((a, b) => b.vendidos - a.vendidos).slice(0, 3).map(x => [x.nombre, x.vendidos, x.id]) }, bajo: (negocio ? mios : PRODUCTOS).filter(x => x.controla_stock && x.stock < 10).slice(0, 3).map(x => [x.id, x.nombre, x.stock]), roles: negocio ? undefined : { cliente: 9, vendedor: 4, repartidor: 1 } });
     }
     default: return ok({});
   }
@@ -3858,7 +3961,7 @@ function api(action, payload, token) {
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
 }
 function llamar(a, p, t) { return JSON.parse(JSON.stringify(api(a, p, t))); }
-var LISTO = false, BASE = '', MQ_VER = '1797850000', SNAP_T = null;
+var LISTO = false, BASE = '', MQ_VER = '1797860000', SNAP_T = null;
 function snapDb() {
   var h = {}; Object.keys(LIBRO._hojas).forEach(function (k) { h[k] = LIBRO._hojas[k]._datos; });
   return JSON.stringify({ v: MQ_VER, h: h, pr: PROPS, d: DATOS.mqSnap() });
@@ -3868,7 +3971,7 @@ function restDb(t) {
     Object.keys(o.h).forEach(function (k) { var hj = LIBRO.getSheetByName(k) || LIBRO.insertSheet(k); hj._datos.length = 0; o.h[k].forEach(function (f) { hj._datos.push(f); }); });
     Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {}; return true; } catch (e) { console.warn('restDb', e); return false; }
 }
-var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.mesa\.qr|mq\.qr\.cola|mq\.domi\.(sol|disponibles|mias))$/;
+var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.mesa\.qr|mq\.qr\.cola|pol\.(mis|admin)|mq\.domi\.(sol|disponibles|mias))$/;
 function iniciar() {
   try { wkInstalar(); } catch (e) { console.warn('wkInstalar', e); }
   try { wkInstalarV68(); } catch (e) { console.warn('wkInstalarV68', e); }

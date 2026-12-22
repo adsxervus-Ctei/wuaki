@@ -149,6 +149,8 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
     ['tok-cosecha', 'Don Hernando', 'Súper Fruver · plan Vitrina', '#/planes'],
     ['tok-mesero', 'Rosa', 'Mesera · Rancho Costeño', '#/mesero'],
     ['tok-mesera-billar', 'Kelly', 'Mesera · Billares Donde Kno', '#/mesero'],
+    ['tok-campana-1', 'Laura (ejemplo)', 'Campaña · Alcaldía', '#/campana'],
+    ['tok-campana-2', 'Andrés (ejemplo)', 'Campaña · Concejo', '#/campana'],
     ['', 'Cocina y barra', 'Rancho Costeño · pantalla', '#/cocina/COC-4K7P'],
     ['', 'Cocina', 'Comidas rápidas · pantalla', '#/cocina/COC-9X2M'],
     ['', 'Alistamiento', 'Droguería La Esperanza · pantalla', '#/cocina/ALI-7D3Q'],
@@ -8230,13 +8232,17 @@ ACTS['car-diseno'] = () => carnetDiseno();
 const WK_LEGAL = (() => {
   const v = k => { const x = String((S.wk && S.wk.cfg && S.wk.cfg[k]) || '').trim(); return x ? esc(x) : '<mark class="wk-pend">[por definir]</mark>'; };
   const app = () => esc(S.cfg.APP_NOMBRE || 'Wuaki');
-  const op = () => `${v('OPERADOR_RAZON_SOCIAL')}, identificado con NIT ${v('OPERADOR_NIT')}, con domicilio en ${v('OPERADOR_DIRECCION')}, ${v('OPERADOR_MUNICIPIO')}, correo ${v('OPERADOR_CORREO')} y teléfono ${v('OPERADOR_TELEFONO')}`;
+  /* 6.15 · el operador: lo que aún no existe (NIT, dirección de notificaciones) no se inventa ni deja huecos en el texto; la administración ve qué falta */
+  const cfgv = k => esc(String((S.wk && S.wk.cfg && S.wk.cfg[k]) || '').trim());
+  const op = () => { const nit = cfgv('OPERADOR_NIT'), dir = cfgv('OPERADOR_DIRECCION'); return `${v('OPERADOR_RAZON_SOCIAL')}${nit ? ', identificado con NIT ' + nit : cfgv('OPERADOR_TIPO') === 'NATURAL' ? ' (persona natural)' : ''}, con domicilio en ${dir ? dir + ', ' : ''}${v('OPERADOR_MUNICIPIO')}, correo ${v('OPERADOR_CORREO')} y teléfono ${v('OPERADOR_TELEFONO')}`; };
+  const nota = () => { const t = cfgv('LEGAL_NOTA'); return t ? `<p class="wk-legal-nota" style="background:#F1F9D6;border:1px solid #C6F432;border-radius:14px;padding:12px 14px;color:#16181D"><b>Versión de prueba.</b> ${t}</p>` : ''; };
   const ver = () => v('LEGAL_VERSION');
   const plazo = () => v('PQR_PLAZO_DIAS');
 
   const terminos = () => `
 <h1>Términos y condiciones de uso para compradores</h1>
 <p class="wk-ver">Versión ${ver()}. Aplican desde esa fecha a todas las personas que usan ${app()} para comprar.</p>
+${nota()}
 
 <h2>1. Quién opera ${app()}</h2>
 <p>${app()} es operada por ${op()} (en adelante, "el operador").</p>
@@ -8297,6 +8303,7 @@ const WK_LEGAL = (() => {
   const aliados = () => `
 <h1>Términos para negocios y domiciliarios</h1>
 <p class="wk-ver">Versión ${ver()}. Aplican a los negocios que venden en ${app()} y a los domiciliarios que entregan pedidos.</p>
+${nota()}
 
 <h2>1. Partes</h2>
 <p>El servicio lo presta ${op()} (el operador). "Negocio" es quien publica productos en la vitrina; "domiciliario" es quien entrega pedidos.</p>
@@ -8351,6 +8358,7 @@ const WK_LEGAL = (() => {
   const privacidad = () => `
 <h1>Política de tratamiento de datos personales</h1>
 <p class="wk-ver">Versión ${ver()}, vigente desde esa fecha. Expedida en cumplimiento de la Ley 1581 de 2012 y del Decreto 1377 de 2013 (compilado en el Decreto 1074 de 2015).</p>
+${nota()}
 
 <h2>1. Responsable del tratamiento</h2>
 <p>${op()}. Correo para temas de datos personales: ${v('OPERADOR_CORREO_DATOS')}.</p>
@@ -8423,8 +8431,8 @@ const WK_LEGAL = (() => {
   const WK = S.wk = S.wk || {};
   WK.cfg = WK.cfg || {}; WK.reglas = WK.reglas || {}; WK.on = false;
   const DEF = {
-    LEGAL_VERSION: '2026-11-26', PQR_PLAZO_DIAS: '15', MOSTRAR_DEMO: 'NO',
-    OPERADOR_CORREO: 'prod.axv@gmail.com', OPERADOR_CORREO_DATOS: 'prod.axv@gmail.com', OPERADOR_MUNICIPIO: 'Barranco de Loba, Bolívar',
+    LEGAL_VERSION: '2026-12-21', PQR_PLAZO_DIAS: '15', MOSTRAR_DEMO: 'NO',
+    OPERADOR_CORREO: 'prod.axv@gmail.com', OPERADOR_CORREO_DATOS: 'prod.axv@gmail.com', OPERADOR_MUNICIPIO: 'San Martín de Loba, Bolívar', OPERADOR_TIPO: 'NATURAL', OPERADOR_RAZON_SOCIAL: 'Rosembergth Castro Cervantes', OPERADOR_TELEFONO: '300 469 3145',
     TARIFA_MENSUAL: 'La que se acuerde por escrito con cada negocio',
     PALABRAS_LICOR: 'cerveza,aguardiente,ron,whisky,whiskey,vodka,tequila,vino,licor,champaña,champagne,brandy,ginebra,gin,anisado,sangría,sangria,michelada,guaro,pola,six pack,sixpack,águila,aguila,poker,club colombia,costeña,costenita,old parr,buchanan,medellín añejo,tres esquinas,antioqueño',
     PALABRAS_FORMULA: 'amoxicilina,ampicilina,azitromicina,claritromicina,cefalexina,cefradina,ciprofloxacino,ciprofloxacina,levofloxacino,doxiciclina,clindamicina,metronidazol,trimetoprim,sulfametoxazol,nitrofurantoína,nitrofurantoina,penicilina,dicloxacilina,tramadol,codeína,codeina,morfina,oxicodona,clonazepam,alprazolam,lorazepam,diazepam,zolpidem,fluoxetina,sertralina,escitalopram,amitriptilina,quetiapina,risperidona,haloperidol,carbamazepina,ácido valproico,valproato,fenitoína,levetiracetam,pregabalina,gabapentina,losartán,losartan,enalapril,metformina,glibenclamida,insulina,warfarina,prednisona,prednisolona,dexametasona,sildenafil,tadalafil,misoprostol,isotretinoína,isotretinoina,levotiroxina,atorvastatina,simvastatina,hidroclorotiazida,furosemida,amlodipino'
@@ -8513,7 +8521,7 @@ const WK_LEGAL = (() => {
   /* ---------- carga del módulo al iniciar ---------- */
   let cargando = null;
   function wkCargar() {
-    cargando = _call('wk.boot', {}).then(d => {
+    cargando = WK.cargando = _call('wk.boot', {}).then(d => {
       WK.on = true; Object.assign(WK.cfg, (d && d.cfg) || {}); WK.consent = d && d.consent; WK.yo = d && d.yo;
       Object.keys(DEF).forEach(k => { if (!WK.cfg[k] && /^PALABRAS|LEGAL_VERSION|PQR_PLAZO/.test(k)) WK.cfg[k] = DEF[k]; });
       reglaGlobal();
@@ -12113,6 +12121,8 @@ const WK_LEGAL = (() => {
   async function vPlanes(main) {
     main.innerHTML = '<div class="skel" style="height:320px"></div>';
     const M = await planesMapa();
+    /* Si se abre Planes de primero, espera la configuración para no mostrar «Pregunta por el precio» */
+    if (S.wk && S.wk.cargando) await Promise.race([S.wk.cargando, new Promise(r => setTimeout(r, 6000))]);
     if (!main.isConnected || ruta() !== 'planes') return;
     const dias = cf('PLANES_PRUEBA_DIAS'); const w = whats();
     const tid = role() === 'vendedor' ? tiendaId() : ''; const mio = tid ? (M.planes[tid] || M.defecto) : null;
@@ -12865,7 +12875,7 @@ body.wk6-mini .wk6-sx:hover{background:#000;box-shadow:inset 0 0 0 1.5px #fff}
 body.wk13-hdc #hd .acct,body.wk13-hdc #hd .acct .acct-t,body.wk13-hdc #hd .acct .ic{color:#fff!important}
 body.wk13-hdc #hd .acct:hover{background:rgba(255,255,255,.12)}
 /* ---- carta ---- */
-.modal .mbox{max-width:100%}.mq5-carta,.mq5-res,.mq5-cfg{min-width:0}
+.modal .mbox{max-width:100%;min-width:0}@media(max-width:560px){.modal{grid-template-columns:minmax(0,1fr)}.modal .mb .grow:empty{display:none}}.mq5-carta,.mq5-res,.mq5-cfg{min-width:0}
 .mq5-carta{display:flex;flex-direction:column;gap:14px}
 .mq5-mesa-b{display:flex;gap:10px;align-items:center;background:var(--acc);color:#14181b;border-radius:14px;padding:10px 14px;font-weight:800}
 .mq5-tabs{position:sticky;top:-1px;z-index:3;display:flex;gap:8px;overflow:auto;padding:8px 0;background:var(--sur,#fff);scrollbar-width:none}.mq5-tabs::-webkit-scrollbar{display:none}
@@ -13518,7 +13528,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
       // solicitud nueva: suena y abre la hoja
       if (on) sols.forEach(s => { if (!vistas[s.id] && !s.mia) { vistas[s.id] = 1; sonar('pedido'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } if (tab === 'sol' && !$q('.mq5-viaje')) hojaSol(s); } });
       if (mias.activas.length && !vistas['act' + mias.activas[0].id]) { vistas['act' + mias.activas[0].id] = 1; toast('¡Te escogieron para ' + mias.activas[0].codigo + '!', 'ok'); sonar('exito'); tab = 'cur'; $qa('[data-d-tab]', main).forEach(c => c.classList.toggle('on', c.dataset.dTab === tab)); }
-      if (document.activeElement && document.activeElement.id === 'dCod') return;
+      const cod0 = $q('#dCod', lista); if (tab === 'cur' && cod0 && mias.activas.length && (document.activeElement === cod0 || cod0.value)) return; // no borra el código que se está escribiendo
       if (tab === 'sol') lista.innerHTML = !on ? '<div class="empty"><p>Estás fuera de línea. Actívate para recibir solicitudes.</p></div>' : sols.length ? sols.map(s => solCard(s)).join('') : `<div class="empty">${ic('moto')}<p>No hay solicitudes por ahora. Te avisamos con un sonido cuando llegue una.</p></div>`;
       if (tab === 'cur') lista.innerHTML = mias.activas.length ? mias.activas.map(entregaCard).join('') : '<div class="empty"><p>No tienes entregas en curso.</p></div>';
       if (tab === 'gan') lista.innerHTML = `<div class="mq5-card" style="padding:14px"><b>Hoy ganaste ${m5(mias.gana_hoy)}</b><p class="mut" style="margin:4px 0 10px;font-size:13px">El cliente te paga el domicilio directo. Wuaki no cobra comisión por el domicilio.</p>${mias.hechas.length ? mias.hechas.map(h => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#e6e9ec)"><span class="grow">${H(h.codigo)} · ${H(h.tienda_nombre)}</span><b>${m5(h.envio)}</b></div>`).join('') : '<p class="mut">Aún no tienes entregas completadas en esta sesión de prueba.</p>'}<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#e6e9ec)"><span class="grow mut">5 entregas anteriores de hoy</span><b>${m5(18500)}</b></div></div>`;
@@ -13534,7 +13544,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
     const ac = e.target.closest('[data-d-acc]'); if (ac) { const sid = ac.dataset.dAcc; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); const val = contras[sid] != null ? contras[sid] : s.oferta; const rr = await call('mq.domi.responder', { id: sid, accion: val === s.oferta ? 'aceptar' : 'contra', valor: val }); const suyo = rr && rr.estado === 'asignada'; toast(suyo ? '¡El pedido es tuyo! Ve a recogerlo a ' + s.tienda_nombre + '.' : val === s.oferta ? 'Aceptaste el precio. Esperando al negocio.' : 'Contraoferta enviada: ' + m5(val) + '. El negocio escoge.', 'ok'); if (suyo) { try { sonar('exito'); } catch (er) { } } cerrarHoja(); if (suyo) { const ct = document.querySelector('[data-d-tab="cur"]'); if (ct) ct.click(); } return; }
     const rc = e.target.closest('[data-d-rech]'); if (rc) { await call('mq.domi.responder', { id: rc.dataset.dRech, accion: 'rechazar' }); vistas[rc.dataset.dRech] = 1; toast('Solicitud rechazada.', 'info'); cerrarHoja(); return; }
     const sal = e.target.closest('[data-d-sal]'); if (sal) { await call('mq.domi.avanzar', { id: sal.dataset.dSal, a: 'en_camino' }); toast('¡Buen viaje! El cliente ya sabe que vas en camino.', 'ok'); return; }
-    const en = e.target.closest('[data-d-ent]'); if (en) { await call('mq.domi.avanzar', { id: en.dataset.dEnt, a: 'entregado', codigo: ($q('#dCod') || {}).value || '' }); sonar('exito'); toast('Entrega confirmada. ¡Buen trabajo!', 'ok'); return; }
+    const en = e.target.closest('[data-d-ent]'); if (en) { await call('mq.domi.avanzar', { id: en.dataset.dEnt, a: 'entregado', codigo: ($q('#dCod') || {}).value || '' }); const c0 = $q('#dCod'); if (c0) { c0.value = ''; c0.blur(); } sonar('exito'); toast('Entrega confirmada. ¡Buen trabajo!', 'ok'); return; }
   }
   function hojaSol(s) {
     const d = document.createElement('div'); d.className = 'mq5-viaje'; d.innerHTML = `<div class="sh">${solCard(s, '<div class="mq5-cd"><i></i></div>')}</div>`; document.body.appendChild(d);
@@ -14241,6 +14251,7 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
 .trackchip{top:calc(var(--w612-hd,120px) + 6px)!important;bottom:auto!important;left:auto!important;right:12px!important;transform:none!important;background:#16181D!important;color:#fff!important;padding:5px 11px!important;font-size:11.5px!important;box-shadow:0 4px 14px rgba(0,0,0,.25)!important;z-index:30!important}
 .trackchip .live{background:#C6F432!important}
 @media(min-width:861px){.trackchip{left:auto!important;right:20px;transform:none!important}}
+@media(max-width:860px){body:has(>.trackchip) .mq5-dom{padding-top:26px}}.mq5-dom .top .sw input:checked+span{background:#C6F432}.mq5-dom .top .sw input:checked+span::after{background:#16181D}
 /* códigos */
 .w612-cod{display:flex;align-items:center;gap:12px;background:#16181D;color:#fff;border-radius:16px;padding:12px 14px}
 .w612-cod .ic{color:#C6F432;width:24px;height:24px;flex:none}
@@ -14802,5 +14813,180 @@ html:not(.wk-oscuro) .side a.on .ic,html:not(.wk-oscuro) body:not(.wk6-feed) .wk
 html.wk-oscuro .mq5-chip.on{background:#C6F432;color:#16181D;border-color:#C6F432}
 html.wk-oscuro .w614-res,html.wk-oscuro .w614-inv{background:#26301a;border-color:#3d4f12;color:#e8f6bd}
 </style>
+<style id="w615css">
+/* 6.15 · publicidad política */
+.w615-pol{margin:6px auto 4px}
+.w615-et{display:flex;align-items:center;gap:8px;font-size:11.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;color:var(--mut,#5d686c);margin:0 0 6px}
+.w615-et i{font-style:normal;background:#16181D;color:#fff;border-radius:6px;padding:3px 8px;letter-spacing:.06em;white-space:nowrap;flex:none}
+.w615-et span{text-transform:none;letter-spacing:0;font-size:12.5px;font-weight:700;min-width:0}
+html.wk-oscuro .w615-et i{background:#C6F432;color:#16181D}
+.w615-card{display:flex;gap:14px;align-items:center;border:1px solid var(--line,#e2e5e4);background:var(--sur,#fff);border-radius:18px;padding:14px;text-align:left;width:100%;cursor:pointer;font:inherit;color:inherit}
+.w615-av{width:58px;height:58px;border-radius:16px;display:grid;place-items:center;color:#fff;font-weight:900;font-size:21px;flex:none;letter-spacing:.02em}
+.w615-tx{min-width:0;flex:1}.w615-tx b{display:block;font-size:16px}.w615-tx small{display:block;color:var(--mut,#5d686c);font-size:12.5px;font-weight:700}
+.w615-tx p{margin:5px 0 0;font-size:13.5px;line-height:1.4;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.w615-pie{display:flex;justify-content:space-between;gap:10px;align-items:center;font-size:12px;color:var(--mut,#5d686c);margin-top:6px;flex-wrap:wrap}
+.w615-pie button{border:0;background:none;color:var(--mut,#5d686c);text-decoration:underline;font:700 12px var(--font);cursor:pointer;padding:4px 0}
+.w615-det .w615-card{cursor:default}.w615-det .w615-tx p{-webkit-line-clamp:unset;font-size:15px}
+.w615-nota{background:var(--sur-2,#f4f5f5);border-radius:12px;padding:10px 12px;font-size:13px;line-height:1.45;margin-top:12px;display:flex;gap:8px}
+.w615-reg{background:#F3FBD9;border:1px solid #DCEF9C;color:#2c3a05;border-radius:14px;padding:12px 14px;font-size:13.5px;line-height:1.5}
+.w615-reg ul{margin:6px 0 0;padding-left:18px}.w615-reg li{margin:2px 0}
+.w615-ads{display:grid;gap:12px}
+.w615-ad{border:1px solid var(--line,#e2e5e4);border-radius:18px;padding:14px;background:var(--sur,#fff);display:flex;flex-direction:column;gap:10px}
+.w615-st{display:inline-block;font-size:11.5px;font-weight:800;border-radius:99px;padding:3px 10px}
+.w615-st.activa{background:#C6F432;color:#16181D}.w615-st.revision{background:#FFF1C7;color:#7a5200}.w615-st.rechazada{background:#FFE3DE;color:#9a2a1a}.w615-st.pausada,.w615-st.terminada{background:var(--sur-2,#eef0ef);color:var(--mut,#5d686c)}
+.w615-kpi{display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:8px}
+.w615-kpi div{background:var(--sur-2,#f4f5f5);border-radius:12px;padding:9px 11px}.w615-kpi b{display:block;font-size:20px}.w615-kpi span{font-size:12px;color:var(--mut,#5d686c);font-weight:700}
+.w615-bar{display:grid;grid-template-columns:130px 1fr 64px;gap:8px;align-items:center;font-size:13px}
+.w615-bar i{display:block;height:10px;border-radius:99px;background:#C6F432}
+.w615-bar em{font-style:normal;text-align:right;font-weight:800}
+.w615-frm .fld{margin-bottom:10px}.w615-frm textarea{min-height:84px}
+.w615-cols{display:flex;gap:8px;flex-wrap:wrap}.w615-cols button{width:34px;height:34px;border-radius:50%;border:3px solid transparent;cursor:pointer}.w615-cols button.on{border-color:var(--ink,#14181b)}
+.w615-muns{display:flex;gap:6px;flex-wrap:wrap}
+.w615-cnt{font-size:12px;color:var(--mut,#5d686c);text-align:right}
+.w615-tot{display:flex;justify-content:space-between;align-items:center;background:var(--sur-2,#f4f5f5);border-radius:12px;padding:10px 12px;font-weight:800;margin:6px 0 12px}
+.w615-eq{width:100%;border-collapse:collapse;font-size:13.5px}.w615-eq th,.w615-eq td{padding:8px 6px;border-bottom:1px solid var(--line,#e2e5e4);text-align:left}.w615-eq td.n{text-align:right;font-weight:800}
+.w615-sw{display:flex;align-items:center;gap:10px;font-weight:800}
+.w615-cta{display:flex;justify-content:space-between;align-items:center;gap:10px;border:1px solid var(--line,#e2e5e4);border-radius:14px;padding:12px 14px;margin-top:12px;background:var(--sur,#fff)}
+</style>
+<script>
+/* =====================================================================
+ *  6.15 · PUBLICIDAD POLÍTICA
+ *  Igual para todas las campañas (misma tarifa, una pieza activa por campaña y turno parejo),
+ *  marcada como publicidad política, sin datos de votantes y sin beneficios de Wuaki.
+ * ===================================================================== */
+(function () {
+  const H = s => esc(s);
+  const off = () => store.get('pol_off') === '1';
+  const ini = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+  const fecha = d => { try { return new Date(d + 'T12:00:00').toLocaleDateString('es-CO', { day: 'numeric', month: 'short', year: 'numeric' }); } catch (e) { return d; } };
+  const ESTADO = { activa: 'Activa', revision: 'En revisión', rechazada: 'Necesita cambios', pausada: 'Pausada', terminada: 'Terminada' };
+  const COLORES = ['#2F6FED', '#C2410C', '#0F766E', '#7C3AED', '#B91C1C', '#16181D'];
+  function tarjeta(a, det) {
+    return `<div class="w615-et"><i>Publicidad política</i><span>Pagada por ${H(a.pagada_por)}</span></div>
+      <${det ? 'div' : 'button type="button" data-w615-ver="' + H(a.id) + '"'} class="w615-card"><span class="w615-av" style="background:${H(a.color)}">${H(ini(a.candidato))}</span><span class="w615-tx"><b>${H(a.candidato)}</b><small>${H(a.cargo)} · ${H(a.partido)}</small><p>${H(a.propuesta)}</p></span></${det ? 'div' : 'button'}>`;
+  }
+  /* ---------- en Explorar: una pieza, por turnos parejos ---------- */
+  async function enExplorar(main) {
+    if (off() || S.user && (S.user.campana || role() !== 'cliente')) return;
+    if (main._w615 === location.hash + (main._w615n || 0)) return; main._w615 = location.hash + (main._w615n || 0);
+    let a = null; try { a = await call('pol.ver', { mun: S.mun || '' }); } catch (e) { return; }
+    if (!a || $('.w615-pol', main)) return;
+    let ref = null; for (let i = 0; i < 25 && !ref; i++) { ref = $('section.flash', main) || (i > 12 ? $('section.band', main) : null); if (!ref) await new Promise(r => setTimeout(r, 200)); }
+    if (!ref || $('.w615-pol', main) || location.hash.replace(/^#\/?/, '') !== '') return;
+    ref.insertAdjacentHTML('afterend', `<div class="wrapw w615-pol" data-w615="${H(a.id)}">${tarjeta(a)}<div class="w615-pie"><span>Wuaki no comparte tus datos con las campañas.</span><button type="button" data-w615-off>No ver publicidad política</button></div></div>`);
+    $('.w615-pol', main)._a = a;
+  }
+  function detalle(a) {
+    call('pol.toque', { id: a.id, mun: S.mun || '' }).catch(() => { });
+    openModal(mHead('Publicidad política', 'info') + `<div class="mb w615-det">${tarjeta(a, true)}
+      ${a.enlace ? `<a class="btn" style="margin-top:12px" href="${H(a.enlace)}" target="_blank" rel="noopener nofollow">${ic('eye', 'sm')} Sitio de la campaña</a>` : ''}
+      <div class="w615-nota">${ic('shield', 'sm')}<span>Este espacio tiene el mismo precio y las mismas condiciones para todas las campañas. Wuaki no le entrega a ninguna campaña tus datos, tus compras ni si viste este anuncio; solo un conteo total de veces que se mostró. Ver o tocar este anuncio no te da descuentos, cupones ni beneficios.</span></div>
+      <div class="ffoot" style="margin-top:12px"><button class="btn ghost" data-w615-off>No ver publicidad política</button><span class="grow"></span><button class="btn pri" data-close>Cerrar</button></div></div>`);
+  }
+  document.addEventListener('click', e => {
+    const v = e.target.closest('[data-w615-ver]'); if (v) { const box = v.closest('.w615-pol'); if (box && box._a) detalle(box._a); return; }
+    if (e.target.closest('[data-w615-off]')) { store.set('pol_off', '1'); $$('.w615-pol').forEach(x => x.remove()); if (MODAL) closeModal(); toast('Listo, no verás publicidad política. Puedes volver a activarla en Mi cuenta.', 'ok'); }
+    const on = e.target.closest('[data-w615-on]'); if (on) { const nv = off(); if (nv) store.del('pol_off'); else store.set('pol_off', '1'); toast(nv ? 'Volverás a ver publicidad política en Explorar.' : 'Ya no verás publicidad política.', 'ok'); const b = $('.w615-cta'); if (b) b.outerHTML = filaCuenta(); }
+  });
+  /* ---------- en Mi cuenta: activar o quitar ---------- */
+  const filaCuenta = () => `<div class="w615-cta"><div><b>Publicidad política</b><div class="mut" style="font-size:13px">${off() ? 'Oculta. No ves anuncios de campañas.' : 'Se muestra en Explorar, marcada como publicidad política.'}</div></div><button class="btn sm ${off() ? 'pri' : 'ghost'}" data-w615-on>${off() ? 'Mostrar' : 'Ocultar'}</button></div>`;
+  function enCuenta(main) { if (!S.user || role() !== 'cliente' || $('.w615-cta', main)) return; const host = $('.wrapw', main) || main; host.insertAdjacentHTML('beforeend', filaCuenta()); }
+  function envolver(prueba, despues) { const r = ROUTES.find(x => x[0] && x[0].test && x[0].test(prueba)); if (!r) return; const f = r[1]; r[1] = function (main, ...a) { main._w615n = (main._w615n || 0) + 1; const x = f(main, ...a); Promise.resolve(x).then(() => despues(main, ...a)).catch(() => { }); setTimeout(() => despues(main, ...a), 700); return x; }; }
+  envolver('', enExplorar); envolver('cuenta', enCuenta);
+
+  /* ---------- usuario de campaña ---------- */
+  function statsHtml(s, simple) {
+    const max = Math.max(1, ...s.por_municipio.map(m => m.impresiones));
+    return `<div class="w615-kpi"><div><b>${num(s.impresiones)}</b><span>veces que se mostró</span></div><div><b>${num(s.toques)}</b><span>veces que la abrieron</span></div><div><b>${s.impresiones ? Math.round(s.toques * 100 / s.impresiones) : 0}%</b><span>la abrieron</span></div></div>
+      ${simple || !s.por_municipio.length ? '' : `<div style="display:grid;gap:6px">${s.por_municipio.map(m => `<div class="w615-bar"><span>${H(m.municipio)}</span><i style="width:${Math.max(4, m.impresiones * 100 / max)}%"></i><em>${num(m.impresiones)}</em></div>`).join('')}</div>`}`;
+  }
+  const REGLAS = c => `<div class="w615-reg"><b>Reglas iguales para todas las campañas</b><ul>
+    <li>Tarifa única: <b>${money(c.tarifa)}</b> por día, para cualquier candidato o partido.</li>
+    <li>Cada campaña tiene <b>una pieza activa a la vez</b> y las piezas salen por turnos parejos.</li>
+    <li>Todo anuncio sale marcado como <b>Publicidad política</b> y dice quién lo paga.</li>
+    <li>Solo recibes conteos totales. <b>Nunca</b> datos de personas, compras ni quién vio el anuncio.</li>
+    <li>No se permiten cupones, descuentos, regalos, rifas ni beneficios de Wuaki atados al apoyo.</li>
+    <li>Periodo permitido: del ${fecha(c.desde)} al ${fecha(c.hasta)}. Cada pieza pasa por revisión.</li>${c.demo ? '<li>Versión de prueba: las campañas que ves son ficticias y salen antes de esa fecha solo como ejemplo.</li>' : ''}</ul></div>`;
+  async function vCampana(main) {
+    if (!S.user || !S.user.campana) { main.innerHTML = `<div class="empty">${ic('shield')}<p>Esta sección es solo para usuarios de campaña. Wuaki los crea cuando la campaña contrata la pauta.</p></div>`; return; }
+    main.innerHTML = '<div class="skel" style="height:300px"></div>';
+    let d; try { d = await call('pol.mis', {}); } catch (e) { main.innerHTML = `<div class="empty"><p>${H(e.message)}</p></div>`; return; }
+    main.innerHTML = pageH('chart', 'Mi campaña', `<button class="btn pri" data-w615-nueva>${ic('edit', 'sm')} Nueva pieza</button>`) + `<div style="display:grid;gap:14px;max-width:820px">
+      ${REGLAS(d.cfg)}
+      <div class="w615-ads">${d.ads.map(a => `<div class="w615-ad"><div class="row" style="gap:8px"><span class="w615-st ${a.estado}">${ESTADO[a.estado] || a.estado}</span><span class="mut" style="font-size:13px">${fecha(a.inicia)} → ${fecha(a.termina)} · ${a.dias} días · ${money(a.valor)}</span></div>
+        ${tarjeta(a, true)}
+        ${a.motivo ? `<div class="w615-nota" style="background:#FFE3DE;color:#7a1a0e">${ic('info', 'sm')}<span><b>Para corregir:</b> ${H(a.motivo)}</span></div>` : ''}
+        ${a.estado === 'activa' || a.estado === 'pausada' || a.stats.impresiones ? statsHtml(a.stats) : ''}
+        <div class="row wrap" style="gap:8px">${a.estado === 'activa' || a.estado === 'pausada' ? `<button class="btn sm" data-w615-pausa="${H(a.id)}">${a.estado === 'activa' ? 'Pausar' : 'Reanudar'}</button>` : ''}${a.estado === 'revision' || a.estado === 'rechazada' ? `<button class="btn sm" data-w615-edit="${H(a.id)}">${ic('edit', 'sm')} Corregir</button>` : ''}</div></div>`).join('') || '<p class="mut">Todavía no tienes piezas. Crea la primera con «Nueva pieza».</p>'}</div>
+      <p class="mut" style="font-size:12.5px">Estos números son totales: cuántas veces se mostró y cuántas veces la abrieron, por municipio. Wuaki no guarda quién la vio.</p></div>`;
+    main.onclick = async e => {
+      if (e.target.closest('[data-w615-nueva]')) return formulario(d, null, () => vCampana(main));
+      const ed = e.target.closest('[data-w615-edit]'); if (ed) return formulario(d, d.ads.find(a => a.id === ed.dataset.w615Edit), () => vCampana(main));
+      const pz = e.target.closest('[data-w615-pausa]'); if (pz) { try { const r = await call('pol.pausar', { id: pz.dataset.w615Pausa }); toast(r.estado === 'activa' ? 'La pieza vuelve a salir.' : 'Pieza pausada.', 'ok'); vCampana(main); } catch (er) { toast(er.message, 'err'); } }
+    };
+  }
+  function formulario(d, a, listo) {
+    a = a || {}; const st = { color: a.color || COLORES[0], muns: (a.muns || []).slice() };
+    const real = new Date().toISOString().slice(0, 10), hoy = real < d.cfg.desde ? d.cfg.desde : real;
+    const box = openModal(mHead(a.id ? 'Corregir la pieza' : 'Nueva pieza de publicidad política', 'edit') + `<form class="mb wk-form w615-frm" novalidate>
+      <div class="fld"><label for="pfC">Nombre del candidato o candidata</label><input id="pfC" maxlength="40" value="${H(a.candidato || '')}"></div>
+      <div class="fld"><label for="pfG">Cargo al que aspira</label><input id="pfG" maxlength="60" value="${H(a.cargo || '')}" placeholder="Alcaldía de…, Concejo de…"></div>
+      <div class="fld"><label for="pfP">Partido o movimiento</label><input id="pfP" maxlength="60" value="${H(a.partido || '')}"></div>
+      <div class="fld"><label for="pfT">Propuesta</label><textarea id="pfT" maxlength="240">${H(a.propuesta || '')}</textarea><div class="w615-cnt" id="pfN"></div></div>
+      <div class="fld"><label for="pfQ">Pagada por</label><input id="pfQ" maxlength="60" value="${H(a.pagada_por || '')}" placeholder="Nombre de la campaña o del responsable"></div>
+      <div class="fld"><label for="pfE">Sitio de la campaña (opcional)</label><input id="pfE" type="url" maxlength="120" value="${H(a.enlace || '')}" placeholder="https://"></div>
+      <div class="fld"><label>Color</label><div class="w615-cols">${COLORES.map(c => `<button type="button" data-col="${c}" class="${c === st.color ? 'on' : ''}" style="background:${c}" aria-label="Color ${c}"></button>`).join('')}</div></div>
+      <div class="fld"><label>Municipios <small class="mut">(ninguno marcado = todos)</small></label><div class="w615-muns">${d.muns.map(m => `<button type="button" class="chip ${st.muns.includes(m.id) ? 'on' : ''}" data-mun="${H(m.id)}">${H(m.nombre)}</button>`).join('')}</div></div>
+      <div class="row" style="gap:10px"><div class="fld" style="flex:1"><label for="pfI">Empieza</label><input id="pfI" type="date" min="${hoy}" max="${H(d.cfg.hasta)}" value="${H(a.inicia && a.inicia >= hoy ? a.inicia : hoy)}"></div><div class="fld" style="width:110px"><label for="pfD">Días</label><input id="pfD" type="number" min="1" max="30" value="${a.dias || 7}"></div></div>
+      <div class="w615-tot"><span id="pfV"></span></div>
+      <div id="pfPv"></div>
+      <div class="ffoot" style="margin-top:12px"><button type="button" class="btn ghost" data-close>Cancelar</button><span class="grow"></span><button class="btn pri" type="submit">${ic('check', 'sm')} Enviar a revisión</button></div></form>`, { wide: true });
+    const f = $('form', box);
+    const leer = () => ({ id: a.id || '', candidato: $('#pfC', f).value, cargo: $('#pfG', f).value, partido: $('#pfP', f).value, propuesta: $('#pfT', f).value, pagada_por: $('#pfQ', f).value, enlace: $('#pfE', f).value.trim(), color: st.color, muns: st.muns, inicia: $('#pfI', f).value, dias: Number($('#pfD', f).value) || 1 });
+    const vista = () => { const v = leer(); $('#pfN', f).textContent = v.propuesta.length + ' / 240'; const dias = Math.max(1, Math.min(30, v.dias)); $('#pfV', f).innerHTML = `${dias} ${dias === 1 ? 'día' : 'días'} × ${money(d.cfg.tarifa)} = <b>${money(dias * d.cfg.tarifa)}</b>`; $('#pfPv', f).innerHTML = '<label style="font-weight:800;font-size:13px">Así se verá</label>' + tarjeta({ candidato: v.candidato || 'Nombre', cargo: v.cargo || 'Cargo', partido: v.partido || 'Partido', propuesta: v.propuesta || 'Tu propuesta aparece aquí.', pagada_por: v.pagada_por || '…', color: v.color }, true); };
+    vista(); f.addEventListener('input', vista);
+    f.addEventListener('click', e => { const c = e.target.closest('[data-col]'); if (c) { st.color = c.dataset.col; $$('[data-col]', f).forEach(x => x.classList.toggle('on', x === c)); vista(); } const m = e.target.closest('[data-mun]'); if (m) { const k = m.dataset.mun; const i = st.muns.indexOf(k); if (i >= 0) st.muns.splice(i, 1); else st.muns.push(k); m.classList.toggle('on', i < 0); } });
+    f.onsubmit = async ev => { ev.preventDefault(); const b = $('button[type=submit]', f); b.disabled = true; try { await call('pol.guardar', leer()); closeModal(); toast('Enviada a revisión. Te avisamos cuando la aprueben.', 'ok'); listo && listo(); } catch (er) { b.disabled = false; toast(er.message, 'err'); } };
+  }
+  ROUTES.unshift([/^campana$/, main => vCampana(main)]);
+
+  /* ---------- superadministrador ---------- */
+  async function vPolitica(main) {
+    if (!esSuper()) { main.innerHTML = `<div class="empty">${ic('shield')}<p>Solo el superadministrador maneja la publicidad política.</p></div>`; return; }
+    main.innerHTML = '<div class="skel" style="height:300px"></div>';
+    let d; try { d = await call('pol.admin', {}); } catch (e) { main.innerHTML = `<div class="empty"><p>${H(e.message)}</p></div>`; return; }
+    const c = d.cfg; const rev = d.ads.filter(a => a.estado === 'revision'); const act = d.ads.filter(a => a.estado === 'activa');
+    const cm = {}; d.ads.filter(a => a.estado !== 'revision' && a.estado !== 'rechazada').forEach(a => { const x = cm[a.campana] || (cm[a.campana] = { n: a.candidato, cargo: a.cargo, piezas: 0, imp: 0, toq: 0, activa: false }); x.piezas++; x.imp += a.stats.impresiones; x.toq += a.stats.toques; if (a.estado === 'activa') x.activa = true; });
+    const camps = Object.values(cm).sort((x, y) => y.imp - x.imp); const tot = camps.reduce((s2, x) => s2 + x.imp, 0);
+    main.innerHTML = pageH('mic', 'Publicidad política') + `<div style="display:grid;gap:16px;max-width:900px">
+      <div class="card" style="padding:16px;display:grid;gap:12px"><label class="w615-sw"><input type="checkbox" id="ppA" ${c.activa ? 'checked' : ''}> Mostrar publicidad política en Wuaki</label>
+        <div class="row wrap" style="gap:10px"><div class="fld"><label for="ppD">Desde</label><input type="date" id="ppD" value="${H(c.desde)}"></div><div class="fld"><label for="ppH">Hasta</label><input type="date" id="ppH" value="${H(c.hasta)}"></div><div class="fld"><label for="ppT">Tarifa por día (igual para todas)</label><input id="ppT" inputmode="numeric" value="${c.tarifa}"></div></div>
+        <p class="mut" style="margin:0;font-size:13px">Las fechas deben seguir el calendario electoral y lo que diga el abogado. Fuera de ese periodo no sale ninguna pieza.${c.demo ? ' En esta versión de prueba sí salen las campañas ficticias, como ejemplo.' : ''}</p>
+        <div><button class="btn pri sm" data-pp-cfg>${ic('check', 'sm')} Guardar</button></div></div>
+      <div><h3 style="margin:0 0 8px">Por revisar (${rev.length})</h3><div class="w615-ads">${rev.map(a => `<div class="w615-ad"><div class="mut" style="font-size:13px">${H(a.campana_n)} · ${fecha(a.inicia)} → ${fecha(a.termina)} · ${a.dias} días · ${money(a.valor)} · ${a.muns.length ? a.muns.map(m => H((d.muns.find(x => x.id === m) || {}).nombre || m)).join(', ') : 'Todos los municipios'}</div>${tarjeta(a, true)}${a.enlace ? `<div class="mut" style="font-size:13px">Enlace: ${H(a.enlace)}</div>` : ''}<div class="row wrap" style="gap:8px"><button class="btn pri sm" data-pp-si="${H(a.id)}">${ic('check', 'sm')} Aprobar</button><button class="btn sm" data-pp-no="${H(a.id)}">Pedir cambios</button></div></div>`).join('') || '<p class="mut">No hay piezas por revisar.</p>'}</div></div>
+      <div class="card" style="padding:16px"><h3 style="margin:0 0 4px">¿Salen por igual?</h3><p class="mut" style="margin:0 0 10px;font-size:13px">Total por campaña, sumando todas sus piezas. Cada vez que alguien abre Explorar sale la pieza que menos se ha mostrado ese día, así las campañas se reparten el espacio por igual.</p>
+        <table class="w615-eq"><thead><tr><th>Campaña</th><th style="text-align:right">Piezas</th><th style="text-align:right">Se mostró</th><th style="text-align:right">La abrieron</th><th style="text-align:right">Parte</th></tr></thead><tbody>${camps.map(c => `<tr><td><b>${H(c.n)}</b><br><small class="mut">${H(c.cargo)}${c.activa ? '' : ' · sin pieza activa'}</small></td><td class="n">${c.piezas}</td><td class="n">${num(c.imp)}</td><td class="n">${num(c.toq)}</td><td class="n">${tot ? Math.round(c.imp * 100 / tot) + '%' : '—'}</td></tr>`).join('')}</tbody></table></div>
+      <div><h3 style="margin:0 0 8px">Activas (${act.length})</h3><div class="w615-ads">${act.map(a => `<div class="w615-ad">${tarjeta(a, true)}${statsHtml(a.stats)}<div><button class="btn sm" data-pp-pausa="${H(a.id)}">Pausar</button></div></div>`).join('') || '<p class="mut">No hay piezas activas.</p>'}</div></div></div>`;
+    main.onclick = async e => {
+      try {
+        if (e.target.closest('[data-pp-cfg]')) { await call('pol.cfg', { activa: $('#ppA', main).checked, desde: $('#ppD', main).value, hasta: $('#ppH', main).value, tarifa: Number($('#ppT', main).value.replace(/\D/g, '')) }); toast('Guardado.', 'ok'); return vPolitica(main); }
+        const si = e.target.closest('[data-pp-si]'); if (si) { await call('pol.revisar', { id: si.dataset.ppSi, si: true }); toast('Aprobada. Ya sale en Explorar.', 'ok'); return vPolitica(main); }
+        const no = e.target.closest('[data-pp-no]'); if (no) { const m = prompt('¿Qué debe corregir la campaña?'); if (m == null) return; await call('pol.revisar', { id: no.dataset.ppNo, si: false, motivo: m }); toast('Le avisamos a la campaña.', 'ok'); return vPolitica(main); }
+        const pz = e.target.closest('[data-pp-pausa]'); if (pz) { await call('pol.pausar', { id: pz.dataset.ppPausa }); toast('Pieza pausada.', 'ok'); return vPolitica(main); }
+      } catch (er) { toast(er.message, 'err'); }
+    };
+  }
+  ROUTES.unshift([/^politica$/, main => vPolitica(main)]);
+
+  const _nav615 = navItems;
+  navItems = function () {
+    const l = _nav615.apply(this, arguments);
+    if (S.user && S.user.campana && !l.some(x => x[0] === 'campana')) l.splice(0, 0, ['campana', 'chart', 'Mi campaña']);
+    if (esSuper() && !l.some(x => x[0] === 'politica')) { const i = l.findIndex(x => x[0] === 'pautas'); l.splice(i >= 0 ? i + 1 : l.length, 0, ['politica', 'mic', 'Publicidad política']); }
+    return l;
+  };
+})();
+</script>
+
 </body>
 </html>
