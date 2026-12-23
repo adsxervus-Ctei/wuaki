@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Encuesta de Wuaki · dos minutos</title><meta name="description" content="Cuéntanos cómo compras o cómo vendes en tu pueblo. Son dos minutos y es anónima."><meta name="theme-color" content="#16181D">
+<meta property="og:type" content="website"><meta property="og:site_name" content="Wuaki"><meta property="og:title" content="¿Cómo compras y vendes en tu pueblo?"><meta property="og:description" content="Dos minutos, anónima y con botones grandes."><meta property="og:url" content="https://adsxervus-ctei.github.io/wuaki/encuesta/"><meta property="og:image" content="https://adsxervus-ctei.github.io/wuaki/encuesta/compartir.jpg?v=1"><meta property="og:image:width" content="1200"><meta property="og:image:height" content="630"><meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../app/favicon.svg" type="image/svg+xml">
+<style>
+@font-face{font-family:Figtree;font-weight:500;src:url(../fuentes/figtree-latin-500-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Figtree;font-weight:700;src:url(../fuentes/figtree-latin-700-normal.woff2) format('woff2');font-display:swap}
+@font-face{font-family:Figtree;font-weight:900;src:url(../fuentes/figtree-latin-900-normal.woff2) format('woff2');font-display:swap}
+:root{--g:#16181D;--l:#C6F432;--w:#fff}
+*{box-sizing:border-box;margin:0}html,body{height:100%}body{font:500 18px/1.45 Figtree,system-ui,sans-serif;background:var(--g);overflow-x:hidden;-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}button{cursor:pointer}[hidden]{display:none!important}
+.pn{position:fixed;inset:0;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;padding:calc(128px + env(safe-area-inset-top)) max(20px,calc((100vw - 760px)/2)) calc(34px + env(safe-area-inset-bottom));--b:var(--g);--t:#fff;--c:rgba(255,255,255,.1);--s:rgba(255,255,255,.76);--on:var(--l);--ot:var(--g);background:var(--b);color:var(--t)}
+.pn.k1{--b:var(--l);--t:var(--g);--c:rgba(22,24,29,.1);--s:rgba(22,24,29,.8);--on:var(--g);--ot:#fff}.pn.k2{--b:#fff;--t:var(--g);--c:#EEF0F2;--s:#50555E;--on:var(--g);--ot:#fff}
+.pn.in{animation:abre .55s cubic-bezier(.6,0,.2,1) both}@keyframes abre{from{clip-path:circle(0 at var(--x,50%) var(--y,60%))}to{clip-path:circle(150% at var(--x,50%) var(--y,60%))}}
+.in .an{animation:sube .45s calc(.2s + var(--i,0)*.045s) cubic-bezier(.2,.9,.3,1) both}@keyframes sube{from{opacity:0;transform:translateY(22px)}}
+h1{font-weight:900;font-size:clamp(34px,9.4vw,68px);line-height:.98;letter-spacing:-.045em;text-wrap:balance}
+.ay{color:var(--s);margin-top:10px;font-size:18px}
+.pn>*{flex-shrink:0}.op{display:grid;gap:10px;margin-top:26px}.op.d{grid-template-columns:1fr 1fr}.op button{display:flex;align-items:center;gap:14px;text-align:left;min-height:62px;padding:12px 18px;border:0;border-radius:18px;background:var(--c);font-weight:700;font-size:19px;line-height:1.2;transition:transform .14s,background .16s}.op small{display:block;font-weight:500;font-size:15px;color:var(--s);margin-top:3px}
+.op button i{flex:none;width:26px;height:26px;border-radius:50%;border:2.5px solid currentColor;opacity:.4;position:relative}.op.mu button i{border-radius:8px}
+@media(hover:hover){.op button:hover{transform:translateX(5px)}.op.d button:hover{transform:translateY(-3px)}}
+.op button:active{transform:scale(.97)}.op .on{background:var(--on);color:var(--ot)}.op .on small{color:inherit;opacity:.8}.op .on i{opacity:1;background:currentColor}.op .on i::after{content:"";position:absolute;left:7px;top:3px;width:6px;height:11px;border:solid var(--on);border-width:0 3px 3px 0;transform:rotate(42deg)}
+button:focus-visible,input:focus-visible,a:focus-visible{outline:4px solid var(--on);outline-offset:3px}
+.gr{display:flex;gap:10px;margin-top:26px;flex-wrap:wrap}.bt{border:0;border-radius:18px;min-height:60px;padding:0 28px;font-weight:900;font-size:20px;background:var(--on);color:var(--ot);display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center}.bt.s{background:transparent;color:inherit;box-shadow:inset 0 0 0 2.5px currentColor}.bt[disabled]{opacity:.35;cursor:not-allowed}
+.re{min-height:30px;margin-top:18px;font-weight:700;font-size:19px}.re b{display:inline-block;animation:sube .3s both}
+/* arriba: la mascota avanza por el camino */
+.ar{position:fixed;z-index:5;left:0;right:0;top:0;padding:calc(16px + env(safe-area-inset-top)) max(20px,calc((100vw - 760px)/2)) 0;color:#fff;pointer-events:none;transition:color .3s}.ar.o{color:var(--g)}.ar>*{pointer-events:auto}
+.ar .f{display:flex;justify-content:space-between;align-items:center;height:30px}.ar .f button{border:0;background:none;font-weight:700;font-size:16px;min-width:44px;min-height:44px;padding:0 4px}
+.mk{height:19px;width:auto;display:block}.mk path{fill:none;stroke:currentColor;stroke-width:6.2;stroke-linecap:round;stroke-linejoin:round}.mk circle{fill:currentColor}
+.ca{position:relative;height:56px;margin-top:12px}.ca::before,.ca u{content:"";position:absolute;left:0;bottom:6px;height:5px;border-radius:5px;width:100%;background:currentColor;opacity:.2}.ca u{width:var(--p,0%);opacity:1;transition:width .6s cubic-bezier(.5,0,.2,1)}
+.mo{position:absolute;bottom:8px;left:var(--p,0%);width:46px;margin-left:calc(var(--n,0)*-46px);transition:left .6s cubic-bezier(.5,0,.2,1),margin .6s}.mo svg{display:block;width:46px;height:46px;overflow:visible}.mo.br svg{animation:br .6s cubic-bezier(.4,0,.5,1)}@keyframes br{0%,100%{transform:none}14%{transform:scale(1.15,.82)}50%{transform:translateY(-20px) rotate(10deg) scale(.95,1.07)}84%{transform:scale(1.1,.88)}}
+.cu{fill:var(--l);stroke:var(--g);stroke-width:0;transition:stroke-width .2s}.o .cu{stroke-width:3}
+.oj{transition:transform .18s}.pa{animation:pa 4.2s infinite;transform-box:fill-box;transform-origin:center}@keyframes pa{0%,94%,100%{transform:scaleY(1)}97%{transform:scaleY(.1)}}
+/* inicio */
+.po{justify-content:flex-end}.po h1{font-size:clamp(46px,13.4vw,108px)}.gm{width:min(46vw,250px);margin:auto 0 18px;align-self:flex-start}.gm svg{width:100%;overflow:visible;display:block;animation:fl 3.4s ease-in-out infinite}@keyframes fl{50%{transform:translateY(-12px) rotate(-3deg)}}
+.dos{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:26px}.dos button{border:0;border-radius:24px;min-height:132px;padding:20px;text-align:left;display:flex;flex-direction:column;justify-content:flex-end;font-weight:900;font-size:clamp(20px,5.4vw,28px);line-height:1.05;letter-spacing:-.025em;transition:transform .16s}.dos button:first-child{background:var(--l);color:var(--g)}.dos button:last-child{background:#fff;color:var(--g)}.dos small{font-weight:500;font-size:15px;letter-spacing:0;margin-top:6px;line-height:1.3}.dos button:active{transform:scale(.97)}
+.av{position:fixed;z-index:9;left:0;right:0;bottom:0;background:#FFE58A;color:#2B2100;font-size:15px;font-weight:700;text-align:center;padding:9px 16px calc(9px + env(safe-area-inset-bottom))}
+.pie{color:var(--s);font-size:15px;margin-top:18px}.pie a{color:inherit}
+.fo{display:grid;gap:14px;margin-top:22px}.fo label{font-weight:700;font-size:17px;display:block}.fo input:not([type=checkbox]){display:block;width:100%;margin-top:6px;height:58px;border:0;border-radius:16px;background:var(--c);padding:0 18px;font-size:19px;font-weight:700}.fo .ck{display:flex;gap:12px;font-weight:500;align-items:flex-start;font-size:16px;line-height:1.4}.fo .ck input{width:26px;height:26px;flex:none;accent-color:var(--on)}.hp{position:absolute;left:-9999px}.er{font-weight:700;background:#FFD9D3;color:#5F0F05;border-radius:14px;padding:12px 16px}
+.pr{margin-top:22px;border-radius:24px;overflow:hidden;display:grid;grid-template-columns:auto 1fr;gap:18px;align-items:center;background:var(--c);padding:16px}.pr img{width:clamp(110px,30vw,190px);border-radius:16px;display:block}.pr ul{list-style:none;padding:0;display:grid;gap:9px;font-weight:700;font-size:17px;line-height:1.25}.pr li{padding-left:26px;position:relative}.pr li::before{content:"";position:absolute;left:3px;top:3px;width:7px;height:13px;border:solid currentColor;border-width:0 3px 3px 0;transform:rotate(42deg)}
+.cf{position:fixed;z-index:8;top:-20px;width:11px;height:11px;border-radius:3px;animation:cf var(--d) var(--r) cubic-bezier(.3,.2,.7,1) both;pointer-events:none}@keyframes cf{to{transform:translate(var(--dx),110vh) rotate(900deg)}}
+@media(max-width:430px){.op.d button{padding:12px 13px;font-size:17px;min-height:70px;gap:10px}.op.d i{display:none}}
+@media(max-height:680px){.gm{width:min(32vw,150px)}.pn{padding-top:116px}h1{font-size:clamp(30px,8vw,48px)}}
+@media(prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="ar" id="ar"><div class="f"><button id="at" aria-label="Volver a la pregunta anterior" hidden>Atrás</button><svg class="mk" id="mk" viewBox="-1 -1 247.2 42" role="img" aria-label="Wuaki"><path d="M3.1 3.1L17.5 36.9L34 12L50.5 36.9L64.9 3.1"/><path d="M78.1 3.1V20A16.9 16.9 0 0 0 111.9 20V3.1"/><path d="M128.9 2.1Q116 20 128.9 37.9"/><path d="M140.1 27.6L153 3.1L165.9 27.6"/><circle cx="153" cy="35.6" r="3.3"/><path d="M177.1 2.1Q190 20 177.1 37.9"/><path d="M194.1 3.1V36.9"/><path d="M226.9 3.1L197.1 20L226.9 36.9"/><path d="M243.1 3.1V36.9"/></svg><button id="so" aria-pressed="true">Sonido</button></div>
+<div class="ca" id="ca" role="progressbar" aria-label="Avance" aria-valuemin="0" aria-valuemax="100" hidden><u></u><div class="mo" id="mo"></div></div></div>
+<main id="ma"></main><div class="av" id="av" hidden>Encuesta de prueba: las respuestas todavía no se guardan.</div>
+<script>
+(() => {
+'use strict';
+const $ = (s, r) => (r || document).querySelector(s), $$ = (s, r) => [...(r || document).querySelectorAll(s)], H = s => String(s == null ? '' : s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+const QS = new URLSearchParams(location.search), quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const LS = { g(k) { try { return JSON.parse(localStorage.getItem('wkenc_' + k)); } catch (e) { return null; } }, s(k, v) { try { localStorage.setItem('wkenc_' + k, JSON.stringify(v)); } catch (e) { } }, d(k) { try { localStorage.removeItem('wkenc_' + k); } catch (e) { } } };
+/* ---------- preguntas ---------- */
+const LUG = [['San Martín de Loba'], ['Barranco de Loba'], ['Hatillo de Loba'], ['Un corregimiento'], ['Otro lugar']];
+const Q = {
+  negocio: [
+    { id: 'tipo', t: '¿Qué vendes?', d: 1, o: [['Tienda o mercado'], ['Comida'], ['Billar, cantina o discoteca'], ['Droguería'], ['Ferretería o repuestos'], ['Ropa y calzado'], ['Servicios'], ['Otra cosa']] },
+    { id: 'lugar', t: '¿Dónde está tu negocio?', o: LUG },
+    { id: 'ventas', t: '¿Cuántas ventas haces en un día normal?', o: [['Menos de 20', 'Poquito a poco también suma.'], ['De 20 a 50', 'Buen movimiento.'], ['De 51 a 100', '¡Eso se mueve!'], ['Más de 100', '¡Uf! Ni tiempo de sentarse.']] },
+    { id: 'cuentas', t: '¿Dónde anotas lo que vendes y lo que te deben?', m: 9, a: 'Puedes marcar varias.', o: [['En un cuaderno'], ['En la cabeza'], ['En Excel'], ['En una aplicación'], ['No lo anoto']] },
+    { id: 'fiado', t: '¿Cuánto te deben hoy en fiado?', a: 'Un aproximado basta.', o: [['Nada', '¡Qué envidia!'], ['Menos de $200.000'], ['De $200.000 a $1.000.000', 'Eso hace falta en la caja.'], ['Más de $1.000.000', 'Eso ya pesa.'], ['Prefiero no decir', 'Claro que sí.']] },
+    { id: 'domicilio', t: '¿Llevas pedidos a la casa?', o: [['Sí, con alguien mío'], ['Sí, con un mototaxi'], ['No, pero me gustaría', 'Anotado.'], ['No me interesa']] },
+    { id: 'ayuda', t: '¿Qué te quitaría más dolores de cabeza?', m: 2, a: 'Escoge hasta dos.', o: [['Que me vean y me pidan por internet'], ['Saber cuánto gané en el día'], ['Cobrar el fiado'], ['Saber qué se me acaba'], ['Los domicilios'], ['La factura electrónica']] },
+    { id: 'usaria', t: 'Esto es Wuaki. ¿Lo usarías?', pr: 'n', o: [['Sí, de una', '¡Eso!'], ['Tal vez, quiero probarlo', 'Hay 15 días gratis.'], ['No por ahora', 'Gracias por la franqueza.']] },
+    { id: 'pago', t: '¿Cuánto pagarías al mes por eso?', a: 'Di lo que de verdad pagarías.', o: [['Nada'], ['Hasta $20.000'], ['De $20.000 a $30.000'], ['De $30.000 a $45.000'], ['Más de $45.000']] },
+    { id: 'plan', t: '¿Con cuál te quedarías?', a: 'Precios al mes en cabecera municipal.', o: [['Vitrina', '', '$26.900. Fotos y pedidos para recoger'], ['Negocio', '', '$44.900. Suma videos, domicilios, caja, inventario y fiado'], ['Negocio + Factura', '', 'Desde $64.900. Factura electrónica, próximamente'], ['Con ninguno', 'Vale, lo tenemos en cuenta.']] }],
+  comprador: [
+    { id: 'lugar', t: '¿Dónde vives?', o: LUG },
+    { id: 'frecuencia', t: '¿Cada cuánto compras en los negocios del pueblo?', o: [['Todos los días'], ['Varias veces por semana'], ['Una vez por semana'], ['Casi nunca', '¿Y eso? Ya nos cuentas.']] },
+    { id: 'pide', t: '¿Cómo pides cuando no puedes salir?', m: 9, a: 'Puedes marcar varias.', o: [['Llamo'], ['Escribo por WhatsApp'], ['Mando a alguien'], ['No pido, voy yo']] },
+    { id: 'freno', t: '¿Qué es lo que más te molesta al comprar?', m: 2, a: 'Escoge hasta dos.', o: [['No saber si lo tienen'], ['No saber el precio'], ['Que demore en llegar'], ['Que no haya domicilio'], ['Ir y encontrar cerrado'], ['Nada, así estoy bien']] },
+    { id: 'usaria', t: 'Esto es Wuaki. ¿Lo usarías?', pr: 'c', o: [['Sí, de una', '¡Eso!'], ['Tal vez, quiero verlo'], ['No, prefiero ir', 'Gracias por la franqueza.']] },
+    { id: 'pago', t: '¿Cómo prefieres pagar?', d: 1, o: [['Efectivo'], ['Nequi'], ['Daviplata'], ['Transferencia'], ['Tarjeta'], ['Me da igual']] },
+    { id: 'primero', t: '¿Qué negocios quieres encontrar primero?', m: 3, d: 1, a: 'Escoge hasta tres.', o: [['Mercado'], ['Comidas'], ['Droguería'], ['Ropa y calzado'], ['Ferretería'], ['Viajes y carga'], ['Belleza'], ['Servicios técnicos']] }],
+  prueba: [
+    { id: 'sirvio', t: 'Ya probaste Wuaki. ¿Te sirvió?', o: [['Mucho', '¡Qué alegría!'], ['Algo'], ['Casi nada', 'Gracias por decirlo.']] },
+    { id: 'uso', t: '¿Qué fue lo que más usaste?', m: 3, a: 'Escoge hasta tres.', o: [['Pedidos'], ['Caja'], ['Fiado'], ['Inventario'], ['Videos'], ['Domicilios'], ['Casi no lo usé']] },
+    { id: 'falla', t: '¿Qué te costó más?', m: 2, a: 'Escoge hasta dos.', o: [['Subir los productos'], ['La señal'], ['Aprender a usarlo'], ['Que los clientes pidieran'], ['Que se demora en abrir'], ['Nada']] },
+    { id: 'sigue', t: '¿Seguirías pagando desde ahora?', o: [['Sí, con Vitrina', '¡Vamos!', '$26.900 al mes en cabecera'], ['Sí, con Negocio', '¡Vamos!', '$44.900 al mes en cabecera'], ['Necesito más días de prueba'], ['No', 'Gracias por probarlo.']] }]
+};
+const PRE = { n: ['app-pc', 'app-3-caja-celular.webp', 'Caja de Wuaki en un celular', ['Tu negocio sale con fotos y recibe pedidos', 'Caja, inventario y fiado en el celular', 'Sin comisión por venta']], c: ['', 'app-2-tienda-celular.webp', 'Página de una tienda de Wuaki en un celular', ['Los negocios de tu pueblo, con precios', 'Pides a domicilio o recoges', 'Le escribes al negocio desde ahí']] };
+/* ---------- mascota ---------- */
+const CARA = { normal: '<g class="oj"><g class="pa"><ellipse cx="22" cy="30" rx="4.3" ry="6"/><ellipse cx="38" cy="30" rx="4.3" ry="6"/></g></g>', feliz: '<path d="M16 31q6-8 12 0M32 31q6-8 12 0" fill="none" stroke="#16181D" stroke-width="3.6" stroke-linecap="round"/><path d="M22 38h16q-1 9-8 9t-8-9z"/>', oh: '<ellipse cx="22" cy="28" rx="4.6" ry="6.4"/><ellipse cx="38" cy="28" rx="4.6" ry="6.4"/><ellipse cx="30" cy="42" rx="3.8" ry="4.8"/>', guino: '<ellipse cx="22" cy="30" rx="4.3" ry="6"/><path d="M32 31q6-7 12 0" fill="none" stroke="#16181D" stroke-width="3.6" stroke-linecap="round"/><path d="M23 40q7 6 14 0" fill="none" stroke="#16181D" stroke-width="3.4" stroke-linecap="round"/>', pena: '<ellipse cx="22" cy="32" rx="4.3" ry="5"/><ellipse cx="38" cy="32" rx="4.3" ry="5"/><path d="M24 44q6-5 12 0" fill="none" stroke="#16181D" stroke-width="3.4" stroke-linecap="round"/>' };
+const mas = c => `<svg viewBox="0 0 60 60" aria-hidden="true"><rect class="cu" x="3" y="6" width="54" height="52" rx="18"/><circle cx="49" cy="8" r="4.6" fill="#16181D" stroke="#C6F432" stroke-width="2.4"/><g fill="#16181D">${CARA[c || 'normal']}</g></svg>`;
+/* ---------- sonido ---------- */
+let AC = null, son = LS.g('son') !== false; const tono = (fs, d, v) => { if (!son) return; try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); fs.forEach((f, i) => { const o = AC.createOscillator(), g = AC.createGain(), t = AC.currentTime + i * d; o.type = 'triangle'; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(f * 1.12, t + .09); g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(v || .12, t + .012); g.gain.exponentialRampToValueAtTime(.0001, t + .2); o.connect(g).connect(AC.destination); o.start(t); o.stop(t + .22); }); } catch (e) { } };
+const pinS = () => { const b = $('#so'); b.textContent = son ? 'Sonido' : 'Silencio'; b.setAttribute('aria-pressed', son); }; $('#so').onclick = () => { son = !son; LS.s('son', son); pinS(); tono([620, 820], .08); }; pinS();
+/* ---------- estado ---------- */
+let URLR = '', via = '', i = -1, R = {}, bloq = false, px = '50%', py = '60%', t0 = 0; const ma = $('#ma'), ar = $('#ar'), mo = $('#mo'), ca = $('#ca');
+const origen = (QS.get('q') || '').replace(/[^\p{L}\p{N} _-]/gu, '').slice(0, 30);
+addEventListener('pointerdown', e => { px = e.clientX + 'px'; py = e.clientY + 'px'; }, true);
+const cara = (c, salta) => { mo.innerHTML = mas(c); if (salta) { mo.classList.remove('br'); void mo.offsetWidth; mo.classList.add('br'); } };
+function panel(html, k, cls) {
+  const v = $$('.pn'), p = document.createElement('section'); p.className = `pn k${k} ${cls || ''} in`; p.style.setProperty('--x', px); p.style.setProperty('--y', py); p.innerHTML = html; ma.appendChild(p); ar.classList.toggle('o', k > 0);
+  v.forEach(x => { x.inert = true; setTimeout(() => x.remove(), quieto ? 0 : 560); }); const h = $('h1', p); if (h) { h.tabIndex = -1; h.style.outline = 'none'; setTimeout(() => h.focus({ preventScroll: true }), 30); } return p;
+}
+function avance() { const n = via ? Q[via].length : 1, p = Math.max(0, Math.min(1, i / n)); ca.style.setProperty('--p', p * 100 + '%'); ca.style.setProperty('--n', p); ca.setAttribute('aria-valuenow', Math.round(p * 100)); ca.hidden = !via; { const a = $('#at'), ve = via && i >= 0 && i < n; a.hidden = !via; a.style.visibility = ve ? '' : 'hidden'; } $('#mk').style.visibility = 'visible'; }
+/* ---------- pantallas ---------- */
+function inicio() {
+  via = ''; i = -1; R = {}; avance(); const ya = LS.g('hecha');
+  const p = panel(`<div class="gm an">${mas('normal')}</div><h1 class="an" style="--i:1">Dos minutos por tu pueblo</h1><p class="ay an" style="--i:2">Dinos cómo compras o cómo vendes hoy. Con eso decidimos qué va primero en Wuaki.</p><div class="dos an" style="--i:3"><button data-v="negocio">Tengo un negocio<small>10 preguntas</small></button><button data-v="comprador">Soy comprador<small>7 preguntas</small></button></div><p class="pie an" style="--i:4">${ya ? 'Ya respondiste en este celular. Puedes hacerlo otra vez si es de otra persona. ' : ''}Es anónima. <a href="../app/#/legal/privacidad">Política de datos</a></p>`, 0, 'po');
+  p.onclick = e => { const b = e.target.closest('[data-v]'); if (b) empieza(b.dataset.v); };
+}
+function empieza(v) { via = v; i = 0; R = {}; t0 = Date.now(); tono([520, 700, 940], .07); pregunta(); }
+function pregunta() {
+  const q = Q[via][i]; if (!q) return fin(); bloq = false; avance(); cara('normal', true); const k = (i + (via === 'comprador' ? 2 : 1)) % 3, ele = [].concat(R[q.id] || []), pr = q.pr && PRE[q.pr];
+  const p = panel(`<h1 class="an">${H(q.t)}</h1>${q.a ? `<p class="ay an" style="--i:1">${H(q.a)}</p>` : ''}${pr ? `<div class="pr an" style="--i:1"><img src="../img/${pr[1]}" alt="${H(pr[2])}"><ul>${pr[3].map(x => `<li>${H(x)}</li>`).join('')}</ul></div>` : ''}<div class="op ${q.d ? 'd' : ''} ${q.m ? 'mu' : ''}" role="group" aria-label="${H(q.t)}">${q.o.map((o, n) => `<button class="an ${ele.includes(o[0]) ? 'on' : ''}" style="--i:${n + 2}" data-o="${n}" aria-pressed="${ele.includes(o[0])}"><i aria-hidden="true"></i><span>${H(o[0])}${o[2] ? `<small>${H(o[2])}</small>` : ''}</span></button>`).join('')}</div><div class="re" aria-live="polite"></div>${q.m ? `<div class="gr"><button class="bt" data-sig ${ele.length ? '' : 'disabled'}>Seguir</button></div>` : ''}`, k);
+  p.onclick = e => {
+    if (bloq) return; const b = e.target.closest('[data-o]');
+    if (e.target.closest('[data-sig]')) { bloq = true; sigue(); return; } if (!b) return; const o = q.o[b.dataset.o];
+    if (q.m) {
+      let l = [].concat(R[q.id] || []); const solo = /^(No lo anoto|Nada|Casi no lo usé|No pido)/.test(o[0]); if (l.includes(o[0])) l = l.filter(x => x !== o[0]); else { if (solo) l = []; else l = l.filter(x => !/^(No lo anoto|Nada|Casi no lo usé|No pido)/.test(x)); if (l.length >= q.m) { $('.re', p).innerHTML = `<b>Máximo ${q.m}. Quita una para cambiarla.</b>`; cara('oh', true); tono([300, 260], .09); return; } l.push(o[0]); }
+      R[q.id] = l; $$('[data-o]', p).forEach(x => { const s = l.includes(q.o[x.dataset.o][0]); x.classList.toggle('on', s); x.setAttribute('aria-pressed', s); }); $('.re', p).innerHTML = ''; $('[data-sig]', p).disabled = !l.length; cara('guino', true); tono([560 + l.length * 90], .05); return;
+    }
+    bloq = true; R[q.id] = o[0]; $$('[data-o]', p).forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-pressed', x === b); }); if (o[1]) $('.re', p).innerHTML = `<b>${H(o[1])}</b>`; cara(/^(No|Nada|Casi nada|Con ninguno)/.test(o[0]) && o[0] !== 'Nada' ? 'pena' : o[1] ? 'feliz' : 'guino', true); tono([600, 860], .07); setTimeout(sigue, quieto ? 250 : o[1] ? 1050 : 480);
+  };
+}
+function sigue() { i++; pregunta(); }
+$('#at').onclick = () => { if (i > 0) { i--; pregunta(); } else inicio(); };
+function fiesta() { if (quieto) return; const C = ['#C6F432', '#fff', '#16181D', '#C6F432']; for (let n = 0; n < 46; n++) { const c = document.createElement('i'); c.className = 'cf'; c.style.cssText = `left:${Math.random() * 100}vw;background:${C[n % 4]};--dx:${(Math.random() - .5) * 160}px;--d:${1.8 + Math.random() * 1.4}s;--r:${Math.random() * .5}s`; document.body.appendChild(c); setTimeout(() => c.remove(), 3900); } }
+const lk = () => 'https://wa.me/?text=' + encodeURIComponent('Yo ya la hice: dos minutos sobre cómo compramos y vendemos en el pueblo. https://adsxervus-ctei.github.io/wuaki/encuesta/');
+function fin() {
+  avance(); cara('feliz', true); guarda({ tipo: 'respuesta', id: (crypto.randomUUID ? crypto.randomUUID() : 'r' + Date.now() + Math.random().toString(36).slice(2)), via, origen, seg: Math.round((Date.now() - t0) / 1000), r: R }); LS.s('hecha', 1); fiesta(); tono([523, 659, 784, 1046], .1, .14);
+  const neg = via === 'negocio' && !/^No/.test(R.usaria || '');
+  const p = panel(`<h1 class="an">${via === 'prueba' ? 'Gracias. Esto decide lo que sigue' : '¡Listo! Tu respuesta cuenta'}</h1>${neg ? `<p class="ay an" style="--i:1">Los primeros 50 negocios pagan menos durante 12 meses: Vitrina a $24.900 y Negocio a $42.900. ¿Te guardamos un cupo?</p><form class="fo an" style="--i:2" novalidate><label>Nombre del negocio<input name="n" maxlength="60" autocomplete="organization"></label><label>WhatsApp<input name="w" type="tel" inputmode="tel" maxlength="14" autocomplete="tel-national" placeholder="300 000 0000"></label><label class="hp" aria-hidden="true">Página web<input name="web" tabindex="-1" autocomplete="off"></label><label class="ck"><input type="checkbox" name="ok"><span>Soy mayor de edad y autorizo a Wuaki a escribirme sobre este cupo. Puedo pedir que borren mis datos. <a href="../app/#/legal/privacidad" style="color:inherit">Política de datos</a></span></label><div class="er" role="alert" hidden></div><div class="gr" style="margin-top:4px"><button class="bt">Guardar mi cupo</button></div><p class="pie" style="margin-top:0">No es un compromiso de pago. Tus datos se guardan aparte de tus respuestas.</p></form>` : `<p class="ay an" style="--i:1">Con las respuestas de todos escogemos qué va primero en Wuaki.</p>`}<div class="gr an" style="--i:3"><a class="bt s" target="_blank" rel="noopener" href="${lk()}">Pasarla por WhatsApp</a><a class="bt s" href="../">Conocer Wuaki</a></div>`, 1);
+  const f = $('form', p); if (f) f.onsubmit = e => { e.preventDefault(); const v = x => f.elements[x].value.trim(), er = $('.er', f), w = v('w').replace(/\D/g, '').replace(/^57(?=\d{10}$)/, ''), mal = !v('n') ? 'Escribe el nombre del negocio.' : !/^3\d{9}$/.test(w) ? 'Escribe un celular de 10 dígitos que empiece por 3.' : !f.elements.ok.checked ? 'Marca la autorización para poder escribirte.' : ''; er.textContent = mal; er.hidden = !mal; if (mal) { cara('oh', true); return; } if (!v('web')) guarda({ tipo: 'cupo', id: 'c' + Date.now() + Math.random().toString(36).slice(2, 8), negocio: v('n'), tel: w, lugar: R.lugar || '', autoriza: true }); f.outerHTML = `<p class="ay" style="font-weight:700;margin-top:22px">${URLR ? 'Cupo guardado para ' + H(v('n')) + '. Te escribimos antes del 6 de enero.' : 'En la encuesta de verdad, aquí queda guardado tu cupo.'}</p>`; cara('feliz', true); tono([700, 900, 1200], .08); fiesta(); };
+}
+/* ---------- envío: si no hay señal, espera y reintenta ---------- */
+let env = false; function guarda(x) { if (!URLR) return; const c = LS.g('cola') || []; c.push(x); LS.s('cola', c); manda(); }
+async function manda() { if (env || !URLR) return; env = true; try { let c; while ((c = LS.g('cola') || []).length) { const r = await fetch(URLR, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify(c[0]) }), j = await r.json(); if (!j.ok && !j.descarta) break; const d = LS.g('cola') || []; LS.s('cola', d.filter(y => y.id !== c[0].id)); } } catch (e) { } env = false; }
+addEventListener('online', manda); setInterval(manda, 20000);
+fetch('config.json?' + Date.now()).then(r => r.json()).then(c => { URLR = /^https:\/\/script\.google\.com\/macros\/s\/[\w-]+\/exec$/.test(c.url || '') ? c.url : ''; }).catch(() => { }).finally(() => { $('#av').hidden = !!URLR; manda(); });
+cara('normal'); QS.get('t') === 'prueba' ? empieza('prueba') : inicio();
+})();
+</script></body></html>
