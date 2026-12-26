@@ -16679,11 +16679,12 @@ body:has(.ca22) #mqOwner{display:none}
     on: k => !SC.crudo().split(';').includes(k + '=no'), arma: (sal, o) => sal + ['menu', 'guias'].filter(k => !(k in o ? o[k] : SC.on(k))).map(k => ';' + k + '=no').join(''),
     guardar: async (sal, o) => { const v = SC.arma(sal || SC.saludo(), o || {}); await call('wk.cfg.set', { cambios: { WUAKI_SALUDO: v } }); S.wk = S.wk || {}; S.wk.cfg = Object.assign(S.wk.cfg || {}, { WUAKI_SALUDO: v }); }
   };
-  { const r = ROUTES.find(x => String(x[0]) === '/^config$/'); if (r) { const fn = r[1]; r[1] = function (main, ...a) {
-    const out = fn.call(this, main, ...a); const s = role() === 'admin' && Q('#w610Sal', main); if (!s || Q('#w622Son', main)) return out;
+  const interr = () => {
+    if (role() !== 'admin' || !/^#\/?config$/.test(location.hash)) return; const main = Q('#main') || document, s = Q('#w610Sal', main) || Q('p.mut', main); if (!s || Q('#w622Son', main)) return;
     s.insertAdjacentHTML('afterend', `<section class="card pad" id="w622Son" style="margin:0 0 14px"><div class="row" style="gap:12px;align-items:center;margin-bottom:4px"><svg class="ic" aria-hidden="true"><use href="#i-wk-volumen"/></svg><b style="font-size:17px">Sonidos de la plataforma</b></div><p class="mut" style="margin:0 0 10px;font-size:14px">El cambio vale para todo el que entre, con perfil o sin perfil.</p>${[['menu', 'Sonido del menú', 'Suena cuando el menú lateral se despliega.'], ['guias', 'Efectos de las guías en video', 'Barridos, toques y transiciones de las guías.']].map(x => `<label class="sw" style="display:flex;gap:12px;align-items:center;padding:10px 0"><input type="checkbox" data-w622s="${x[0]}" ${SC.on(x[0]) ? 'checked' : ''}><span></span><span style="flex:1;all:unset"><b>${x[1]}</b><small class="mut" style="display:block">${x[2]}</small></span></label>`).join('')}<p class="mut" style="margin:8px 0 0;font-size:13px">El aviso de pedido nuevo no se apaga aquí, para que ningún negocio pierda un pedido.</p></section>`);
     Q('#w622Son', main).addEventListener('change', async e => { const c = e.target.closest('[data-w622s]'); if (!c) return; const k = c.dataset.w622s, v = c.checked; c.disabled = true; try { await SC.guardar(null, { [k]: v }); toast(v ? 'Sonido encendido para todos' : 'Sonido apagado para todos'); } catch (er) { c.checked = !v; toast(er.message, 'err'); } c.disabled = false; });
-    return out; }; } }
+  };
+  setInterval(interr, 700);
 
   /* ---------- 2. historias: el mismo motor para la guía en video y para el resumen ---------- */
   function historias(l, o) {
