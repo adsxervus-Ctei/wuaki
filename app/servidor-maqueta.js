@@ -4554,8 +4554,11 @@ function snapDb() {
 }
 function restDb(t) {
   try { var o = JSON.parse(t); if (!o || o.v !== MQ_VER) return false;
+    // 6.21: los datos guardados de una versión anterior traían todos los videos en un solo municipio
+    var mv = {}; wkFilas_('WK_Videos').forEach(function (r) { mv[r.id] = r.municipio_id; });
     Object.keys(o.h).forEach(function (k) { var hj = LIBRO.getSheetByName(k) || LIBRO.insertSheet(k); hj._datos.length = 0; o.h[k].forEach(function (f) { hj._datos.push(f); }); });
-    Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {}; return true; } catch (e) { console.warn('restDb', e); return false; }
+    Object.keys(o.pr || {}).forEach(function (k) { PROPS[k] = o.pr[k]; }); DATOS.mqRest(o.d); CACHE = {};
+    wkFilas_('WK_Videos').forEach(function (r) { if (r.id in mv && String(r.municipio_id || '') !== String(mv[r.id] || '')) { r.municipio_id = mv[r.id]; wkActualizar_('WK_Videos', r._fila, r); } }); return true; } catch (e) { console.warn('restDb', e); return false; }
 }
 var LECTURA = /^(list|get|boot|mq\.prep\.(cola|entrar)|wk\.tablero\.pub|wk\.consent|mq\.partida\.(get|mia|cola)|mq\.mesa\.qr|mq\.qr\.cola|pol\.(mis|admin)|prio\.ver|ag\.(pub|item|mis|staff)|pl\.ver|mq\.domi\.(sol|disponibles|mias))$/;
 function iniciar() {
