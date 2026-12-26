@@ -30,4 +30,4 @@ Las calles, casas y orillas del recorrido del domicilio son las reales de Barran
 Fotos de uso libre (Pexels, Pixabay, Unsplash). Créditos en `app/img/creditos.csv`.
 
 ---
-Wuaki by AXERVUS CTeI · Plataforma de prueba 6.20
+Wuaki by AXERVUS CTeI · Plataforma de prueba 6.21

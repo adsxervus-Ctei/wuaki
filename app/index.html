@@ -278,7 +278,7 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
       <div class="mq-fila"><button class="mq-b" data-mq-reset>Borrar pedidos y partidas de prueba</button></div>
       <h4>Pantalla de inicio</h4>
       <div class="mq-fila" style="margin-top:10px"><button class="mq-b on" data-mq-inicio>Ver la pantalla de inicio</button></div>
-      <p class="mq-pie">Wuaki 6.20 · Maqueta de prueba, diciembre de 2026</p></div>`);
+      <p class="mq-pie">Wuaki 6.21 · Maqueta de prueba, diciembre de 2026</p></div>`);
   }
   function cerrarHoja() { document.querySelectorAll('.mq-fondo,.mq-hoja').forEach(x => x.remove()); }
   document.addEventListener('click', e => {
@@ -6087,18 +6087,16 @@ function dictadoTeclado() {
 }
 function vozBuscar(btn) {
   const input = $('#q');
-  if (!VOZ || esBrave() || store.get('voz_no')) { return dictadoTeclado(); }
-  if (!VOZ) {
-    return popup({ type: 'info', icon: 'alert', stay: 0, title: 'Búsqueda por voz no disponible aquí',
-      msg: (esBrave() ? 'El navegador Brave bloquea el reconocimiento de voz. ' : 'Este navegador no trae reconocimiento de voz. ') + 'Ábrela en Google Chrome, Edge o Safari, o usa el micrófono de tu teclado (en Windows: tecla Windows + H).' });
-  }
+  store.del('voz_no'); // 6.21: un fallo no apaga la voz para siempre
+  if (!VOZ) return dictadoTeclado();
   if (btn.classList.contains('on')) { try { btn._rec.stop(); } catch (e) { /* ya terminó */ } return; }
-  const rec = new VOZ(); btn._rec = rec;
+  const viejo = $('#wkDic'); if (viejo) viejo.remove();
+  const rec = new VOZ(); btn._rec = rec; let red = 0;
   rec.lang = 'es-CO'; rec.interimResults = true; rec.maxAlternatives = 1;
   btn.classList.add('on'); input.placeholder = 'Te escucho… di lo que buscas';
-  rec.onresult = e => { const t = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); input.value = t; if (e.results[e.results.length - 1].isFinal) { input.dispatchEvent(new Event('input')); $('#topSearch').requestSubmit(); } };
-  rec.onerror = e => { if (e.error === 'network' || e.error === 'service-not-allowed') { store.set('voz_no', '1'); return dictadoTeclado(); } const m = { 'not-allowed': 'Permite el micrófono para este sitio (candado junto a la dirección).', 'no-speech': 'No te escuché. Intenta de nuevo, más cerca del micrófono.', network: (esBrave() ? 'Brave bloquea el reconocimiento de voz de Google. Activa "Usar servicios de Google para reconocimiento de voz" en brave://settings/privacy o usa Chrome, Edge o Safari.' : 'El reconocimiento de voz necesita internet y no está disponible en este navegador. Usa Chrome, Edge o Safari.'), 'service-not-allowed': 'Este navegador no permite el reconocimiento de voz. Usa Chrome, Edge o Safari.', 'language-not-supported': 'Tu navegador no entiende el idioma pedido. Usa Chrome, Edge o Safari.', 'audio-capture': 'No encontramos un micrófono en este equipo.' }[e.error]; if (m) popup({ type: 'err', title: 'Micrófono', msg: m }); };
-  rec.onend = () => { btn.classList.remove('on'); input.placeholder = 'Buscar productos…'; };
+  rec.onresult = e => { btn._re = 0; const t = Array.from(e.results).map(r => r[0].transcript).join(' ').trim(); input.value = t; if (e.results[e.results.length - 1].isFinal) { input.dispatchEvent(new Event('input')); $('#topSearch').requestSubmit(); } };
+  rec.onerror = e => { if (e.error === 'network' && !btn._re) { red = 1; return; } if (e.error === 'network' || e.error === 'service-not-allowed') { btn._re = 0; return dictadoTeclado(); } const m = { 'not-allowed': 'Permite el micrófono para este sitio (candado junto a la dirección).', 'no-speech': 'No te escuché. Intenta de nuevo, más cerca del micrófono.', network: (esBrave() ? 'Brave bloquea el reconocimiento de voz de Google. Activa "Usar servicios de Google para reconocimiento de voz" en brave://settings/privacy o usa Chrome, Edge o Safari.' : 'El reconocimiento de voz necesita internet y no está disponible en este navegador. Usa Chrome, Edge o Safari.'), 'service-not-allowed': 'Este navegador no permite el reconocimiento de voz. Usa Chrome, Edge o Safari.', 'language-not-supported': 'Tu navegador no entiende el idioma pedido. Usa Chrome, Edge o Safari.', 'audio-capture': 'No encontramos un micrófono en este equipo.' }[e.error]; if (m) popup({ type: 'err', title: 'Micrófono', msg: m }); };
+  rec.onend = () => { btn.classList.remove('on'); input.placeholder = 'Buscar productos…'; if (red) { btn._re = 1; setTimeout(() => { if (input.isConnected) vozBuscar(btn); }, 350); } };
   try { rec.start(); } catch (e) { btn.classList.remove('on'); }
 }
 
@@ -10828,7 +10826,7 @@ ${nota()}
         const d = await call('list', { e: 'Productos', g: 0, f: {}, q: '', s: 'vendidos', d: -1, n: 24, p: 1 });
         const ps = toObjs(d).recs.filter(p => safeUrl(p.imagen || p.imagen_url));
         ps.forEach(p => { V6.prods[p.id] = p; });
-        return { demo: true, vids: ps.map(p => ({ id: 'p-' + p.id, img: safeUrl(p.imagen || p.imagen_url), tienda_id: p.tienda_id, tienda_nombre: p.tienda_id__n || '', producto_id: p.id, producto_nombre: p.nombre, precio: p.precio, descripcion: '' })) };
+        return { demo: true, vids: ps.map(p => ({ id: 'p-' + p.id, img: safeUrl(p.imagen || p.imagen_url), tienda_id: p.tienda_id, tienda_nombre: p.tienda_id__n || '', tienda_logo: p.tienda_logo || '', producto_id: p.id, producto_nombre: p.nombre, precio: p.precio, descripcion: '' })) };
       } catch (e) { return { vids: [], demo: true }; }
     }
     async function vista(main, desdeId) {
