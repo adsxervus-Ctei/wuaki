@@ -169,9 +169,9 @@ var WK_CFG_DEFECTO = {
   OPERADOR_CORREO: 'prod.axv@gmail.com',
   OPERADOR_CORREO_DATOS: 'prod.axv@gmail.com',
   OPERADOR_TELEFONO: '333 601 7008',
-  LEGAL_VERSION: '2026-12-21',
+  LEGAL_VERSION: '2026-12-27',
   LEGAL_NOTA: 'Los negocios, productos, precios y pedidos son de ejemplo. Lo que escribas aquí se guarda solo en tu navegador: no se envía a un servidor. No uses datos reales.',
-  TARIFA_MENSUAL: 'en cabecera municipal: Vitrina $26.900, Negocio $44.900 y Negocio + Factura desde $64.900 al mes; en zona rural: $19.900, $33.900 y desde $48.900; en zona urbana: $33.900, $55.900 y Negocio + Factura a consultar',
+  TARIFA_MENSUAL: 'en cabecera municipal: Vitrina $22.900, Negocio $39.900 y Negocio + Factura desde $64.900 al mes; en zona rural: $16.900, $29.900 y desde $48.900; en zona urbana: $28.900, $49.900 y Negocio + Factura a consultar',
   PQR_PLAZO_DIAS: '15',
   MOSTRAR_DEMO: 'NO',
   PALABRAS_LICOR: 'cerveza,aguardiente,ron,whisky,whiskey,vodka,tequila,vino,licor,champaña,champagne,brandy,ginebra,gin,anisado,sangría,sangria,michelada,guaro,pola,six pack,sixpack,águila,aguila,poker,club colombia,costeña,costenita,old parr,buchanan,medellín añejo,tres esquinas,antioqueño',
@@ -2749,8 +2749,8 @@ var WK_HOJAS_V68 = {
   WK_VentasCid: ['cid', 'tienda_id', 'venta_id', 'numero', 'fecha_local', 'sincronizado', 'usuario']
 };
 var WK_CFG_V68 = {
-  PLAN_VITRINA_PRECIO: '$26.900',   // cabecera municipal, mensual. Texto libre. Vacío = "Pregunta por el precio"
-  PLAN_NEGOCIO_PRECIO: '$44.900',
+  PLAN_VITRINA_PRECIO: '$22.900',   // cabecera municipal, mensual. Texto libre. Vacío = "Pregunta por el precio"
+  PLAN_NEGOCIO_PRECIO: '$39.900',
   PLAN_FACTURA_PRECIO: 'desde $64.900',
   PLANES_PRUEBA_DIAS: '15',         // días de prueba gratis
   PLANES_NOTA: 'Sin cobro automático al terminar la prueba.',
@@ -3044,22 +3044,22 @@ var WK610_PLANES = ['vitrina', 'negocio', 'factura'];
 var WK610_ZONAS = ['rural', 'cabecera', 'urbana'];
 var WK_CFG_V610 = {
   // mensual por zona (la cabecera usa PLAN_*_PRECIO)
-  PLAN_VITRINA_RURAL: '$19.900', PLAN_NEGOCIO_RURAL: '$33.900', PLAN_FACTURA_RURAL: 'desde $48.900',
-  PLAN_VITRINA_URBANA: '$33.900', PLAN_NEGOCIO_URBANA: '$55.900', PLAN_FACTURA_URBANA: 'A consultar',
+  PLAN_VITRINA_RURAL: '$16.900', PLAN_NEGOCIO_RURAL: '$29.900', PLAN_FACTURA_RURAL: 'desde $48.900',
+  PLAN_VITRINA_URBANA: '$28.900', PLAN_NEGOCIO_URBANA: '$49.900', PLAN_FACTURA_URBANA: 'A consultar',
   // anual: 12 meses por el precio de 10
-  PLAN_VITRINA_ANUAL: '$269.000', PLAN_NEGOCIO_ANUAL: '$449.000', PLAN_FACTURA_ANUAL: 'desde $649.000',
-  PLAN_VITRINA_ANUAL_RURAL: '$199.000', PLAN_NEGOCIO_ANUAL_RURAL: '$339.000', PLAN_FACTURA_ANUAL_RURAL: 'desde $489.000',
-  PLAN_VITRINA_ANUAL_URBANA: '$339.000', PLAN_NEGOCIO_ANUAL_URBANA: '$559.000', PLAN_FACTURA_ANUAL_URBANA: 'A consultar',
+  PLAN_VITRINA_ANUAL: '$229.000', PLAN_NEGOCIO_ANUAL: '$399.000', PLAN_FACTURA_ANUAL: 'desde $649.000',
+  PLAN_VITRINA_ANUAL_RURAL: '$169.000', PLAN_NEGOCIO_ANUAL_RURAL: '$299.000', PLAN_FACTURA_ANUAL_RURAL: 'desde $489.000',
+  PLAN_VITRINA_ANUAL_URBANA: '$289.000', PLAN_NEGOCIO_ANUAL_URBANA: '$499.000', PLAN_FACTURA_ANUAL_URBANA: 'A consultar',
   // 3 meses (5 % menos) y 6 meses (10 % menos)
-  PLAN_VITRINA_TRIMESTRE: '$76.500', PLAN_NEGOCIO_TRIMESTRE: '$127.900', PLAN_FACTURA_TRIMESTRE: 'desde $184.900', PLAN_VITRINA_SEMESTRE: '$145.000', PLAN_NEGOCIO_SEMESTRE: '$242.000', PLAN_FACTURA_SEMESTRE: 'desde $350.000',
-  PLAN_VITRINA_TRIMESTRE_RURAL: '$56.500', PLAN_NEGOCIO_TRIMESTRE_RURAL: '$96.500', PLAN_FACTURA_TRIMESTRE_RURAL: 'desde $139.000', PLAN_VITRINA_SEMESTRE_RURAL: '$107.000', PLAN_NEGOCIO_SEMESTRE_RURAL: '$183.000', PLAN_FACTURA_SEMESTRE_RURAL: 'desde $264.000',
-  PLAN_VITRINA_TRIMESTRE_URBANA: '$96.500', PLAN_NEGOCIO_TRIMESTRE_URBANA: '$159.000', PLAN_FACTURA_TRIMESTRE_URBANA: 'A consultar', PLAN_VITRINA_SEMESTRE_URBANA: '$183.000', PLAN_NEGOCIO_SEMESTRE_URBANA: '$301.000', PLAN_FACTURA_SEMESTRE_URBANA: 'A consultar',
+  PLAN_VITRINA_TRIMESTRE: '$64.900', PLAN_NEGOCIO_TRIMESTRE: '$113.500', PLAN_FACTURA_TRIMESTRE: 'desde $184.900', PLAN_VITRINA_SEMESTRE: '$123.000', PLAN_NEGOCIO_SEMESTRE: '$215.000', PLAN_FACTURA_SEMESTRE: 'desde $350.000',
+  PLAN_VITRINA_TRIMESTRE_RURAL: '$48.000', PLAN_NEGOCIO_TRIMESTRE_RURAL: '$85.000', PLAN_FACTURA_TRIMESTRE_RURAL: 'desde $139.000', PLAN_VITRINA_SEMESTRE_RURAL: '$91.000', PLAN_NEGOCIO_SEMESTRE_RURAL: '$161.000', PLAN_FACTURA_SEMESTRE_RURAL: 'desde $264.000',
+  PLAN_VITRINA_TRIMESTRE_URBANA: '$82.000', PLAN_NEGOCIO_TRIMESTRE_URBANA: '$142.000', PLAN_FACTURA_TRIMESTRE_URBANA: 'A consultar', PLAN_VITRINA_SEMESTRE_URBANA: '$156.000', PLAN_NEGOCIO_SEMESTRE_URBANA: '$269.000', PLAN_FACTURA_SEMESTRE_URBANA: 'A consultar',
   // precio fundador (los primeros negocios, durante unos meses). Vacío = no aplica en esa zona
   FUNDADOR_ACTIVO: 'SI', FUNDADOR_CUPO: '50', FUNDADOR_MESES: '12',
   // saludo de Wuaki: tres (por defecto), tilde o grave
   WUAKI_SALUDO: 'tres',
-  FUNDADOR_VITRINA: '$24.900', FUNDADOR_NEGOCIO: '$42.900',
-  FUNDADOR_VITRINA_RURAL: '$17.400', FUNDADOR_NEGOCIO_RURAL: '$29.900',
+  FUNDADOR_VITRINA: '$19.900', FUNDADOR_NEGOCIO: '$34.900',
+  FUNDADOR_VITRINA_RURAL: '$14.900', FUNDADOR_NEGOCIO_RURAL: '$25.900',
   FUNDADOR_VITRINA_URBANA: '', FUNDADOR_NEGOCIO_URBANA: ''
 };
 function wk610Plan_(tid) {

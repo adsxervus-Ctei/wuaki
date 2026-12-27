@@ -141,22 +141,22 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
     ['tok-esp-dueno', 'Gloria', 'Dueña de la droguería · 2 sedes', '#/panel'],
     ['tok-esp-caja', 'Sofía', 'Cajera · Sede Centro', '#/wk-tablero'],
     ['tok-esp-flores', 'Andrés', 'Adm. Sede Las Flores', '#/panel'],
-    ['tok-billar', 'Don Cano', 'Billares Donde Kno', '#/wk-tablero'],
-    ['tok-rancho', 'Don Efraín', 'Rancho Costeño', '#/wk-tablero'],
-    ['tok-esquina', 'Yesenia', 'Comidas rápidas', '#/wk-tablero'],
-    ['tok-friorico', 'Camila', 'La Estación', '#/panel'],
-    ['tok-piston', 'Mauricio Cerpa', 'Repuestos y taller', '#/panel'],
-    ['tok-chepe', 'Chepe', 'Tienda de barrio', '#/wk-tablero'],
-    ['tok-vibe', 'Sebastián', 'Vibes Mobile · celulares', '#/wk-tablero'],
-    ['tok-cosecha', 'Don Hernando', 'Súper Fruver · plan Vitrina', '#/planes'],
+    ['tok-billar', 'Don Cano', 'Dueño', '#/wk-tablero'],
+    ['tok-rancho', 'Don Efraín', 'Dueño', '#/wk-tablero'],
+    ['tok-esquina', 'Yesenia', 'Dueña', '#/wk-tablero'],
+    ['tok-friorico', 'Camila', 'Dueña', '#/panel'],
+    ['tok-piston', 'Mauricio Cerpa', 'Dueño', '#/panel'],
+    ['tok-chepe', 'Chepe', 'Dueño', '#/wk-tablero'],
+    ['tok-vibe', 'Sebastián', 'Dueño', '#/wk-tablero'],
+    ['tok-cosecha', 'Don Hernando', 'Dueño · plan Vitrina', '#/planes'],
     ['tok-mesero', 'Rosa', 'Mesera · Rancho Costeño', '#/mesero'],
     ['tok-mesera-billar', 'Kelly', 'Mesera · Billares Donde Kno', '#/mesero'],
     ['tok-campana-1', 'Laura (ejemplo)', 'Campaña · Alcaldía', '#/campana'],
     ['tok-campana-2', 'Andrés (ejemplo)', 'Campaña · Concejo', '#/campana'],
-    ['', 'Cocina y barra', 'Rancho Costeño · pantalla', '#/cocina/COC-4K7P'],
-    ['', 'Cocina', 'Comidas rápidas · pantalla', '#/cocina/COC-9X2M'],
-    ['', 'Alistamiento', 'Droguería La Esperanza · pantalla', '#/cocina/ALI-7D3Q'],
-    ['', 'Taller', 'El Pistón · pantalla de trabajos', '#/cocina/TAL-5P8M'],
+    ['', 'Cocina y barra', 'Pantalla de pedidos', '#/cocina/COC-4K7P'],
+    ['', 'Cocina', 'Pantalla de pedidos', '#/cocina/COC-9X2M'],
+    ['', 'Alistamiento', 'Pantalla de pedidos', '#/cocina/ALI-7D3Q'],
+    ['', 'Taller', 'Pantalla de trabajos', '#/cocina/TAL-5P8M'],
     ['tok-admin', 'Jorge · Equipo Wuaki', 'Superadministrador', '#/panel'],
     ['tok-gestor', 'Marcela', 'Administradora de la plataforma', '#/panel'],
     ['#', "Aguas del Rocío"],
@@ -260,6 +260,62 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
     if (tokActual() !== t) { ls.set('mt_tok', t); location.reload(); }
   };
 
+  /* ---------- 6.24: los ejemplos, de la A a la Z por tipo de negocio ---------- */
+  const TIPOS = [
+    ['Academia de música y danza', 'Tambor y Río', 'tok-tambor tok-tambor-prof', 'tambora percusion canto baile clases cultura'],
+    ['Academia de producción audiovisual', 'Cuatro Artes', 'tok-artes tok-artes-prof', 'video foto camara clases'],
+    ['Agua en bolsa', 'Aguas del Rocío', 'tok-agua tok-agua-adm tok-agua-planta tok-agua-caja tok-agua-domi #/cocina/ALI-2A6G', 'planta paca botellon reparto'],
+    ['Barbería y peluquería', 'Navaja & Peine', 'tok-navaja tok-navaja-2', 'corte barba cabello salon belleza estilista cita'],
+    ['Bebés, niñas y niños', 'Pasitos', 'tok-pasitos tok-pasitos-2', 'ropa infantil'],
+    ['Bebidas y malteadas', 'La Estación', 'tok-friorico', 'jugos batidos frappe licor coctel heladeria'],
+    ['Billar', 'Billares Donde Kno', 'tok-billar tok-mesera-billar', 'cantina pool mesa cerveza bar tres bandas'],
+    ['Bisutería y artesanías', 'Manos de Loba', 'tok-manos tok-manos-2', 'manillas collares aretes accesorios'],
+    ['Calzado', 'Paso Firme', 'tok-firme tok-firme-2', 'zapatos tenis sandalias zapateria'],
+    ['Carga por el río', 'El Baluarte', 'tok-carga tok-carga-2', 'lancha chalupa bulto transporte flete el banco'],
+    ['Carnicería', 'La Novilla', 'tok-novilla tok-novilla-2', 'carne res cerdo pollo famas'],
+    ['Carpintería y muebles', 'Maderas del Río', 'tok-maderas tok-maderas-2', 'madera closet repisas ebanisteria'],
+    ['Celulares y accesorios', 'Vibes Mobile', 'tok-vibe', 'telefono pantalla audifonos reparacion tecnologia'],
+    ['Chorizos y asados', 'El Brasero', 'tok-brasero tok-brasero-2', 'comida parrilla carbon'],
+    ['Clases de sistemas', 'ProfeSistemas', 'tok-profe', 'curso excel computador ofimatica profesor'],
+    ['Comidas rápidas', 'La Esquina del Sabor', 'tok-esquina #/cocina/COC-9X2M', 'hamburguesa perro salchipapa restaurante'],
+    ['Droguería', 'La Esperanza', 'tok-esp-dueno tok-esp-caja tok-esp-flores #/cocina/ALI-7D3Q', 'farmacia medicamentos remedios salud'],
+    ['Electricidad y aires', 'Iron Volt', 'tok-volt tok-volt-2', 'electricista aire acondicionado nevera refrigeracion elevador voltaje'],
+    ['Ferretería', 'El Yunque', 'tok-yunque tok-yunque-2', 'herramientas pintura cemento construccion'],
+    ['Frutas y verduras', 'Súper Fruver', 'tok-cosecha', 'fruver mercado plan vitrina'],
+    ['Gimnasio', 'Fuerza Ribereña', 'tok-gym tok-gym-prof', 'pesas rumba entrenador deporte'],
+    ['Hotel y hospedaje', 'Posada La Atarraya', 'tok-posada tok-posada-2', 'habitacion posada noche'],
+    ['Panadería', 'Trigo y Río', 'tok-trigo tok-trigo-2', 'pan pasteleria torta'],
+    ['Papelería e impresiones', 'El Tablero', 'tok-tablero tok-tablero-2', 'copias cuadernos colores internet'],
+    ['Patinaje', 'Patinaje Sobre Ruedas', 'tok-ruedas tok-ruedas-prof tok-ruedas-caja', 'escuela deporte patines clases'],
+    ['Refuerzo escolar', 'Seño Luz', 'tok-luz', 'tareas clases profesora matematicas lectura'],
+    ['Restaurante', 'Rancho Costeño', 'tok-rancho tok-mesero #/cocina/COC-4K7P', 'comida almuerzo mojarra sancocho mesero cocina'],
+    ['Ropa', 'Clóset Caribe', 'tok-closet tok-closet-2', 'moda jean camisa boutique almacen'],
+    ['Soporte técnico de computadores', 'TecniSistemas Loba', 'tok-tecni tok-tecni-2', 'portatil impresora reparacion tecnico'],
+    ['Taller de motos y repuestos', 'El Pistón', 'tok-piston #/cocina/TAL-5P8M', 'taller moto mecanico mecanica llantas aceite'],
+    ['Tienda de barrio', 'Donde Chepe', 'tok-chepe', 'mercado viveres abarrotes granero'],
+    ['Venta a crédito', 'Casa Cumplida', 'tok-casa tok-casa-cob', 'cobrador cuotas cobijas ollas hogar'],
+    ['Viajes', 'Vía Loba', 'tok-via tok-via-2', 'bus pasajes transporte barranquilla puestos']];
+  const APARTE = [['Junta de Acción Comunal', 'Perfiles de ejemplo', /^tok-jac/, 'jac presidente corregimiento comunidad'], ['Campañas políticas', 'Perfiles de ejemplo', /^tok-campana/, 'candidato alcaldia concejo'], ['Equipo de Wuaki', 'Administración', /^tok-(admin|gestor)$/, 'superadministrador plataforma']];
+  const plano = x => String(x || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase();
+  const ic6 = () => '<svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="6.5"/><path d="M16 16l5 5"/></svg>';
+  function gruposP() {
+    const id = p => p[0] || p[3], q = P.map((p, i) => ({ p, i })).filter(x => x.p[0] !== '#'), usa = new Set(), G = [];
+    const toma = (l, t, n, k) => { l.forEach(x => usa.add(x.i)); if (l.length) G.push({ t, n, k, l }); };
+    toma(q.filter(x => ['#/', 'tok-cli', 'tok-domi'].includes(id(x.p))), 'Comprar y repartir', 'Visitante, cliente y domiciliario', 'comprador domicilio mototaxi');
+    TIPOS.slice().sort((a, b) => a[0].localeCompare(b[0], 'es')).forEach(g => { const c = g[2].split(' '); toma(c.map(k => q.find(x => id(x.p) === k)).filter(Boolean), g[0], g[1], g[3]); });
+    APARTE.forEach(g => toma(q.filter(x => g[2].test(id(x.p))), g[0], g[1], g[3]));
+    toma(q.filter(x => !usa.has(x.i)), 'Otros', '', ''); return G;
+  }
+  function listaP(pAct, t) {
+    const on = p => p[0] ? p[0] === pAct : !t && p[3] === '#/';
+    return gruposP().map(g => `<section class="mq-gr" data-k="${plano([g.t, g.n, g.k].concat(g.l.map(x => x.p[1] + ' ' + x.p[2])).join(' ')).replace(/"/g, '')}"><h5 class="mq-g">${g.t}<small>${g.n.replace('&', '&amp;')}</small></h5><div class="mq-ps">${g.l.map(({ p, i }) => `<button class="mq-p ${on(p) ? 'on' : ''}" data-mq-p="${i}"${on(p) ? ' aria-current="true"' : ''}><b>${p[1]}</b><small>${p[2]}</small>${on(p) ? '<em>Estás aquí</em>' : ''}</button>`).join('')}</div></section>`).join('');
+  }
+  document.addEventListener('input', e => {
+    if (e.target.id !== 'mqBus') return; const q = plano(e.target.value).split(/\s+/).filter(w => w.length > 1 && !/^(de|la|el|los|las|y|un|una|en)$/.test(w)).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w); let n = 0;
+    const L = [...document.querySelectorAll('.mq-gr')], pal = g => g.dataset.k.split(/[^a-z0-9ñ]+/).map(w => w.length > 4 ? w.replace(/(es|s)$/, '') : w), ex = L.filter(g => q.every(w => pal(g).includes(w))), ver = q.length && ex.length ? ex : L.filter(g => q.every(w => g.dataset.k.includes(w)));
+    L.forEach(g => { g.hidden = !ver.includes(g); }); n = ver.length; document.getElementById('mqNada').hidden = n > 0;
+  });
+
   /* ---------- botón y panel ---------- */
   function hoja() {
     cerrarHoja();
@@ -269,7 +325,8 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
       <h3><b>W</b> Maqueta de prueba<button class="mq-x" data-mq-cerrar aria-label="Cerrar">×</button></h3>
       <p class="mq-n">Datos de ejemplo. Nada se guarda en el servidor real. Lo que hagas (pedidos, partidas, domicilios) se queda en este navegador para que puedas cambiar de persona y seguir el recorrido.</p>
       <h4>Entrar como</h4>
-      <div class="mq-ps">${P.map((p, i) => p[0] === '#' ? `</div><h5 class="mq-g">${p[1]}</h5><div class="mq-ps">` : `<button class="mq-p ${p[0] === pAct || (!p[0] && !t) ? 'on' : ''}" data-mq-p="${i}"><b>${p[1]}</b><small>${p[2]}</small></button>`).join('')}</div>
+      <label class="mq-bus">${ic6('search')}<input type="search" id="mqBus" autocomplete="off" placeholder="Busca: taller de moto, droguería…" aria-label="Buscar un tipo de negocio"></label>
+      <div id="mqLis">${listaP(pAct, t)}</div><p class="mq-n mq-nada" id="mqNada" hidden>No hay un ejemplo con ese nombre. Prueba con otra palabra, como «comida» o «ropa».</p>
       ${staff ? `<h4>Conexión (el bombillo)</h4>
       <div class="mq-fila"><button class="mq-b ${R.estado === 'ok' ? 'on' : ''}" data-mq-red="ok"><i style="background:#22C55E"></i>En línea</button><button class="mq-b ${R.estado === 'ines' ? 'on' : ''}" data-mq-red="ines"><i style="background:#F59E0B"></i>Volvió la señal</button><button class="mq-b ${R.estado === 'sin' ? 'on' : ''}" data-mq-red="sin"><i style="background:#EF4444"></i>Sin señal</button></div>
       <p class="mq-n" style="margin-top:8px">Sin señal puedes seguir vendiendo en la caja: cada venta queda "por subir". Con "Volvió la señal" se suben y el bombillo pasa a verde.</p>
@@ -278,7 +335,7 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
       <div class="mq-fila"><button class="mq-b" data-mq-reset>Borrar pedidos y partidas de prueba</button></div>
       <h4>Pantalla de inicio</h4>
       <div class="mq-fila" style="margin-top:10px"><button class="mq-b on" data-mq-inicio>Ver la pantalla de inicio</button></div>
-      <p class="mq-pie">Wuaki 6.22 · Maqueta de prueba, diciembre de 2026</p></div>`);
+      <p class="mq-pie">Wuaki 6.24 · Maqueta de prueba, diciembre de 2026</p></div>`);
   }
   function cerrarHoja() { document.querySelectorAll('.mq-fondo,.mq-hoja').forEach(x => x.remove()); }
   document.addEventListener('click', e => {
@@ -3608,7 +3665,7 @@ html.wk-oscuro :is(.w68-btns button:hover:not([disabled])){border-color:#3F6B0A}
 <header class="hd" id="hd">
   <div class="top"><div class="wrapw top-in">
     <button class="icon-btn" id="btnMenu" data-act="menu" aria-label="Abrir menú"><svg class="ic" aria-hidden="true"><use href="#i-menu"/></svg></button>
-    <a class="brand" href="#/" id="brand" aria-label="Ir al inicio"><span class="logo" id="brandLogo"><svg class="ic" aria-hidden="true"><use href="#i-store"/></svg></span><span class="b-t"><b id="brandName">Mi Tienda</b><small id="brandTag"></small></span></a>
+    <a class="brand" href="#/" id="brand" aria-label="Ir al inicio"><span class="logo wk" id="brandLogo"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18 L21 47 L32 25 L43 47 L54 18"/><circle cx="32" cy="54" r="4"/></svg></span><span class="b-t"><b id="brandName">Wuaki</b><small id="brandTag"></small></span></a>
     <form class="search" id="topSearch" role="search"><select id="qCat" aria-label="Categoría"><option value="">Todas las categorías</option></select><label class="sr" for="q">Buscar</label><input id="q" type="search" placeholder="Buscar productos, tiendas y más…" autocomplete="off" enterkeyhint="search"><button class="mic" type="button" data-act="voz" aria-label="Buscar por voz" title="Buscar por voz"><svg class="ic" aria-hidden="true"><use href="#i-mic"/></svg></button><button class="sbtn" type="submit" aria-label="Buscar"><svg class="ic" aria-hidden="true"><use href="#i-search"/></svg></button></form>
     <div class="tact">
       <a class="btn sm panel-l hide" id="btnPanel" href="#/panel"><svg class="ic sm" aria-hidden="true"><use href="#i-chart"/></svg><span>Mi panel</span></a>
@@ -4047,7 +4104,7 @@ function renderShell() {
     + (S.user ? `<div class="sep"></div><a href="#" data-act="logout">${ic('logout')}<span>Cerrar sesión</span></a>` : '');
   const nav = items.filter(i => i[0] !== '-');
   const shown = nav.length > 5 ? nav.slice(0, 4) : nav;
-  $('#bnav').innerHTML = shown.map(i => `<a href="#/${i[0]}" data-r="${i[0]}">${ic(i[1])}<span>${esc(i[2])}</span></a>`).join('')
+  $('#bnav').innerHTML = shown.map(i => `<a href="#/${i[0]}" data-r="${i[0]}">${ic(i[1])}<span>${esc({ taller: 'Reparar', 'wk-tablero': 'Tablero' }[i[0]] || i[2])}</span></a>`).join('')
     + (nav.length > 5 ? `<button type="button" data-act="mas" id="bnMas" aria-expanded="false" aria-controls="bsheet">${ic('menu')}<span>Más</span></button>` : '');
   S.masItems = nav.length > 5 ? nav.slice(4) : [];
   closeMas();
@@ -4456,7 +4513,7 @@ function vVender(main) {
   const name = S.cfg.APP_NOMBRE || 'Wuaki'; const sup = wa(S.cfg.WHATSAPP_SOPORTE, 'Hola, quiero registrar mi negocio en ' + name);
   const abierta = String(S.cfg.SOLICITUD_TIENDA || '').toUpperCase() === 'SI';
   const steps = [['file', 'Envía tu solicitud', 'Llena los datos de tu negocio en 2 minutos.'], ['check', 'Te activamos', 'Revisamos y activamos tu vitrina.'], ['bag', 'Sube tus productos', 'Fotos, precios, inventario y ofertas desde tu celular.'], ['moto', 'Recibe pedidos', 'Te avisamos al instante; tú o un domiciliario entregan.']];
-  const perks = [['chart', 'Panel de venta y posventa', 'Ventas del día, pedidos por estado, clientes y lo más vendido.'], ['layers', 'Inventario organizado', 'Productos, existencias y alertas de inventario bajo según tu negocio.'], ['percent', 'Cupones y ofertas', 'Emite cupones y aparece en Súper ofertas; avisamos a todo el territorio.'], ['moto', 'Domicilios con mapa', 'Tu domiciliario o los de la plataforma, con seguimiento en vivo.'], ['bell', 'Avisos al instante', 'Cada pedido suena con el tono de Muaka, aunque la app esté cerrada.'], ['star', 'Reseñas de los vecinos', 'Las mejores tiendas salen primero.']];
+  const perks = [['chart', 'Panel de venta y posventa', 'Ventas del día, pedidos por estado, clientes y lo más vendido.'], ['layers', 'Inventario organizado', 'Productos, existencias y alertas de inventario bajo según tu negocio.'], ['percent', 'Cupones y ofertas', 'Emite cupones y aparece en Súper ofertas; avisamos a todo el territorio.'], ['moto', 'Domicilios con mapa', 'Tu domiciliario o los de la plataforma, con seguimiento en vivo.'], ['bell', 'Avisos al instante', 'Cada pedido suena con el tono de Wuaki, aunque la app esté cerrada.'], ['star', 'Reseñas de los vecinos', 'Las mejores tiendas salen primero.']];
   const servs = [['headset', 'Soporte técnico', 'Te acompañamos para montar y mantener tu tienda.'], ['file', 'Gestión de base de datos', 'Tus productos, clientes y ventas ordenados y respaldados.'], ['trend', 'Marketing digital', 'Campañas, contenidos y presencia en redes sociales.'], ['store', 'Vitrina 24/7', 'Tus clientes te encuentran y piden a cualquier hora.']];
   main.innerHTML = `<section class="vend-hero"><div class="vh-t"><span class="sl-k">Para negocios</span><h1>Vende en ${esc(name)}</h1><p>Tu vitrina en el celular de todo el territorio. Recibe pedidos, controla tu inventario y llega a más clientes del territorio.</p>
       <div class="row wrap"><button class="btn lime" data-act="vender-go">Registrar mi negocio ${ic('chevr', 'sm')}</button>${sup ? `<a class="btn white" href="${esc(sup)}" target="_blank" rel="noopener">Hablar con un asesor</a>` : ''}</div></div>
@@ -4785,7 +4842,7 @@ function pedCard(o) {
     <div class="ped-foot"><span>${dom ? ic('pin', 'sm') + ' ' + esc(o.direccion || '') + (o.zona_id__n ? ' · ' + esc(o.zona_id__n) : '') : ic('store', 'sm') + ' Recoge en tienda'}</span><b class="tot">${money(o.total)}</b></div>
     ${o.motivo ? `<div class="badge b-err" style="white-space:normal">${esc(o.motivo)}</div>` : ''}
     <div class="actions">${actionsHtml(o)}<button class="btn sm ghost" data-act="ped-open">Detalle</button>
-      ${canContact && o.cliente_tel ? `<a class="btn sm ghost" href="${esc(wa(o.cliente_tel, 'Hola ' + o.cliente_nombre + ', te escribo por tu pedido ' + o.codigo))}" target="_blank" rel="noopener" aria-label="WhatsApp al cliente">${ic('chat', 'sm')}</a>` : ''}
+      ${canContact && o.cliente_tel ? `<a class="btn sm ghost" href="${esc(wa(o.cliente_tel, waPed(o)))}" target="_blank" rel="noopener" aria-label="WhatsApp al cliente">${ic('chat', 'sm')}</a>` : ''}
     </div></article>`;
 }
 const PED_TABS = [['pendiente', 'Nuevos', 'pendiente'], ['proceso', 'En proceso', 'aceptado,preparando'], ['listo', 'Listos', 'listo'], ['camino', 'En camino', 'en_camino'], ['ok', 'Entregados', 'entregado'], ['x', 'Cancelados', 'cancelado,rechazado'], ['all', 'Todos', '']];
@@ -4839,6 +4896,13 @@ function entregasCfg(v) {
   }[v];
   return Object.assign({ e: 'Pedidos', skel: 'ped', render: pedCard }, cfg);
 }
+/* 6.24: el mensaje sale escrito; quien atiende solo toca Enviar */
+function waPed(o) {
+  const n = String(o.cliente_nombre || '').split(' ')[0], t = o.tienda_nombre || 'el negocio', dom = o.tipo_entrega === 'domicilio', it = parseJ(o.items, []), yo = role() === 'repartidor';
+  const que = it.length ? `\n${it.slice(0, 5).map(i => `• ${i[3]} × ${i[1]}`).join('\n')}${it.length > 5 ? `\n• y ${it.length - 5} más` : ''}\nTotal: ${money(o.total)}` : '';
+  const m = { pendiente: `recibimos tu pedido *${o.codigo}* en ${t}. Ya te confirmamos.`, aceptado: `tu pedido *${o.codigo}* en ${t} está confirmado.${que}`, preparando: `ya estamos preparando tu pedido *${o.codigo}* en ${t}.`, listo: dom ? `tu pedido *${o.codigo}* de ${t} está listo y pronto sale para tu casa.` : `tu pedido *${o.codigo}* está listo. Puedes recogerlo en ${t}.`, en_camino: yo ? `soy ${(S.user && S.user.nombre || '').split(' ')[0]}. Voy en camino con tu pedido *${o.codigo}* de ${t}.` : `tu pedido *${o.codigo}* de ${t} ya va en camino${o.repartidor_nombre ? ' con ' + o.repartidor_nombre : ''}.`, entregado: `gracias por tu compra en ${t}. Cuéntanos cómo te fue con el pedido *${o.codigo}*.` }[o.estado] || `te escribo de ${t} por tu pedido *${o.codigo}*.`;
+  return `Hola, ${n}: ${m}` + (['cancelado', 'rechazado'].includes(o.estado) ? '' : `\nSíguelo aquí: ${location.origin + location.pathname}#/p/${o.id}`);
+}
 async function openPedido(id) {
   const box = openModal(mHead('Pedido', 'package') + `<div class="mb"><div class="skel" style="height:300px"></div></div>`, { wide: true });
   let o;
@@ -4862,7 +4926,7 @@ function renderPedido(box, o) {
       <div class="card pad" style="box-shadow:none"><small class="mut">${dom ? 'Entrega a domicilio' : 'Recoge en tienda'}</small><div><b>${esc(o.cliente_nombre)}</b></div>
         ${dom ? `<div style="font-size:13px">${esc(o.direccion)}${o.zona_id__n ? ' · ' + esc(o.zona_id__n) : ''}</div>` : ''}
         <div class="row wrap" style="margin-top:6px;gap:6px">
-          ${staff && o.cliente_tel ? `<a class="btn sm" href="${esc(wa(o.cliente_tel, 'Hola, te escribo por el pedido ' + o.codigo))}" target="_blank" rel="noopener">${ic('chat', 'sm')} WhatsApp</a><a class="btn sm" href="tel:${esc(o.cliente_tel)}">${ic('phone', 'sm')} Llamar</a>` : ''}
+          ${staff && o.cliente_tel ? `<a class="btn sm" href="${esc(wa(o.cliente_tel, waPed(o)))}" target="_blank" rel="noopener">${ic('chat', 'sm')} Avisar por WhatsApp</a><a class="btn sm" href="tel:${esc(o.cliente_tel)}">${ic('phone', 'sm')} Llamar</a>` : ''}
           ${staff && dom && o.direccion ? `<a class="btn sm" href="${esc(mapUrl(o.direccion + ' ' + (o.zona_id__n || '')))}" target="_blank" rel="noopener">${ic('map', 'sm')} Mapa</a>` : ''}
         </div></div>
     </div>
@@ -5667,7 +5731,7 @@ function avisar(list) {
   const n = list[0]; const ped = list.some(esPedidoN); const mas = list.length > 1 ? ' · y ' + (list.length - 1) + ' más' : '';
   const ti = TONOS[n.tipo] ? n.tipo : '';
   popup({ type: ped ? 'ped' : 'info', title: n.titulo + mas, msg: n.mensaje, sound: ped ? 'pedido' : (ti || 'aviso'), stay: ped ? 0 : 6000,
-    action: { label: ped ? 'Ver pedido' : 'Ver', fn: () => abrirNotif(n) } });
+    action: { label: ped ? 'Ver pedido' : /^(PED-|pd\d)/.test(String(n.ref || '')) ? 'Seguir mi pedido' : 'Ver', fn: () => abrirNotif(n) } });
   if (document.hidden && 'Notification' in window && Notification.permission === 'granted' && !PUSH.tok) {
     try { new Notification(n.titulo, { body: n.mensaje, icon: 'icon-192.png', tag: n.ref || n.id }); } catch (e) { /* sin notificación del sistema */ }
   }
@@ -7221,7 +7285,7 @@ function splashDebe() {
 /** Foto de bienvenida: la de Configuración; mientras carga, la última usada; y si no hay, inicio.jpg de la misma carpeta. */
 function splashImg() {
   let u = safeUrl((S.cfg || {}).INICIO_IMAGEN) || store.get('spimg') || '';
-  if (!u && !IN_GAS) u = mediaUrl(matchMedia('(min-width:900px) and (orientation:landscape)').matches ? 'inicio-pc.jpg' : 'inicio.jpg');
+  if (!u && !IN_GAS) u = mediaUrl(matchMedia('(min-aspect-ratio:3/2)').matches ? 'portada-pc.jpg' : 'portada.jpg');
   return u;
 }
 const absUrl = u => { try { return new URL(u, location.href).href; } catch (e) { return u; } };
@@ -8514,7 +8578,7 @@ ${nota()}
   const WK = S.wk = S.wk || {};
   WK.cfg = WK.cfg || {}; WK.reglas = WK.reglas || {}; WK.on = false;
   const DEF = {
-    LEGAL_VERSION: '2026-12-21', PQR_PLAZO_DIAS: '15', MOSTRAR_DEMO: 'NO',
+    LEGAL_VERSION: '2026-12-27', PQR_PLAZO_DIAS: '15', MOSTRAR_DEMO: 'NO',
     OPERADOR_CORREO: 'prod.axv@gmail.com', OPERADOR_CORREO_DATOS: 'prod.axv@gmail.com', OPERADOR_MUNICIPIO: 'San Martín de Loba, Bolívar', OPERADOR_TIPO: 'NATURAL', OPERADOR_RAZON_SOCIAL: 'Rosembergth Castro Cervantes', OPERADOR_TELEFONO: '333 601 7008',
     TARIFA_MENSUAL: 'La que se acuerde por escrito con cada negocio',
     PALABRAS_LICOR: 'cerveza,aguardiente,ron,whisky,whiskey,vodka,tequila,vino,licor,champaña,champagne,brandy,ginebra,gin,anisado,sangría,sangria,michelada,guaro,pola,six pack,sixpack,águila,aguila,poker,club colombia,costeña,costenita,old parr,buchanan,medellín añejo,tres esquinas,antioqueño',
@@ -10849,7 +10913,7 @@ ${nota()}
       clearTimeout(F.lento);
       if (!vids.length) {
         const w = $('.wk6-feed-w'); if (w) w.classList.add('vacio');
-        sc.innerHTML = `<div class="wk6-vacio"><span class="wk6-vm">${WK_MARK}</span><h2>Pronto verás aquí los videos de los negocios de tu territorio</h2>
+        sc.innerHTML = `<div class="wk6-vacio"><span class="wmn-ms">${window.WK_MASCOTA && WK_MASCOTA.svg ? WK_MASCOTA.svg() : WK_MARK}<i class="wmn-gl" style="font-style:normal">¡Ya vienen!</i></span><h2>Pronto verás aquí los videos de los negocios de tu territorio</h2>
           <p>Los negocios están llegando. Mientras tanto, mira lo que ya hay en Explorar.</p>
           <div class="wk6-vb"><a class="btn lime" href="#/">${ic('search', 'sm')} Explorar</a>${role() === 'vendedor' ? '' : `<a class="btn wk6-vb2" href="#/vender">${ic('store', 'sm')} Registra tu negocio</a>`}</div>
           ${role() === 'vendedor' ? `<p class="wk6-vt">Tu negocio puede ser el primero: sube un video en <a href="#/wk-videos">Videos de productos</a>.</p>` : ''}</div>`;
@@ -11105,7 +11169,7 @@ ${nota()}
     const box = openModal(mHead('Subir video de producto', 'video') + `<div class="mb stack">
       <div class="fld"><label for="w6P">Producto que muestra el video</label><select id="w6P"><option value="">Selecciona…</option>${prods.map(p => `<option value="${esc(p.id)}">${esc(p.nombre)} · ${pesos(p.precio)}</option>`).join('')}</select><small class="hint">El precio lo toma la app de la ficha del producto, nunca del video.</small></div>
       <div class="fld"><label>Video <span class="req">*</span></label><div class="row wrap" style="gap:8px"><label class="btn">${ic('film', 'sm')} Elegir video<input type="file" accept="video/mp4,video/webm,video/quicktime" class="hide" id="w6F"></label><label class="btn">${ic('camera', 'sm')} Grabar<input type="file" accept="video/*" capture="environment" class="hide" id="w6G"></label></div>
-        <small class="hint">Vertical, máximo ${d.max_seg} segundos y ${d.max_mb} MB. Muestra el producto real, con buena luz.</small><div id="w6Pr" class="wk6-prog hide"><i></i><span></span></div><div id="w6Pv"></div></div>
+        <small class="hint">Vertical, máximo ${d.max_seg} segundos y ${d.max_mb} MB. Muestra el producto real, con buena luz.</small><div class="wk24-ay">${window.WK24 ? WK24.guia('') : ''}<p><b>Deja los textos dentro del recuadro.</b> Afuera los tapan los botones, el nombre del producto y el precio.</p></div><div id="w6Pr" class="wk6-prog hide"><i></i><span></span></div><div id="w6Pv"></div></div>
       <div class="fld"><label for="w6D">Descripción corta</label><textarea id="w6D" rows="2" maxlength="160" placeholder="Ej: Hamburguesa al carbón con papas, lista en 15 minutos"></textarea></div>
       <label class="wk-ckl"><input type="checkbox" id="w6L18"><span>El video muestra bebidas alcohólicas (se verá solo para mayores de 18).</span></label>
       <label class="wk-ckl"><input type="checkbox" id="w6Ok"><span>Confirmo que el video muestra el producto real y su precio vigente, que tengo permiso de las personas que aparecen y que la música es propia o libre de derechos. <span class="req">*</span></span></label>
@@ -11120,7 +11184,7 @@ ${nota()}
           prog(0, 'Preparando el video… no cierres esta ventana (tarda lo mismo que dura el video)');
           st.listo = await comprimir(f, d.max_seg, p => prog(p, `Preparando el video… ${Math.round(p * 100)} %`));
           prog(1, `Listo: ${Math.round(st.listo.dur)} s · ${(st.listo.blob.size / 1048576).toFixed(1)} MB${st.listo.sinComprimir ? ' (sin comprimir)' : ' (copia liviana)'}`);
-          $('#w6Pv', box).innerHTML = `<img src="${esc(st.listo.portada)}" alt="" style="max-height:200px;border-radius:12px;margin-top:8px">`;
+          if (window.WK24) { const g = $('.wk24-ay', box); if (g) g.innerHTML = WK24.guia(st.listo.portada) + '<p><b>Así se verá en el feed.</b> Si un texto queda fuera del recuadro, muévelo en tu editor y vuelve a subirlo.</p>'; } else $('#w6Pv', box).innerHTML = `<img src="${esc(st.listo.portada)}" alt="" style="max-height:200px;border-radius:12px;margin-top:8px">`;
         } catch (err) { st.listo = null; prog(0, ''); $('#w6Pr', box).classList.add('hide'); toast(err.message, 'err'); }
         finally { go.disabled = false; }
       })();
@@ -11443,7 +11507,7 @@ ${nota()}
       videos: { t: 'Subir videos (negocio)', x: '¡Acción!', r: 'wk-videos', rol: 'jefe', pasos: [
         { r: 'wk-videos', el: () => $('[data-w6=nuevo]'), x: '¡Acción!', t: 'Sube un video', d: 'Máximo 30 segundos, vertical, mostrando el producto real.' },
         { r: 'wk-videos', el: () => $('#w6L'), x: '¡Tic tac!', t: 'Revisión', d: 'El administrador lo revisa. Cuando lo aprueba, sale en el inicio de todos.' },
-        { r: 'wk-videos', el: () => $('#side a[data-r="wk-aliados"]') || $('[data-w6=nuevo]'), x: '¡Brrrum!', t: 'Domiciliarios aliados', d: 'Aprueba a los domiciliarios que trabajan con tu negocio.' }] }
+        { r: 'wk-videos', el: () => (window.WKMN && WKMN.abre('wk-aliados')) || $('[data-w6=nuevo]'), x: '¡Brrrum!', t: 'Domiciliarios aliados', d: 'Aprueba a los domiciliarios que trabajan con tu negocio.' }] }
     };
     const puede = g => !g.rol || (g.rol === 'repartidor' ? role() === 'repartidor' : g.rol === 'billar' ? !!(S.user && S.user.rol === 'vendedor' && S.tienda && S.tienda.rubro === 'Billares') : g.rol === 'jefe' ? (role() === 'vendedor' && jefe()) || esAdm() : true);
     function lista() { return Object.keys(G).filter(k => puede(G[k])).map(k => [k, G[k].t, G[k].x]); }
@@ -14009,7 +14073,7 @@ window.WK_SONIDOS = window.WK_SONIDOS || (() => {
   const MASC = "<svg class=\"masc\" viewBox=\"0 0 56 56\" aria-hidden=\"true\"><g class=\"cuerpo\"><rect x=\"4\" y=\"7\" width=\"48\" height=\"45\" rx=\"16\" fill=\"#C6F432\"/><circle cx=\"45\" cy=\"9\" r=\"4\" fill=\"#16181D\"/><g class=\"ojos\"><g class=\"ojo\"><ellipse class=\"bola\" cx=\"20\" cy=\"28\" rx=\"4.6\" ry=\"6.4\" fill=\"#16181D\"/><circle class=\"brillo\" cx=\"21.6\" cy=\"25.4\" r=\"1.6\" fill=\"#fff\"/></g><g class=\"ojo\"><ellipse class=\"bola\" cx=\"36\" cy=\"28\" rx=\"4.6\" ry=\"6.4\" fill=\"#16181D\"/><circle class=\"brillo\" cx=\"37.6\" cy=\"25.4\" r=\"1.6\" fill=\"#fff\"/></g><path class=\"feliz\" d=\"M15.5 29.5q4.5-5.5 9 0M31.5 29.5q4.5-5.5 9 0\" stroke=\"#16181D\" stroke-width=\"3.2\" fill=\"none\" stroke-linecap=\"round\"/></g><path class=\"boca\" d=\"M23.5 39q4.5 4 9 0\" stroke=\"#16181D\" stroke-width=\"3\" fill=\"none\" stroke-linecap=\"round\"/></g></svg>";
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const masc = (c = '') => MASC.replace('class="masc"', 'class="masc ' + c + '"');
+  const masc = (c = '') => MASC.replace('class="masc"', 'class="masc ' + c + '"'); window.WK_MASCOTA.svg = masc;
   const wi = (n, c = '') => `<svg class="ic ${c}" aria-hidden="true"><use href="#i-wk-${n}"/></svg>`;
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
   const esNegocio = () => typeof staffish === 'function' && staffish();
@@ -16477,7 +16541,7 @@ function escribir(t, n, de) { const nb = String(n || '').split(' · ')[0]; if (!
 
   /* ---------- aviso del pedido: ventana flotante que no mueve la página ---------- */
   let visto = ''; try { visto = sessionStorage.getItem('wk19_av') || ''; } catch (e) { }
-  function aviso(o, txt, masc) { const k = o.id + o.estado + (o.repartidor_id || ''), a = Q('#w612Ban'); if (visto === k) { if (a) a.remove(); return; } if (a && a.dataset.k === k) return; if (a) a.remove(); const cod = o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? o.mq_cod : ''; const d = document.createElement('div'); d.id = 'w612Ban'; d.className = 'av19'; d.dataset.k = k; d.setAttribute('role', 'status'); d.innerHTML = `${masc}<div class="t"><b>${txt}</b><small>${H(o.codigo)} · ${H(o.tienda_nombre)}</small>${cod ? `<p>Código de entrega <span>${H(cod)}</span></p>` : ''}<div><button class="btn lime sm" data-av="ok">Entendido</button><button class="btn sm ghost" data-av="ver">Ver pedido</button></div></div>`; document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; visto = k; try { sessionStorage.setItem('wk19_av', k); } catch (z) { } d.classList.add('va'); setTimeout(() => d.remove(), 220); if (b.dataset.av === 'ver') openPedido(o.id); }; }
+  function aviso(o, txt, masc) { if ([...document.querySelectorAll('.modal,[role=dialog]')].some(x => x.getClientRects().length)) return; const k = o.id + o.estado + (o.repartidor_id || ''), a = Q('#w612Ban'); if (visto === k) { if (a) a.remove(); return; } if (a && a.dataset.k === k) return; if (a) a.remove(); const cod = o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? o.mq_cod : ''; const d = document.createElement('div'); d.id = 'w612Ban'; d.className = 'av19'; d.dataset.k = k; d.setAttribute('role', 'status'); d.innerHTML = `${masc}<div class="t"><b>${txt}</b>${window.WK24 ? WK24.pedido(o) : `<small>${H(o.codigo)} · ${H(o.tienda_nombre)}</small>`}${cod ? `<p>Código de entrega <span>${H(cod)}</span></p>` : ''}<div><button class="btn lime sm" data-av="ver">Seguir mi pedido</button><button class="btn sm ghost" data-av="ok">Cerrar</button></div></div>`; document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; visto = k; try { sessionStorage.setItem('wk19_av', k); } catch (z) { } d.classList.add('va'); setTimeout(() => d.remove(), 220); if (b.dataset.av === 'ver') openPedido(o.id); }; }
 
   window.WK19 = { sector, D, et: etiqueta, usa: k => { K = k.K; TT = {}; }, adjUI, adjHtml, guarda, abre, sop: sopHtml, diag, compartir, tarjeta, datosV, datosT, datosP, riel, aviso, lista: () => [], esRv, esCr };
 
@@ -16636,10 +16700,115 @@ function escribir(t, n, de) { const nb = String(n || '').split(' · ')[0]; if (!
 html.wk-oscuro{--w22:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64' fill='none' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M10 18 L21 47 L32 25 L43 47 L54 18' stroke='%23fff' stroke-opacity='.16'/%3E%3Cpath d='M10 18 L21 47 L32 25 L43 47 L54 18' stroke='%23C6F432' pathLength='100' stroke-dasharray='30 100'%3E%3Canimate attributeName='stroke-dashoffset' values='30;-100' dur='1.3s' repeatCount='indefinite'/%3E%3C/path%3E%3Ccircle cx='32' cy='55' r='3.4' fill='%23C6F432'/%3E%3C/svg%3E")}
 body:has(.ca22) #mqOwner{display:none}
 
-/* foto de bienvenida con el uniforme nuevo */
-.sp-bg img{--z:1.05;object-position:50% 0;transform-origin:40% 20%}@media(min-width:900px){.sp-bg img{--z:1.03;object-position:0 20%;transform-origin:20% 30%}}
-.sp-bg.foto img~i,.sp-ilu{display:none}
-#splash .sp-bg.foto{isolation:isolate}#splash .sp-bg.foto::after{content:"Imagen ilustrativa"!important;inset:auto auto 6px 8px!important;background:none!important;mix-blend-mode:normal!important;color:rgba(255,255,255,.62);font:600 11px/1 Figtree,sans-serif;z-index:2}
+/* foto de bienvenida: dos personajes; en computador la foto va a la izquierda y el ingreso a la derecha */
+.sp-bg img{--z:1.03;object-position:50% 0;transform-origin:50% 30%}
+#splash .sp-bg.foto{isolation:isolate}#splash .sp-bg.foto::after{content:"Imagen ilustrativa"!important;inset:auto auto 6px 8px!important;background:none!important;mix-blend-mode:normal!important;color:rgba(255,255,255,.7);font:600 11px/1 Figtree,sans-serif;text-shadow:0 1px 3px rgba(0,0,0,.8);z-index:2}
+@media (min-width:900px) and (orientation:landscape) and (min-height:561px){
+#splash{background:#0E0F13}#splash .sp-bg.foto{right:auto;width:55vw;background:#0E0F13}#splash .sp-bg.foto img{object-position:42% 40%}
+#splash .sp-bg.foto::before{background:linear-gradient(90deg,rgba(14,15,19,0) 82%,#0E0F13 100%),linear-gradient(0deg,rgba(11,12,15,.5),rgba(11,12,15,0) 22%)}
+#splash .sp-bg.foto+.sp-in{box-sizing:border-box;max-width:min(440px,41vw);margin:0 max(2vw,calc((45vw - 440px)/2)) 0 auto;justify-content:center;gap:clamp(22px,5vh,48px);padding:20px 0;min-height:100vh}
+}
+@media (min-width:900px) and (min-aspect-ratio:3/2) and (min-height:561px){#splash .sp-bg.foto{width:72vw}#splash .sp-bg.foto img{object-position:92% 40%;transform-origin:70% 30%}#splash .sp-bg.foto::before{background:linear-gradient(90deg,rgba(14,15,19,0) 90%,#0E0F13 100%),linear-gradient(0deg,rgba(11,12,15,.5),rgba(11,12,15,0) 22%)}#splash .sp-bg.foto+.sp-in{max-width:min(420px,26vw);margin-right:max(1.5vw,calc((29vw - 420px)/2))}#splash .sp-bg.foto+.sp-in .sp-lead{font-size:clamp(19px,1.45vw,26px)}#splash .sp-bg.foto+.sp-in .sp-feat div{font-size:clamp(11px,.72vw,13px)}}
+@media (orientation:landscape) and (max-height:560px){#splash .sp-bg.foto img{object-position:50% 12%}#splash .sp-bg.foto::before{background:rgba(11,12,15,.58)}}
+
+/* ===== 6.23 · el menú lateral con una sola medida: igual al pasar el puntero y al dejarlo fijo ===== */
+:root{--w6-side:272px;--wmn-h:44px}
+@media (min-width:900px){
+  body.wk10-staff{--w10s:272px}body.wk10-staff.side-mini{--w10s:76px}
+  #wk6Side.wk6-side,body.wk10-staff #side.side{padding:14px 12px!important;gap:0!important}
+  #wk6Side .wk6-sh,#side .wk10-sh{height:52px!important;min-height:52px!important;margin:0 0 10px!important;padding:0!important;gap:8px!important}
+  body.wk6-mini:not(.w610-asoma) #wk6Side .wk6-sh,body.side-mini:not(.w610-asoma) #side .wk10-sh{height:auto!important}
+  #wk6Side .wk6-sh .wk6-sb,#side .wk10-sh .wk10-sb{display:flex!important;align-items:center!important;gap:10px!important;padding:0!important;margin:0!important;background:none!important;height:40px!important;min-width:0}
+  body:not(.wk6-mini) #wk6Side .wk6-sb,body.w610-asoma #wk6Side .wk6-sb,body:not(.side-mini) #side .wk10-sb,body.w610-asoma #side .wk10-sb{flex:1}
+  #wk6Side .logo.wk,#side .wk10-sh .logo.wk{display:grid!important;place-items:center!important;width:40px!important;height:40px!important;flex:none}
+  #wk6Side .wk-word,#side .wk10-sh .wk-word{height:18px!important;width:auto}
+  #wk6Side .wk6-sx,#side .wk6-sx{width:40px!important;height:40px!important;margin:0!important}
+  #wk6Side .w610-wk,#side .w610-wk{margin:0 0 10px!important}
+  body:not(.wk6-mini) #wk6Side .w610-preg,body.w610-asoma #wk6Side .w610-preg,body:not(.side-mini) #side .w610-preg,body.w610-asoma #side .w610-preg{height:50px!important;padding:0 44px 0 6px!important;font-size:14px!important;justify-content:flex-start!important}
+  #wk6Side .wk6-sq{height:44px!important;margin:0 0 12px!important;flex:none}
+  body:not(.wk6-mini) #wk6Side .wk6-sn a,body.w610-asoma #wk6Side .wk6-sn a,body:not(.side-mini) #side a:not(.wk10-sb),body.w610-asoma #side a:not(.wk10-sb){height:var(--wmn-h)!important;padding:0 12px!important;margin:0 0 2px!important;gap:14px!important;justify-content:flex-start!important;font-size:15px!important;box-sizing:border-box}
+  body.wk6-mini:not(.w610-asoma) #wk6Side .wk6-sn a,body.side-mini:not(.w610-asoma) #side a:not(.wk10-sb){height:var(--wmn-h)!important;padding:0!important;margin:0 0 2px!important;justify-content:center!important;box-sizing:border-box}
+  #wk6Side .wk6-sn{gap:0!important;margin:0!important}
+  #wk6Side .wk6-sing{height:46px!important;margin:12px 0 0!important;padding:0 12px!important}
+  #side .side-u{margin:0!important}
+  body.w610-asoma #side .side-u,body:not(.side-mini) #side .side-u{padding:4px 6px 12px!important;justify-content:flex-start!important}
+  /* quien administra o atiende un negocio conserva su menú también en la vitrina */
+  body.shop.wk10-staff:not(.wk6-feed):not(.wk6-lat) .side{display:block}
+}
+@media (min-width:900px) and (max-height:760px){:root{--wmn-h:38px}}
+/* el botón de «abrir a un lado» toma el color del menú */
+#wk6Side .w610-lado,#side .w610-lado{background:rgba(127,135,145,.18)!important;color:inherit}
+#wk6Side .w610-lado:hover,#side .w610-lado:hover{background:rgba(127,135,145,.32)!important}
+/* secciones del menú de trabajo */
+.wmn-t{display:flex;align-items:center;gap:14px;width:100%;height:var(--wmn-h);padding:0 12px;margin:0 0 2px;border:0;border-radius:12px;background:none;color:var(--ink-2);font:inherit;font-size:15px;font-weight:650;text-align:left;cursor:pointer;box-sizing:border-box;position:relative}
+.wmn-t:hover{background:var(--sur-2);color:var(--ink)}.wmn-t>.ic:first-child{width:25px;height:25px;margin:-3px 0;flex:none}.wmn-t span{flex:1}
+.wmn-t .wmn-f{width:16px;height:16px;flex:none;transition:transform .22s;opacity:.7}.wmn-g.wab .wmn-f{transform:rotate(90deg)}
+.wmn-g.wsel>.wmn-t{color:var(--ink);font-weight:800}.wmn-g.wsel>.wmn-t::before{content:"";position:absolute;left:0;top:11px;bottom:11px;width:3px;border-radius:3px;background:#C6F432}
+html:not(.wk-oscuro) .wmn-g.wsel>.wmn-t::before{background:#16181D}
+.wmn-b{display:none}.wmn-g.wab>.wmn-b{display:block;animation:wmnab .2s ease}@keyframes wmnab{from{opacity:0;transform:translateY(-4px)}}
+@media (min-width:900px){body:not(.side-mini) #side .wmn-b a,body.w610-asoma #side .wmn-b a{padding-left:26px!important;font-size:14.5px!important}
+  body.side-mini:not(.w610-asoma) #side .wmn-b,body.side-mini:not(.w610-asoma) #side .wmn-t span,body.side-mini:not(.w610-asoma) #side .wmn-t .wmn-f{display:none}
+  body.side-mini:not(.w610-asoma) #side .wmn-t{padding:0;justify-content:center}}
+.wmn-b a .wmn-c,#side a .wmn-c{margin-left:auto;width:16px;height:16px;opacity:.65}#side a.wmn-no{color:var(--mut)}
+@media (min-width:900px){body.side-mini:not(.w610-asoma) #side a .wmn-c{display:none}}
+@media (prefers-reduced-motion:reduce){.wmn-b{animation:none!important}.wmn-f{transition:none}}
+/* señal de que el menú sigue hacia abajo */
+.wmn-mas{position:sticky;bottom:-14px;margin:0 -12px -14px;height:58px;display:flex;align-items:flex-end;justify-content:center;padding-bottom:8px;pointer-events:none;opacity:0;transition:opacity .2s;z-index:3;background:linear-gradient(180deg,rgba(255,255,255,0),var(--wmn-fo,#fff) 62%);flex:none}
+.wmn-mas.on{opacity:1}.wmn-mas button{pointer-events:auto;height:30px;padding:0 12px;border-radius:99px;border:1px solid var(--line);background:#16181D;color:#fff;font:700 12.5px/1 var(--font);display:flex;align-items:center;gap:6px;cursor:pointer}
+.wmn-mas svg{width:14px;height:14px;animation:wmnb 1.6s ease-in-out infinite}@keyframes wmnb{50%{transform:translateY(3px)}}
+.wmn-mas:not(.on) button{pointer-events:none}@media (min-width:900px){body.side-mini:not(.w610-asoma) #side .wmn-mas button,body.wk6-mini:not(.w610-asoma) #wk6Side .wmn-mas button{padding:0;width:34px;justify-content:center;font-size:0}}
+@media (max-width:899px){.wmn-mas{display:none}}
+/* celular: el menú «Más» también va por secciones */
+.bsheet .bs-g{grid-column:1/-1;margin:8px 8px 0;font-size:12.5px;font-weight:800;color:var(--mut);text-align:left}
+.bsheet.por{max-height:72vh;grid-template-columns:repeat(4,minmax(0,1fr))}
+/* sin videos todavía: lo cuenta la mascota */
+.wk6-vacio .wmn-ms{position:relative;width:132px;height:132px;margin:26px 0 6px}.wk6-vacio .wmn-ms .masc{width:100%;height:100%;animation:wmnms 3.2s ease-in-out infinite;transform-origin:50% 100%}
+@keyframes wmnms{0%,100%{transform:none}50%{transform:translateY(-7px)}}@media (prefers-reduced-motion:reduce){.wk6-vacio .wmn-ms .masc{animation:none}}
+.wk6-vacio .wmn-gl{position:absolute;left:78%;bottom:86%;background:#fff;color:#16181D;font-weight:800;font-size:15px;border-radius:16px 16px 16px 4px;padding:9px 14px;white-space:nowrap}
+/* aviso de lo que no trae el plan */
+.wmn-plan{display:grid;gap:12px;justify-items:start}.wmn-plan .ic{width:34px;height:34px}
+/* 6.23 · instalar la app: ficha como la de una tienda de aplicaciones */
+.mbox.ins-box{width:min(940px,calc(100vw - 32px))!important;max-width:none!important;padding:0;overflow:hidden;max-height:min(92dvh,860px);display:flex;flex-direction:column}
+.ins{overflow:auto;overscroll-behavior:contain;padding:26px 28px 24px;display:flex;flex-direction:column;gap:20px;position:relative}
+.ins>*{flex:none}
+.ins-x{position:absolute!important;top:14px;right:14px;z-index:3}
+.ins-h{display:grid;grid-template-columns:auto 1fr auto;gap:18px;align-items:center;padding-right:44px}
+.ins-h .ico{width:88px;height:88px;border-radius:22px;background:#C6F432;display:grid;place-items:center;flex:none}.ins-h .ico svg{width:66%;height:66%}.ins-h .ico path{fill:none;stroke:#16181D;stroke-width:6.6;stroke-linecap:round;stroke-linejoin:round}.ins-h .ico circle{fill:#16181D}
+.ins-h h2{margin:0;font-size:30px;line-height:1.05;font-weight:900;letter-spacing:-.03em}.ins-h p{margin:5px 0 0;color:var(--ink-2);font-size:14.5px}.ins-h p b{color:var(--ink)}
+.ins-go{min-height:50px!important;padding:0 26px!important;font-size:16px!important;font-weight:800!important}
+.ins-d{display:flex;flex-wrap:wrap;gap:0;margin:0;border-block:1px solid var(--line)}.ins-d div{flex:1 1 130px;padding:12px 14px;text-align:center;border-left:1px solid var(--line)}.ins-d div:first-child{border-left:0}.ins-d b{display:block;font-size:16px;font-weight:800}.ins-d small{color:var(--ink-2);font-size:12.5px}
+.ins-g{display:flex;gap:12px;overflow-x:auto;scroll-snap-type:x proximity;scrollbar-width:thin;margin:0 -28px;padding:2px 28px 12px}.ins-g>*{flex:none;scroll-snap-align:start;scroll-margin-left:28px;border-radius:16px;overflow:hidden;border:1px solid var(--line);background:#16181D;height:340px;padding:0;display:block;position:relative}
+.ins-g img{height:100%;width:auto;display:block}.ins-g .v{cursor:pointer;width:191px}.ins-g .v img{width:100%;object-fit:cover}.ins-g .v span{position:absolute;inset:auto 10px 10px;background:#fff;color:#16181D;border-radius:99px;font:800 13.5px/1 var(--font);padding:11px 12px;display:flex;gap:8px;align-items:center;justify-content:center}.ins-g .v svg{width:15px;height:15px}
+.ins-g video{height:100%;width:191px;display:block;background:#000;object-fit:contain}
+.ins-n{margin:-12px 0 0;font-size:12.5px;color:var(--mut)}
+.ins h3{margin:0 0 8px;font-size:19px;font-weight:800;letter-spacing:-.01em}.ins section p{margin:0 0 10px;color:var(--ink-2);line-height:1.5;font-size:15px;max-width:66ch;text-wrap:pretty}
+.ins ul{margin:0;padding:0;list-style:none;display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:12px 22px}.ins li{display:grid;grid-template-columns:26px 1fr;gap:12px;font-size:14.5px;line-height:1.4;color:var(--ink-2)}.ins li b{display:block;color:var(--ink)}.ins li .ic{width:24px;height:24px;color:var(--ink)}
+.ins ol.steps{margin:0}
+@media (max-width:700px){.mbox.ins-box{width:100%;max-height:94dvh}.ins{padding:20px 18px 18px;gap:16px}.ins-h{grid-template-columns:auto 1fr;gap:14px;padding-right:40px}.ins-h .ico{width:72px;height:72px;border-radius:18px}.ins-h h2{font-size:25px}.ins-h .ins-go{grid-column:1/-1;width:calc(100% + 40px)}.ins-g{margin:0 -18px;padding:2px 18px 10px}.ins-g>*{height:300px;scroll-margin-left:18px}.ins-g .v,.ins-g video{width:169px}.ins-d div{flex-basis:33%;padding:10px 6px}.ins-d b{font-size:14.5px}}
+.w3-sh .w3-btr{background:#C6F432;color:#16181D;--wk-acc:#16181D}.w3-sh .w3-btr:hover{background:#B6E51F}.w3-tabs button.on{border-bottom-color:#16181D}html.wk-oscuro .w3-tabs button.on{border-bottom-color:#C6F432}
+
+/* 6.24 · lista de ejemplos */
+.mq-bus{position:sticky;top:-18px;z-index:3;display:flex;align-items:center;gap:9px;height:46px;margin:0 0 4px;padding:0 14px;border-radius:13px;background:#F1F2F4;color:#5B6270;box-shadow:0 0 0 6px #fff}
+.mq-bus input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;font:600 16px Figtree,system-ui,sans-serif;color:#16181D}.mq-bus:focus-within{outline:2px solid #16181D}
+.mq-hoja .mq-g{margin:16px 0 8px;font-weight:800;font-size:15px;opacity:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.mq-hoja .mq-g small{font-weight:600;font-size:12.5px;color:#5B6270}
+.mq-gr[hidden],.mq-nada[hidden]{display:none}.mq-nada{padding:14px;border-radius:12px;background:#F1F2F4}.mq-p em{font:700 11.5px Figtree,system-ui,sans-serif;margin-top:3px;padding:1px 7px;border-radius:99px;background:#C6F432;color:#16181D}
+/* 6.24 · líneas guía del feed: arriba a la izquierda bajo el logo y abajo a la derecha junto a los botones; empiezan sólidas y terminan en puntos */
+.wk6-media::before,.wk6-card:not(.err) .wk6-media::after{content:"";position:absolute;z-index:3;width:3px;pointer-events:none;filter:drop-shadow(0 0 2px rgba(0,0,0,.45));background:linear-gradient(#C6F432,#C6F432) 50% var(--y0) / 2px 68% no-repeat,radial-gradient(circle,#C6F432 1.4px,transparent 1.7px) 50% var(--y1) / 3px 12px repeat-y;-webkit-mask-image:linear-gradient(var(--d),#000 66%,rgba(0,0,0,.25));mask-image:linear-gradient(var(--d),#000 66%,rgba(0,0,0,.25))}
+.wk6-media::before{--y0:0;--y1:100%;--d:to bottom;left:9px;top:58px;height:27%}.wk6-card:not(.err) .wk6-media::after{--y0:100%;--y1:0;--d:to top;right:68px;bottom:0;height:34%}
+.wk6-info{padding-left:14px;right:74px}.wk6-top{padding-left:20px}.wk6-media img,.wk6-media video{object-position:30% 50%}
+@media(min-width:600px){.w6-3d .wk6-info{right:auto}.w6-3d .wk6-media::before{left:16px;top:26px}.w6-3d .wk6-card:not(.err) .wk6-media::after{right:16%}.w6-3d .wk6-info{padding-left:0}}
+.wk6-card.lado .wk6-media::before,.wk6-card.lado .wk6-media::after{opacity:.4}
+.fld label.btn{display:inline-flex;align-items:center;margin:0}.wk6-zl span{display:none}
+/* al ocultar los botones se quedan el logo y las líneas */
+.wk6-feed-w.limpio .wk6-top{opacity:1}.wk6-feed-w.limpio .wk6-top .wk6-tb{opacity:0;pointer-events:none}.wk6-top .wk6-tb{transition:opacity .25s}
+/* guía al subir */
+.wk24-ay{display:flex;gap:14px;align-items:center;margin-top:12px;padding:12px;border-radius:14px;background:var(--bg2,rgba(127,127,127,.1))}.wk24-ay p{margin:0;font-size:14px;line-height:1.45}
+.wk24-g{flex:none;position:relative;width:112px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#23262D center/cover}.wk24-g::before,.wk24-g::after{content:"";position:absolute;width:2px;background:#C6F432;z-index:2}.wk24-g::before{left:4%;top:8%;height:27%}.wk24-g::after{right:17%;bottom:0;height:32%}
+.wk24-g i{position:absolute;left:7%;right:19%;top:9%;bottom:24%;border:1.5px dashed #fff;border-radius:6px;display:grid;place-items:center;font:700 10px Figtree,system-ui,sans-serif;font-style:normal;color:#fff;text-align:center;line-height:1.25;text-shadow:0 1px 3px #000}.wk24-g u{position:absolute;right:4%;bottom:8%;width:11%;display:grid;gap:5px}.wk24-g u b{display:block;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.75)}.wk24-g s{position:absolute;left:7%;right:24%;bottom:8%;height:13%;border-radius:4px;background:linear-gradient(rgba(255,255,255,.75) 30%,transparent 30% 45%,rgba(255,255,255,.5) 45% 70%,transparent 70%)}
+/* aviso del pedido */
+.wk24-pe{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin:8px 0 2px}.wk24-pe img,.wk24-pe .sf{width:52px;height:52px;border-radius:11px;object-fit:cover;background:rgba(127,127,127,.18);display:grid;place-items:center}.wk24-pe div{min-width:0}.wk24-pe b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk24-pe small{display:block;font-size:12.5px;line-height:1.35}
+.wk24-pa{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0 4px;font-size:10.5px;font-weight:700;line-height:1.2}.wk24-pa span{opacity:.55}.wk24-pa span::before{content:"";display:block;height:5px;border-radius:5px;margin-bottom:4px;background:currentColor;opacity:.3}.wk24-pa .si{opacity:1}.wk24-pa .si::before{background:#C6F432;opacity:1}
+body:has(.wk6-feed-w) #mqOwner{display:none!important}
 </style>
 <script>window.WK_GV22 = {"feed": [{"n": 1, "t": "Desliza hacia arriba", "d": "Cada video es un producto de un negocio de tu territorio. Desliza para ver el siguiente.", "x": 0.5, "y": 0.3, "w": 99.0, "h": 91.3}, {"n": 2, "t": "El negocio que vende", "d": "Toca el nombre para entrar a su vitrina. Siempre le compras directo al negocio.", "x": 3.1, "y": 83.9, "w": 20.2, "h": 3.9}, {"n": 3, "t": "Lo quiero", "d": "Abre el producto con su precio real y lo agregas al carrito.", "x": 5.1, "y": 94.2, "w": 41.4, "h": 4.5}, {"n": 4, "t": "Favorito y compartir", "d": "Guárdalo para después o compártelo por WhatsApp.", "x": 81.8, "y": 73.9, "w": 17.6, "h": 8.9}, {"n": 5, "t": "Reportar", "d": "Si un video engaña o no es apropiado, repórtalo. El administrador lo revisa.", "x": 81.8, "y": 82.4, "w": 17.6, "h": 8.2}, {"n": 6, "t": "Siempre vuelves aquí", "d": "El logo W (o \"Inicio\") te trae a los videos.", "x": 40.0, "y": 91.7, "w": 20.0, "h": 8.0}, {"n": 7, "t": "Explorar", "d": "Busca productos, categorías, ofertas y negocios.", "x": 0.5, "y": 91.7, "w": 19.5, "h": 8.0}, {"n": 8, "t": "Repite las guías", "d": "En \"Ayuda y guías\" (menú) o en Mi cuenta vuelves a ver esta y las demás guías cuando quieras.", "x": 80.0, "y": 91.7, "w": 19.5, "h": 8.0}], "explorar": [{"n": 1, "t": "Busca lo que necesitas", "d": "Escribe el producto o el negocio. Ej.: \"pollo\", \"arroz\", \"droguería\".", "x": 3.1, "y": 6.8, "w": 93.8, "h": 5.8}, {"n": 2, "t": "Promociones", "d": "Las pautas de los negocios. Las pagadas dicen que son publicidad.", "x": 0.5, "y": 18.8, "w": 99.0, "h": 78.4}, {"n": 3, "t": "Categorías", "d": "Comidas, mercado, droguería, ropa y más.", "x": 3.1, "y": 8.7, "w": 93.8, "h": 91.0}, {"n": 4, "t": "¿Tienes negocio o moto?", "d": "Registra tu negocio o hazte domiciliario aliado.", "x": 3.1, "y": 39.2, "w": 93.8, "h": 32.5}], "pedido": [{"n": 1, "t": "¿Domicilio o recoger?", "d": "Elige si te lo llevan o pasas por él.", "x": 7.4, "y": 35.5, "w": 85.1, "h": 9.1}, {"n": 2, "t": "Tu dirección", "d": "Con referencias: \"casa azul frente al parque\".", "x": 7.4, "y": 50.7, "w": 85.1, "h": 9.5}, {"n": 3, "t": "Propón el valor del domicilio", "d": "Actívalo y los domiciliarios aliados te harán ofertas. Tú eliges.", "x": 7.4, "y": 52.8, "w": 85.1, "h": 5.3}, {"n": 4, "t": "Cómo pagas", "d": "Le pagas directo al negocio (efectivo o transferencia).", "x": 7.4, "y": 52.6, "w": 85.1, "h": 5.8}, {"n": 5, "t": "A quién le compras", "d": "El negocio te vende y responde por el producto. La app solo los conecta.", "x": 7.4, "y": 49.5, "w": 85.1, "h": 12.2}, {"n": 6, "t": "Confirma", "d": "Te avisamos con sonido cuando el negocio acepte.", "x": 7.4, "y": 52.8, "w": 85.1, "h": 5.5}], "seguimiento": [{"n": 1, "t": "Tu pedido", "d": "Aquí ves en qué va: aceptado, preparando, en camino, entregado.", "x": 3.1, "y": 26.1, "w": 45.6, "h": 58.9}, {"n": 2, "t": "Detalle y ayuda", "d": "Abre el detalle para ver el domiciliario, escribirle al negocio o cancelar si aún no lo aceptan.", "x": 6.9, "y": 53.3, "w": 39.0, "h": 4.5}, {"n": 3, "t": "Siempre a la mano", "d": "Desde la barra de abajo vuelves a tus pedidos.", "x": 60.0, "y": 91.7, "w": 20.0, "h": 8.0}], "cuenta": [{"n": 1, "t": "Ahorra datos", "d": "Elige si los videos se reproducen solos o solo cuando los tocas.", "x": 7.4, "y": 66.0, "w": 85.1, "h": 14.0}, {"n": 2, "t": "Tus sonidos", "d": "Escoge el sonido de los avisos y pruébalo.", "x": 7.4, "y": 45.6, "w": 85.1, "h": 19.7}, {"n": 3, "t": "Decoración de temporada", "d": "En Navidad, Carnaval y otras fechas la app se viste de fiesta. Puedes apagarla.", "x": 7.4, "y": 48.5, "w": 85.1, "h": 14.0}, {"n": 4, "t": "Repite las guías", "d": "Aquí vuelves a ver cualquier guía cuando quieras.", "x": 7.4, "y": 33.5, "w": 85.1, "h": 44.0}], "domi": [{"n": 1, "t": "Conéctate", "d": "Actívalo cuando estés listo para trabajar. Apágalo al terminar.", "x": 67.8, "y": 16.6, "w": 25.5, "h": 3.2}, {"n": 2, "t": "Solicitudes", "d": "Cuando un negocio pide domicilio, suena y aparece aquí. Acepta el valor o haz otra oferta.", "x": 3.6, "y": 39.2, "w": 25.1, "h": 4.7}, {"n": 3, "t": "La ruta", "d": "El mapa te lleva por las calles del pueblo hasta la casa del cliente.", "x": 7.9, "y": 43.0, "w": 84.1, "h": 25.0}, {"n": 4, "t": "El código", "d": "El cliente te da 4 números al recibir. Con ellos confirmas la entrega.", "x": 7.7, "y": 52.1, "w": 84.6, "h": 6.7}, {"n": 5, "t": "Lo que ganaste", "d": "Te pagan directo a ti. Aquí ves lo de hoy y cuántas entregas llevas.", "x": 3.1, "y": 26.4, "w": 93.8, "h": 10.6}], "videos": [{"n": 1, "t": "Sube un video", "d": "Máximo 30 segundos, vertical, mostrando el producto real.", "x": 3.1, "y": 14.0, "w": 34.2, "h": 5.5}, {"n": 2, "t": "Revisión", "d": "El administrador lo revisa. Cuando lo aprueba, sale en el inicio de todos.", "x": 3.1, "y": 19.8, "w": 93.8, "h": 79.9}], "cantinera": [{"n": 1, "t": "Abre la mesa", "d": "Toca una mesa libre y escribe quiénes juegan.", "x": 6.2, "y": 50.6, "w": 42.6, "h": 9.7}, {"n": 2, "t": "Toca quién perdió", "d": "La ronda se le carga sola, con lo del que acompaña.", "x": 10.5, "y": 27.9, "w": 79.0, "h": 14.0}, {"n": 3, "t": "¿Para quién es?", "d": "Si alguien pide algo aparte, escoge su nombre y toca la bebida.", "x": 10.5, "y": 43.5, "w": 79.0, "h": 9.1}, {"n": 4, "t": "Quién anotó qué", "d": "Todo queda con nombre y hora. Si te equivocas, toca «Deshacer la última».", "x": 10.5, "y": 53.5, "w": 79.0, "h": 4.2}, {"n": 5, "t": "La cuenta", "d": "Muestra cuánto paga cada uno. Cobra y la mesa queda libre.", "x": 10.5, "y": 52.9, "w": 79.0, "h": 5.1}]};</script>
 <script>
@@ -16839,6 +17008,134 @@ body:has(.ca22) #mqOwner{display:none}
     box.addEventListener('click', bien(async e => { if (e.target.closest('[data-tk]')) return pideTicket(tk); const o = e.target.closest('[data-ok]'); if (o) { o.disabled = true; if (!p.cuenta_enviada) await call('mq.partida.enviar', { id: p.id, destino: 'mesera' }); const m = await call('mq.partida.cobrar', { id: p.id, metodo: 'efectivo' }); closeModal(); sonar('exito'); tk.total = m.cobrada.total; fin(); setTimeout(() => pideTicket(tk), 250); } }));
   }
   if (typeof ROUTES !== 'undefined') { const r = ROUTES.find(x => x[0] && x[0].source === '^mesero$'); if (r) { const f = r[1]; r[1] = async function (main, ...a) { if (S.user && role() === 'vendedor') { try { const d = await call('mq.cobro.get', {}); if (d.billar) return vBar(main); } catch (e) { } } return f(main, ...a); }; } }
+})();
+</script>
+<script>
+/* ===== Wuaki 6.23 · menú por secciones, señal de «sigue abajo» y detalles de los perfiles de trabajo ===== */
+(() => {
+  'use strict';
+  if (window.WKMN) return; const Q = (s, r) => (r || document).querySelector(s), QA = (s, r) => [...(r || document).querySelectorAll(s)], H = s => esc(String(s == null ? '' : s));
+  const ls = { get: k => { try { return localStorage.getItem(k); } catch (e) { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) { } } };
+  /* ---------- 1. secciones ---------- */
+  const ADM = [
+    ['neg', 'Negocios', 'store', ['g/Tiendas', 'g/Productos', 'wk-tablero', 'wk-tipos', 'g/Categorias', 'g/Cupones', 'negocios']],
+    ['promo', 'Promoción', 'image', ['wk-videos-rev', 'pautas', 'wk-referidos']],
+    ['pers', 'Personas', 'users', ['g/Usuarios', 'equipo', 'asistencia', 'soporte', 'wk-pqr']],
+    ['terr', 'Territorio', 'map', ['g/Municipios', 'g/Localidades', 'g/Zonas']],
+    ['din', 'Dinero', 'dollar', ['planes', 'g/Cuotas']],
+    ['sis', 'Sistema', 'sliders', ['config', 'wk-operador', 'g/Auditoria', 'ayuda', 'apariencia']]
+  ];
+  const NEG = [
+    ['vit', 'Mi vitrina', 'store', ['mi-tienda', 'wk-vitrina', 'wk-videos', 'g/Cupones', 'mis-estados']],
+    ['pla', 'Fiado e impuestos', 'dollar', ['wk-fiado', 'wk-impuestos', 'wk-legal']],
+    ['gen', 'Equipo y domicilios', 'users', ['equipo', 'asistencia', 'wk-aliados', 'mi-carnet']],
+    ['cue', 'Mi plan', 'card', ['planes', 'g/Cuotas', 'referidos']],
+    ['ayu', 'Ayuda', 'help', ['ayuda', 'soporte', 'wk-pqr', 'apariencia']]
+  ];
+  const grupos = () => { const r = role(); return r === 'admin' || r === 'gestor' ? ADM : r === 'vendedor' ? NEG : null; };
+  const FL = '<svg class="wmn-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
+  const CAND = '<svg class="wmn-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="No incluido en tu plan"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
+  /* lo que no trae el plan Vitrina */
+  const NOVIT = { 'wk-caja': 'La caja', 'wk-tablero': 'El tablero del negocio', 'wk-fiado': 'El fiado', 'wk-impuestos': 'La factura electrónica', 'wk-videos': 'Los videos', 'wk-aliados': 'Los domiciliarios aliados' };
+  const enVitrina = () => { if (role() !== 'vendedor' || !S.user) return false; const V = window.WK_V68 || window.V || {}; try { const p = V.planDe && V.planDe(S.user.tienda_id); return !!(p && p.plan === 'vitrina'); } catch (e) { return false; } };
+  function arma() {
+    const side = Q('#side'), G = grupos(); if (!side || !G || side.querySelector('.wmn-g')) return; const L = QA(':scope > a[data-r]', side); if (L.length < 13) return;
+    const vit = enVitrina(); if (vit) L.forEach(a => { if (NOVIT[a.dataset.r]) { a.classList.add('wmn-no'); a.insertAdjacentHTML('beforeend', CAND); } });
+    let ult = null; const abierta = ls.get('mt_mn_' + role()) || '';
+    G.forEach(([k, n, ico, rs]) => {
+      const as = rs.map(r => L.find(a => a.dataset.r === r)).filter(Boolean); if (as.length < 2) return;
+      const d = document.createElement('div'); d.className = 'wmn-g'; d.dataset.g = k; d.innerHTML = `<button type="button" class="wmn-t" aria-expanded="false" title="${H(n)}">${ic(ico)}<span>${H(n)}</span>${FL}</button><div class="wmn-b"><div></div></div>`;
+      const c = d.querySelector('.wmn-b>div'); if (ult) ult.after(d); else { const libres = L.filter(a => !G.some(g => g[3].includes(a.dataset.r)) && a.dataset.r !== '' && a.dataset.r !== 'feed' && a.dataset.r !== 'compras' && a.dataset.r !== 'cuenta'); const z = libres[libres.length - 1]; z ? z.after(d) : side.append(d); }
+      as.forEach(a => c.append(a)); ult = d; if (k === abierta) abre(d, true);
+    });
+    /* «Mensajes» sube con lo de todos los días */
+    const ms = Q(':scope > a[data-r="wk-mensajes"]', side), pe = Q(':scope > a[data-r="solicitudes"]', side) || Q(':scope > a[data-r="wk-caja"]', side) || Q(':scope > a[data-r="pedidos"]', side); if (ms && pe) pe.after(ms);
+    { const b = Q('.side-u .grow b', side), sm = Q('.side-u .grow small', side); if (b && sm && b.textContent.trim() === sm.textContent.trim()) sm.textContent = 'Cuenta principal'; }
+    QA(':scope > .sep', side).forEach((s, i, a) => { if (i && a[i - 1].nextElementSibling === s) s.remove(); }); marca();
+  }
+  function abre(g, si) {
+    if (si) QA('.wmn-g.wab', g.parentNode).forEach(x => { if (x !== g) abre(x, false); }); g.classList.toggle('wab', si); Q('.wmn-t', g).setAttribute('aria-expanded', si); setTimeout(fin, 280);
+  }
+  function marca() { const h = location.hash.replace(/^#\/?/, '').split('?')[0]; QA('#side .wmn-g').forEach(g => { const a = QA('a[data-r]', g).find(x => x.dataset.r === h); g.classList.toggle('wsel', !!a); if (a && !g.classList.contains('wab')) abre(g, true); }); fin(); }
+  document.addEventListener('click', e => {
+    const b = e.target.closest('.wmn-t'); if (b) { const g = b.parentNode, si = !g.classList.contains('wab'); abre(g, si); ls.set('mt_mn_' + role(), si ? g.dataset.g : ''); return; }
+    const m = e.target.closest('[data-mnmas]'); if (m) { const s = m.closest('.side,.wk6-side'); if (s) s.scrollBy({ top: s.clientHeight * .7, behavior: 'smooth' }); }
+  });
+  addEventListener('hashchange', () => setTimeout(marca, 30));
+  /* candado: explica qué plan lo trae en vez de abrir una pantalla que no sirve */
+  document.addEventListener('click', e => {
+    const a = e.target.closest('a[href^="#/"]'); if (!a || !enVitrina()) return; const r = a.getAttribute('href').slice(2).split('?')[0]; if (!NOVIT[r]) return; e.preventDefault(); e.stopPropagation(); if (typeof closeMas === 'function') closeMas();
+    const s = r === 'wk-caja' || r === 'wk-tablero' || r === 'wk-impuestos' || r === 'wk-fiado'; openModal(mHead('Está en el plan Negocio', 'card') + `<div class="mb wmn-plan"><p style="margin:0">${NOVIT[r]} ${/^Los/.test(NOVIT[r]) ? 'vienen' : 'viene'} con el plan Negocio. Con Vitrina tu negocio sale con fotos y recibe pedidos para recoger.</p><div class="ffoot" style="width:100%"><button class="btn ghost" data-close>Ahora no</button><a class="btn pri" href="#/planes" data-close>Ver los planes</a></div></div>`);
+  }, true);
+  /* ---------- 2. «Hay más abajo» ---------- */
+  function fin() {
+    ['#side', '#wk6Side'].forEach(q => {
+      const s = Q(q); if (!s) return; let m = Q('.wmn-mas', s); if (!m) { m = document.createElement('div'); m.className = 'wmn-mas'; m.innerHTML = '<button type="button" data-mnmas aria-label="Ver más opciones"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>Más opciones</button>'; s.append(m); if (!s.dataset.mn) { s.dataset.mn = 1; s.addEventListener('scroll', fin, { passive: true }); } }
+      if (m !== s.lastElementChild) s.append(m); const f = getComputedStyle(s).backgroundColor; if (f && !/rgba\(0, 0, 0, 0\)/.test(f)) { m.style.setProperty('--wmn-fo', f); m.style.backgroundImage = `linear-gradient(180deg,${f.replace(/^rgb\((.+)\)$/, 'rgba($1,0)')},${f} 62%)`; }
+      m.classList.toggle('on', s.clientHeight > 0 && s.scrollHeight - s.scrollTop - s.clientHeight > (q === '#side' ? 40 : 130));
+    });
+  }
+  addEventListener('resize', () => setTimeout(fin, 60)); setInterval(() => { arma(); fin(); }, 900);
+  const _rs = renderShell; renderShell = function () { const y = (Q('#side') || {}).scrollTop || 0; _rs.apply(this, arguments); try { arma(); const s = Q('#side'); if (s && y) s.scrollTop = y; } catch (e) { console.warn('menú', e); } };
+  /* ---------- 3. celular: «Más» por secciones ---------- */
+  const _om = openMas; openMas = function () {
+    _om.apply(this, arguments); const sh = Q('#bsheet'), G = grupos(); if (!sh || !G) return; const as = QA('a[data-r]', sh); if (as.length < 9) return; sh.classList.add('por'); const sal = Q('.bs-out', sh), vit = enVitrina(); if (vit) as.forEach(a => { if (NOVIT[a.dataset.r]) a.insertAdjacentHTML('beforeend', CAND); });
+    G.forEach(([k, n, , rs]) => { const l = rs.map(r => as.find(a => a.dataset.r === r)).filter(Boolean); if (!l.length) return; const t = document.createElement('div'); t.className = 'bs-g'; t.textContent = n; sal ? sal.before(t) : sh.append(t); l.forEach(a => sal ? sal.before(a) : sh.append(a)); });
+    const t = document.createElement('div'); t.className = 'bs-g'; t.textContent = 'Mi cuenta'; const l = as.filter(a => ['', 'feed', 'compras', 'cuenta'].includes(a.dataset.r)); if (l.length && sal) { sal.before(t); l.forEach(a => sal.before(a)); }
+  };
+  /* una ventana abierta queda por encima del menú asomado */
+  const _omd = openModal; openModal = function () { document.body.classList.remove('w610-asoma'); return _omd.apply(this, arguments); };
+  /* ---------- 4. el nombre de la cuenta principal ---------- */
+  const nom = () => { if (S.user && S.user.rol === 'admin' && /^administrador$/i.test(String(S.user.nombre || '').trim())) S.user.nombre = 'Superadministrador'; };
+  const _ab = applyBoot; applyBoot = function () { const r = _ab.apply(this, arguments); nom(); return r; }; const _ss = setSession; setSession = function () { const r = _ss.apply(this, arguments); nom(); return r; };
+  /* ---------- 5. al terminar una guía, quien trabaja en un panel vuelve a donde estaba ---------- */
+  let volver = '';
+  if (window.WK_GUIAS) { const _i = WK_GUIAS.iniciar; WK_GUIAS.iniciar = function (k, auto) { if (!auto && typeof staffish === 'function' && staffish()) volver = location.hash || '#/panel'; return _i.apply(this, arguments); }; }
+  const _tf = tourFin; tourFin = function (sil) { const on = TOUR.on; const r = _tf.apply(this, arguments); if (on && !sil && volver) { const v = volver; volver = ''; setTimeout(() => { if (!TOUR.on) location.hash = v; }, 60); } return r; };
+  /* ---------- 6. instalar la app: ficha con capturas y video ---------- */
+  openInstall = function () {
+    const ua = navigator.userAgent, ios = PLAT === 'ios' && !installEvt, pc = !(PLAT === 'ios' || PLAT === 'android'); const I = 'img/instala/';
+    const cel = [['cel-1', 'Inicio de Wuaki en el celular'], ['cel-2', 'Productos en video'], ['cel-3', 'La vitrina de un restaurante'], ['cel-4', 'Punto de venta en el celular'], ['cel-5', 'Inventario con alertas']], com = [['pc-1', 'Inicio de Wuaki en el computador'], ['pc-3', 'La vitrina de un restaurante en el computador'], ['pc-2', 'Panel del negocio en el computador']];
+    const im = ([n, a]) => `<div><img src="${I + n}.webp" alt="${a}" height="340" loading="lazy" decoding="async"></div>`, vid = `<button type="button" class="v" data-insv><img src="${I}video.webp" alt=""><span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 4.5v15l12-7.5z" fill="currentColor"/></svg>Ver el video</span></button>`;
+    const pasos = ios ? `<section><h3>Cómo se instala en iPhone o iPad</h3><ol class="steps"><li><span class="aj-i">${ic('upload', 'sm')}</span><div><b>Abre Wuaki en Safari y toca Compartir</b><small>Es el botón con la flecha hacia arriba.</small></div></li><li><span class="aj-i">${ic('plus', 'sm')}</span><div><b>Elige «Agregar a inicio»</b><small>Desliza la lista hacia abajo si no lo ves.</small></div></li><li><span class="aj-i">${ic('check', 'sm')}</span><div><b>Toca «Agregar»</b><small>El ícono de Wuaki queda en tu pantalla.</small></div></li></ol></section>` : !installEvt ? `<section><h3>Cómo se instala</h3><p>Abre Wuaki en Chrome o Edge. En el computador toca el ícono de instalar que sale en la barra de direcciones. En Android toca los tres puntos y luego «Instalar aplicación».</p></section>` : '';
+    const box = openModal(`<div class="ins"><button class="icon-btn ins-x" data-close aria-label="Cerrar">${ic('x')}</button>
+      <header class="ins-h"><span class="ico"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18 L21 47 L32 25 L43 47 L54 18"/><circle cx="32" cy="54" r="4"/></svg></span><div><h2>Wuaki</h2><p><b>AXERVUS CTeI</b><br>Compras y caja para los negocios de tu territorio</p></div>${installEvt ? `<button class="btn lime ins-go" id="instGo">${ic('download', 'sm')} Instalar</button>` : ''}</header>
+      <div class="ins-d"><div><b>Gratis</b><small>Instalar y comprar</small></div><div><b>Unos 5 MB</b><small>Más las fotos que veas</small></div><div><b>${pc ? 'Computador' : ios ? 'iPhone y iPad' : 'Android'}</b><small>También en ${pc ? 'celular' : 'computador'}</small></div></div>
+      <div class="ins-g" tabindex="0" aria-label="Video y capturas de la aplicación">${vid}${(pc ? com.concat(cel) : cel.concat(com)).map(im).join('')}</div><p class="ins-n">Las pantallas muestran negocios y productos de ejemplo.</p>${pasos}
+      <section><h3>Acerca de esta aplicación</h3><p>Wuaki reúne los negocios de San Martín de Loba, Barranco de Loba, Hatillo de Loba y sus corregimientos. Miras lo que venden, pides y sigues tu pedido. Y si tienes un negocio, llevas la caja, el inventario y el fiado desde el mismo lugar.</p>
+      <ul><li>${ic('bag')}<span><b>Compra cerca</b>Pides a domicilio o para recoger y pagas al recibir.</span></li><li>${ic('store')}<span><b>Vende y organiza</b>Vitrina, punto de venta, inventario y fiado.</span></li><li>${ic('bell')}<span><b>Te avisa</b>Pedidos y mensajes, si activas las notificaciones.</span></li><li>${ic('check')}<span><b>Si se va el internet</b>El negocio sigue vendiendo y anotando en la caja. Para pedir sí necesitas conexión.</span></li><li>${ic('shield')}<span><b>Permisos</b>Cámara, micrófono y ubicación, solo cuando uses algo que los necesite.</span></li></ul></section></div>`, { centro: true });
+    box.classList.add('ins-box');
+    Q('[data-insv]', box).onclick = e => { const v = document.createElement('video'); Object.assign(v, { src: 'videos/presentacion.mp4', controls: true, autoplay: true, playsInline: true }); v.setAttribute('aria-label', 'Video de presentación de Wuaki'); const w = document.createElement('div'); w.append(v); e.currentTarget.replaceWith(w); v.play().catch(() => { }); };
+    const go = Q('#instGo', box); if (go) go.onclick = async () => { if (!installEvt) return closeModal(); installEvt.prompt(); const ch = await installEvt.userChoice.catch(() => ({ outcome: 'dismissed' })); installEvt = null; refreshInstallUI(); if (ch.outcome !== 'accepted') { closeModal(); toast('Puedes instalarla cuando quieras desde Mi cuenta.', 'info'); } else go.innerHTML = '<span class="spin"></span> Instalando…'; };
+  };
+  window.WKMN = { abre: r => { const a = Q('#side a[data-r="' + r + '"]'), g = a && a.closest('.wmn-g'); if (g && !g.classList.contains('wab')) abre(g, true); return a; }, arma, fin, enVitrina, CAND };
+  arma(); fin();
+})();
+</script>
+<script>
+/* 6.24 · aviso del pedido, guía de márgenes y botón de WhatsApp al cambiar el estado */
+(() => {
+  const H = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const url = u => /^(https:|img\/|data:image\/)/.test(String(u || '')) ? String(u) : '';
+  function pedido(o) {
+    const it = parseJ(o.items, []), n = it.reduce((a, i) => a + Number(i[3] || 0), 0), f = it.length ? url(safeUrl(it[0][4]) || it[0][4]) : '', dom = o.tipo_entrega === 'domicilio';
+    const va = { pendiente: 0, aceptado: 1, preparando: 1, listo: dom ? 1 : 2, en_camino: 2, entregado: 3 }[o.estado] || 0;
+    return `<div class="wk24-pe">${f ? `<img src="${H(f)}" alt="" referrerpolicy="no-referrer">` : `<span class="sf">${ic('package')}</span>`}<div><b>${it.length ? H(it[0][3] + ' × ' + it[0][1]) + (it.length > 1 ? ` y ${it.length - 1} más` : '') : n + ' productos'}</b><small>${H(o.tienda_nombre)} · ${money(o.total)}</small><small>Pedido ${H(o.codigo)}${o.repartidor_nombre ? ' · Lo lleva ' + H(String(o.repartidor_nombre).split(' ')[0]) : ''}</small></div></div><div class="wk24-pa">${['Recibido', 'Confirmado', dom ? 'En camino' : 'Listo', 'Entregado'].map((x, i) => `<span class="${i <= va ? 'si' : ''}">${x}</span>`).join('')}</div>`;
+  }
+  const guia = img => `<div class="wk24-g" role="img" aria-label="Recuadro donde caben los textos del video"${url(img) || /^blob:/.test(img) ? ` style="background-image:url('${H(img)}')"` : ''}><i>Textos y precios aquí</i><s></s><u><b></b><b></b><b></b></u></div>`;
+  window.WK24 = { pedido, guia };
+  /* al confirmar, al salir o al quedar listo para recoger: ofrece avisarle al cliente por WhatsApp */
+  if (typeof pedEstado === 'function') {
+    const _p = pedEstado;
+    pedEstado = async function (btn, o, to, mot) {
+      const r = await _p.apply(this, arguments);
+      try {
+        const x = Object.assign({}, o, { estado: to }), toca = to === 'aceptado' || to === 'en_camino' || (to === 'listo' && o.tipo_entrega !== 'domicilio'), l = toca && o.cliente_tel ? wa(o.cliente_tel, waPed(x)) : '';
+        if (l && actorOf(o) !== 'cliente') setTimeout(() => popup({ type: 'ok', stay: 9000, title: to === 'aceptado' ? 'Pedido confirmado' : to === 'listo' ? 'Listo para recoger' : 'En camino', msg: `${String(o.cliente_nombre || 'El cliente').split(' ')[0]} ya recibió el aviso en Wuaki. ¿Le escribes también por WhatsApp?`, action: { label: 'Avisar por WhatsApp', fn: () => window.open(l, '_blank', 'noopener') } }), 500);
+      } catch (e) { }
+      return r;
+    };
+  }
 })();
 </script>
 </body>

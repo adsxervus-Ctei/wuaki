@@ -4,7 +4,8 @@
  * Powered by AXERVUS CTeI
  */
 var CAMPOS = ['tipo', 'lugar', 'ventas', 'cuentas', 'fiado', 'domicilio', 'ayuda', 'usaria', 'pago', 'plan', 'frecuencia', 'pide', 'freno', 'primero', 'sirvio', 'uso', 'falla', 'sigue',
-  /* 26-dic-2026 */ 'app', 'quien', 'senal', 'probaria', 'dejar', 'domipago'];
+  /* 26-dic-2026 */ 'app', 'quien', 'senal', 'probaria', 'dejar', 'domipago',
+  /* 27-dic-2026: domiciliarios */ 'vehiculo', 'llegan', 'cobra', 'horario', 'celular', 'papeles', 'preocupa', 'aporte'];
 
 /** Paso 1: ejecute esta función una sola vez. Crea las hojas y pide el permiso. */
 function instalar() {
@@ -37,7 +38,7 @@ function doPost(e) {
       var tel = String(x.tel || '').replace(/\D/g, ''); if (!/^3\d{9}$/.test(tel) || !x.autoriza) return sale_({ ok: false, descarta: true });
       h.appendRow([x.id, Utilities.formatDate(hoy, 'America/Bogota', 'yyyy-MM-dd'), txt_(x.negocio, 60), "'" + tel, txt_(x.lugar, 40), 'Sí']);
     } else {
-      if (['negocio', 'comprador', 'prueba'].indexOf(x.via) < 0 || !x.r) return sale_({ ok: false, descarta: true });
+      if (['negocio', 'comprador', 'domiciliario', 'prueba'].indexOf(x.via) < 0 || !x.r) return sale_({ ok: false, descarta: true });
       var cab = columnas_(), fila = { id: x.id, fecha: hoy, camino: x.via, encuestador: txt_(x.origen, 30), segundos: Math.min(9999, Number(x.seg) || 0) };
       CAMPOS.forEach(function (q) { var v = x.r[q]; fila[q] = Array.isArray(v) ? v.slice(0, 9).map(function (y) { return txt_(y, 60); }).join(' | ') : txt_(v, 80); });
       h.appendRow(cab.map(function (c1) { return fila[c1] == null ? '' : fila[c1]; }));
@@ -48,7 +49,7 @@ function doPost(e) {
 /** Cuenta cada respuesta por camino. Se ejecuta desde el menú Wuaki de la hoja. */
 function resumen() {
   var h = SpreadsheetApp.getActive().getSheetByName('Respuestas'), d = h.getDataRange().getValues(), cab = d.shift(), s = hoja_('Resumen', []), out = [['pregunta', 'respuesta', 'personas', '%']];
-  ['negocio', 'comprador', 'prueba'].forEach(function (v) {
+  ['negocio', 'comprador', 'domiciliario', 'prueba'].forEach(function (v) {
     var f = d.filter(function (r) { return r[2] === v; }); if (!f.length) return; out.push([v.toUpperCase(), 'encuestas', f.length, '']);
     CAMPOS.forEach(function (q) { var i = cab.indexOf(q), n = {}, t = 0; f.forEach(function (r) { var y = String(r[i] || ''); if (!y) return; t++; y.split(' | ').forEach(function (o) { n[o] = (n[o] || 0) + 1; }); }); Object.keys(n).sort(function (a, b) { return n[b] - n[a]; }).forEach(function (o) { out.push([q, o, n[o], n[o] / t]); }); });
   });
