@@ -14,14 +14,14 @@
 <meta property="og:url" content="https://adsxervus-ctei.github.io/wuaki/app/">
 <meta property="og:title" content="Wuaki · Los negocios de tu pueblo, en tu celular">
 <meta property="og:description" content="Los negocios de tu territorio en videos. Pide a domicilio o recoge en tienda.">
-<meta property="og:image" content="https://adsxervus-ctei.github.io/wuaki/app/compartir.jpg?v=620">
-<meta property="og:image:secure_url" content="https://adsxervus-ctei.github.io/wuaki/app/compartir.jpg?v=620">
+<meta property="og:image" content="https://adsxervus-ctei.github.io/wuaki/app/compartir.jpg?v=625">
+<meta property="og:image:secure_url" content="https://adsxervus-ctei.github.io/wuaki/app/compartir.jpg?v=625">
 <meta property="og:image:type" content="image/jpeg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
 <meta property="og:image:alt" content="Wuaki: los negocios de tu territorio en videos">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="twitter:image" content="https://adsxervus-ctei.github.io/wuaki/app/compartir.jpg?v=620">
+<meta name="twitter:image" content="https://adsxervus-ctei.github.io/wuaki/app/compartir.jpg?v=625">
 <title>Wuaki · Maqueta de prueba</title>
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -4955,6 +4955,7 @@ function renderPedido(box, o) {
 }
 /** Cambio de estado optimista: la card se actualiza al instante y se revierte si falla. */
 async function pedEstado(btn, o, to, mot) {
+  if (to === 'entregado' && o.tipo_entrega !== 'domicilio' && actorOf(o) !== 'cliente' && window.WK73 && WK73.visto && WK73.esT(o.metodo_pago) && o.plata !== 'recibida' && !await WK73.visto({ valor: o.total, medio: o.metodo_pago, soloSi: 1, que: 'El pedido ' + o.codigo + ' sale cuando la plata esté en la cuenta.' })) return;
   let motivo = '';
   if (Number(mot)) { motivo = await confirmDlg({ title: ESTL[to] + ' pedido ' + o.codigo, msg: 'Esta acción notificará al cliente.', ok: ESTL[to], danger: true, input: { label: 'Motivo', req: true } }); if (!motivo) return; motivo = motivo.trim(); }
   let codigo = '';
@@ -9012,7 +9013,7 @@ ${nota()}
         <div class="fld"><label for="wkBase">Base en efectivo</label><input id="wkBase" inputmode="numeric" placeholder="0"></div>
         <button class="btn pri" id="wkAbrir">${ic('check')} Abrir caja</button></div>${histHtml(d.historial)}`;
       $('#wkAbrir').onclick = e => busy(e.currentTarget, 'Abriendo…', async () => { try { await _call('wk.caja.abrir', { base: numIn($('#wkBase').value) }); toast('Caja abierta'); cajaCargar(); } catch (er) { toast(er.message, 'err'); } });
-      bindHist(d.historial); return;
+      bindHist(d.historial); window.WK73 && WK73.transf && WK73.transf(box); return;
     }
     const r = d.resumen; const movs = (d.movs || []).slice().reverse();
     box.innerHTML = `<div class="banner b-ok">${ic('clock')}<div>Caja abierta desde ${esc(fechaHora(d.caja.apertura))} por ${esc(d.caja.abierta_por)} · base ${money(d.caja.base)}</div></div>
@@ -9031,7 +9032,7 @@ ${nota()}
     $('[data-wk-traer]', box).onclick = e => traerPedidos(e.currentTarget);
     $('[data-wk-cerrar]', box).onclick = cerrarDlg;
     $('[data-wk-csvm]', box).onclick = () => csv('caja-' + String(d.caja.apertura).slice(0, 10) + '.csv', movs, [['fecha', 'Fecha'], ['tipo', 'Tipo'], ['metodo', 'Medio'], ['concepto', 'Concepto'], ['valor', 'Valor'], ['usuario', 'Usuario']]);
-    bindHist(d.historial);
+    bindHist(d.historial); window.WK73 && WK73.transf && WK73.transf(box);
   }
   function movDlg(tipo) {
     const t = { venta: ['Venta de mostrador', '¿Qué vendiste? (opcional)'], ingreso: ['Otro ingreso', 'Concepto (ej: préstamo, sencillo)'], egreso: ['Gasto o salida', 'Concepto (ej: pago a proveedor, transporte)'] }[tipo];
@@ -9041,7 +9042,7 @@ ${nota()}
       <div class="fld"><label for="wmC">${esc(t[1])}</label><input id="wmC" maxlength="140"></div>
       <div class="ffoot"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="wmOk">${ic('check')} Guardar</button></div></div>`);
     $('#wmOk', box).onclick = e => busy(e.currentTarget, 'Guardando…', async () => {
-      try { await _call('wk.caja.mov', { tipo, valor: numIn($('#wmV', box).value), metodo: $('#wmM', box).value, concepto: $('#wmC', box).value }); closeModal(); toast('Movimiento guardado'); cajaCargar(); }
+      try { await call('wk.caja.mov', { tipo, valor: numIn($('#wmV', box).value), metodo: $('#wmM', box).value, concepto: $('#wmC', box).value }); closeModal(); toast('Movimiento guardado'); cajaCargar(); }
       catch (er) { toast(er.message, 'err'); }
     });
   }
@@ -9158,7 +9159,7 @@ ${nota()}
       <div class="fld"><label for="wfD">${ab ? 'Nota' : '¿Qué se llevó?'}</label><input id="wfD" maxlength="140"></div>
       ${ab ? `<div class="fld"><label for="wfM">Medio</label><select id="wfM">${metOpts()}</select></div><label class="wk-ckl"><input type="checkbox" id="wfK" checked><span>Sumar este abono a la caja abierta</span></label>` : ''}
       <div class="ffoot"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="wfGo">${ic('check')} Guardar</button></div></div>`);
-    const enviar = async (forzar) => _call('wk.fiado.mov', { cliente_id: c.id, tipo, valor: numIn($('#wfV', box).value), concepto: $('#wfD', box).value, metodo: ab ? $('#wfM', box).value : '', a_caja: ab ? $('#wfK', box).checked : false, forzar: !!forzar });
+    const enviar = async (forzar) => call('wk.fiado.mov', { cliente_id: c.id, tipo, valor: numIn($('#wfV', box).value), concepto: $('#wfD', box).value, metodo: ab ? $('#wfM', box).value : '', a_caja: ab ? $('#wfK', box).checked : false, forzar: !!forzar });
     $('#wfGo', box).onclick = e => busy(e.currentTarget, 'Guardando…', async () => {
       try { const r = await enviar(false); closeModal(); toast(ab ? 'Abono guardado' + (r.en_caja ? ' y sumado a la caja' : '') : 'Fiado guardado'); fiadoCargar(); }
       catch (er) {
@@ -10768,6 +10769,8 @@ ${nota()}
       halloween: ['Disfraces, dulces y alegría para los más pequeños. ¡Feliz día de los niños!', '#2a1240', '#7b2cbf', '#C6F432'],
       fiestas: ['¡El pueblo está de fiesta! Disfruta y apoya a los negocios de aquí.', '#173040', '#C6F432', '#16181D']
     };
+    /* foto real de cada temporada (800 x 800); si no hay, sale el dibujo */
+    const FOTO_T = { navidad: 'img/temp-navidad.webp', anonuevo: 'img/temp-anonuevo.webp', reyes: 'img/temp-reyes.webp' };
     function cerrarAnuncio(el) { if (!el) return; el.classList.add('fuera'); setTimeout(() => el.remove(), 320); document.removeEventListener('keydown', el._esc); }
     function anuncio(tema, forzar) {
       if (!tema) return;
@@ -10782,7 +10785,7 @@ ${nota()}
         const el = document.createElement('div'); el.className = 'wk6-an'; el.dataset.t = tema.id;
         el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'wk6AnT');
         el.style.cssText = '--an-bg:' + a[1] + ';--an-c:' + a[2] + ';--an-i:' + a[3];
-        el.innerHTML = '<div class="wk6-an-c">' + borde + '<div class="wk6-an-i">' + icono(tema.id) + '</div><small class="wk6-an-e">Temporada · ' + nom + ' se vistió de fiesta</small><h2 id="wk6AnT">' + tema.nombre + '</h2><p>' + a[0] + '</p><div class="wk6-an-b"><button type="button" class="wk6-an-ok">¡Gracias!</button><button type="button" class="wk6-an-off">Apagar la decoración</button></div><div class="wk6-an-f"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18 L21 47 L32 25 L43 47 L54 18"/><circle cx="32" cy="54" r="4"/></svg>' + nom + '</div></div>';
+        el.innerHTML = '<div class="wk6-an-c' + (FOTO_T[tema.id] ? ' foto' : '') + '">' + borde + (FOTO_T[tema.id] ? '<img class="wk6-an-ph" src="' + FOTO_T[tema.id] + '" alt="" width="400" height="400" onerror="this.parentNode.classList.remove(\'foto\');this.remove()">' : '') + '<div class="wk6-an-i">' + icono(tema.id) + '</div><small class="wk6-an-e">Temporada · ' + nom + ' se vistió de fiesta</small><h2 id="wk6AnT">' + tema.nombre + '</h2><p>' + a[0] + '</p><div class="wk6-an-b"><button type="button" class="wk6-an-ok">¡Gracias!</button><button type="button" class="wk6-an-off">Apagar la decoración</button></div><div class="wk6-an-f"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18 L21 47 L32 25 L43 47 L54 18"/><circle cx="32" cy="54" r="4"/></svg>' + nom + '</div></div>';
         document.body.appendChild(el);
         el.addEventListener('click', e => { if (e.target === el || e.target.closest('.wk6-an-ok')) cerrarAnuncio(el); else if (e.target.closest('.wk6-an-off')) { ls.set('deco', 'no'); cerrarAnuncio(el); aplicar(); try { document.dispatchEvent(new CustomEvent('wk-temporada')); } catch (x) { } toast('Decoración de temporada apagada. Puedes encenderla de nuevo con el botón de temporada.', 'info'); } });
         el._esc = e => { if (e.key === 'Escape') cerrarAnuncio(el); }; document.addEventListener('keydown', el._esc);
@@ -16626,18 +16629,18 @@ html:not(.wk-oscuro) .wmn-g.wsel>.wmn-t::before{background:#16181D}
 .mq-bus input{flex:1;min-width:0;height:100%;border:0;background:none;outline:none;font:600 16px Figtree,system-ui,sans-serif;color:#16181D}.mq-bus:focus-within{outline:2px solid #16181D}
 .mq-hoja .mq-g{margin:16px 0 8px;font-weight:800;font-size:15px;opacity:1;display:flex;flex-wrap:wrap;align-items:baseline;gap:2px 8px}.mq-hoja .mq-g small{font-weight:600;font-size:12.5px;color:#5B6270}
 .mq-gr[hidden],.mq-nada[hidden]{display:none}.mq-nada{padding:14px;border-radius:12px;background:#F1F2F4}.mq-p em{font:700 11.5px Figtree,system-ui,sans-serif;margin-top:3px;padding:1px 7px;border-radius:99px;background:#C6F432;color:#16181D}
-/* 6.24 · líneas guía del feed: arriba a la izquierda bajo el logo y abajo a la derecha junto a los botones; empiezan sólidas y terminan en puntos */
-.wk6-media::before,.wk6-card:not(.err) .wk6-media::after{content:"";position:absolute;z-index:3;width:3px;pointer-events:none;filter:drop-shadow(0 0 2px rgba(0,0,0,.45));background:linear-gradient(#C6F432,#C6F432) 50% var(--y0) / 2px 68% no-repeat,radial-gradient(circle,#C6F432 1.4px,transparent 1.7px) 50% var(--y1) / 3px 12px repeat-y;-webkit-mask-image:linear-gradient(var(--d),#000 66%,rgba(0,0,0,.25));mask-image:linear-gradient(var(--d),#000 66%,rgba(0,0,0,.25))}
-.wk6-media::before{--y0:0;--y1:100%;--d:to bottom;left:9px;top:58px;height:27%}.wk6-card:not(.err) .wk6-media::after{--y0:100%;--y1:0;--d:to top;right:68px;bottom:0;height:34%}
+/* 6.24 · línea guía del feed: una sola, arriba a la izquierda bajo el logo; empieza sólida y termina en puntos */
+.wk6-media::before{content:"";position:absolute;z-index:3;width:3px;pointer-events:none;filter:drop-shadow(0 0 2px rgba(0,0,0,.45));background:linear-gradient(#C6F432,#C6F432) 50% var(--y0) / 2px 68% no-repeat,radial-gradient(circle,#C6F432 1.4px,transparent 1.7px) 50% var(--y1) / 3px 12px repeat-y;-webkit-mask-image:linear-gradient(var(--d),#000 66%,rgba(0,0,0,.25));mask-image:linear-gradient(var(--d),#000 66%,rgba(0,0,0,.25))}
+.wk6-media::before{--y0:0;--y1:100%;--d:to bottom;left:9px;top:58px;height:27%}
 .wk6-info{padding-left:14px;right:74px}.wk6-top{padding-left:20px}.wk6-media img,.wk6-media video{object-position:30% 50%}
-@media(min-width:600px){.w6-3d .wk6-info{right:auto}.w6-3d .wk6-media::before{left:16px;top:26px}.w6-3d .wk6-card:not(.err) .wk6-media::after{right:16%}.w6-3d .wk6-info{padding-left:0}}
-.wk6-card.lado .wk6-media::before,.wk6-card.lado .wk6-media::after{opacity:.4}
+@media(min-width:600px){.w6-3d .wk6-info{right:auto}.w6-3d .wk6-media::before{left:16px;top:26px}.w6-3d .wk6-info{padding-left:0}}
+.wk6-card.lado .wk6-media::before{opacity:.4}
 .fld label.btn{display:inline-flex;align-items:center;margin:0}.wk6-zl span{display:none}
-/* al ocultar los botones se quedan el logo y las líneas */
+/* al ocultar los botones se quedan el logo y la línea */
 .wk6-feed-w.limpio .wk6-top{opacity:1}.wk6-feed-w.limpio .wk6-top .wk6-tb{opacity:0;pointer-events:none}.wk6-top .wk6-tb{transition:opacity .25s}
 /* guía al subir */
 .wk24-ay{display:flex;gap:14px;align-items:center;margin-top:12px;padding:12px;border-radius:14px;background:var(--bg2,rgba(127,127,127,.1))}.wk24-ay p{margin:0;font-size:14px;line-height:1.45}
-.wk24-g{flex:none;position:relative;width:112px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#23262D center/cover}.wk24-g::before,.wk24-g::after{content:"";position:absolute;width:2px;background:#C6F432;z-index:2}.wk24-g::before{left:4%;top:8%;height:27%}.wk24-g::after{right:17%;bottom:0;height:32%}
+.wk24-g{flex:none;position:relative;width:112px;aspect-ratio:9/16;border-radius:12px;overflow:hidden;background:#23262D center/cover}.wk24-g::before{content:"";position:absolute;width:2px;background:#C6F432;z-index:2}.wk24-g::before{left:4%;top:8%;height:27%}
 .wk24-g i{position:absolute;left:7%;right:19%;top:9%;bottom:24%;border:1.5px dashed #fff;border-radius:6px;display:grid;place-items:center;font:700 10px Figtree,system-ui,sans-serif;font-style:normal;color:#fff;text-align:center;line-height:1.25;text-shadow:0 1px 3px #000}.wk24-g u{position:absolute;right:4%;bottom:8%;width:11%;display:grid;gap:5px}.wk24-g u b{display:block;aspect-ratio:1;border-radius:50%;background:rgba(255,255,255,.75)}.wk24-g s{position:absolute;left:7%;right:24%;bottom:8%;height:13%;border-radius:4px;background:linear-gradient(rgba(255,255,255,.75) 30%,transparent 30% 45%,rgba(255,255,255,.5) 45% 70%,transparent 70%)}
 /* aviso del pedido */
 .wk24-pe{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:center;margin:8px 0 2px}.wk24-pe img,.wk24-pe .sf{width:52px;height:52px;border-radius:11px;object-fit:cover;background:rgba(127,127,127,.18);display:grid;place-items:center}.wk24-pe div{min-width:0}.wk24-pe b{display:block;font-size:14px;line-height:1.25;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.wk24-pe small{display:block;font-size:12.5px;line-height:1.35}
@@ -16999,6 +17002,13 @@ body:has(.wk6-feed-w) #mqOwner{display:none!important}
 @media (max-width:620px){.d73-pr{grid-template-columns:1fr 1fr}.d73-j{grid-template-columns:1fr}.d73-op.dos{grid-template-columns:1fr}.d73-n .deu li{grid-template-columns:1fr auto}.d73-n .deu li .btn{grid-column:1/-1}#d73Pl{grid-template-columns:1fr}#d73Pl em{grid-column:1;grid-row:auto;justify-self:start;margin-top:8px}.d73-n .pl h2{font-size:26px}.d73-r{grid-template-columns:1fr}}
 .d73-sg{margin:18px 0 0;font-size:14.5px;line-height:1.45}.d73-sg a{font-weight:750;text-decoration:underline}
 .pg.stack{display:grid;gap:14px}.d73-pa .v input{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink);padding:0 12px;font:600 15px var(--font)}
+/* transferencias */
+.w73-tr{border:0;border-radius:26px;padding:26px 24px 22px;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 32px);overflow:auto;background:var(--sur,#fff);color:var(--ink,#16181D);box-shadow:0 30px 80px rgba(11,12,15,.4)}.w73-tr::backdrop{background:rgba(11,12,15,.62)}
+.w73-tr[open]{display:grid;gap:10px;animation:w73s .28s cubic-bezier(.2,.9,.3,1.1)}@keyframes w73s{from{transform:translateY(16px);opacity:0}}.w73-tr h2{margin:0;font-size:25px;font-weight:900;letter-spacing:-.03em}.w73-tr .v{font-size:40px;font-weight:900;letter-spacing:-.04em;line-height:1;font-variant-numeric:tabular-nums}.w73-tr p{margin:0;font-size:16px;line-height:1.45}.w73-tr .s{background:#FFE58A;color:#2B2100;border-radius:12px;padding:10px 12px;font-weight:700}.w73-tr .btn{width:100%;justify-content:center;min-height:50px}.w73-tr .btn.pri{margin-top:6px}.w73-tr small{text-align:center;color:var(--mut,#565B65)}
+.w73-pc{margin-bottom:14px;box-shadow:inset 0 0 0 2px #C99700}.w73-pc h3{margin:0}.w73-pc p{margin:4px 0 8px}.w73-pc ul{list-style:none;margin:0;padding:0}.w73-pc li{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;padding:10px 0;border-top:1px solid var(--line,#E3E6EA)}.w73-pc li div{min-width:0;flex:1 1 200px}.w73-pc li b{font-size:18px;font-variant-numeric:tabular-nums}.w73-pc small{display:block;color:var(--mut,#565B65)}.w73-pc span{display:flex;gap:8px}
+@media(prefers-reduced-motion:reduce){.w73-tr[open]{animation:none}}
+/* foto real en el aviso de temporada */
+.wk6-an-ph{display:block;width:calc(100% + 52px);max-width:none;height:min(380px,42vh);height:min(380px,42dvh);margin:-58px -26px -34px;object-fit:cover;object-position:50% 20%;-webkit-mask-image:linear-gradient(#000 58%,transparent);mask-image:linear-gradient(#000 58%,transparent)}.wk6-an-c.foto .wk6-an-i{display:none}.wk6-an-c.foto .wk6-an-l{z-index:1}.wk6-an-c.foto>:not(.wk6-an-ph):not(.wk6-an-l){position:relative}
 </style>
 <script>
 /* ===== Wuaki 7.3 · domicilios con dos códigos y plata clara, cocina, planes, papeles, avisos y juntas =====
@@ -17282,6 +17292,34 @@ body:has(.wk6-feed-w) #mqOwner{display:none!important}
     const r = role(), mete = (tras, ...x) => { if (l.some(y => y[0] === x[0])) return; let i = l.findIndex(y => y[0] === tras); if (i < 0) i = Math.min(2, l.length - 1); l.splice(i + 1, 0, x); };
     const pl = l.find(x => x[0] === 'planes'); if (pl && r === 'vendedor') pl[2] = 'Planes y precios';
     if (r === 'vendedor' && jefeN()) { mete('pedidos', 'domicilios', 'moto', 'Domicilios'); const i = l.findIndex(y => y[0] === 'g/Cuotas'); if (i >= 0) l.splice(i, 1, ['mi-plan', 'card', 'Mi plan']); else mete('equipo', 'mi-plan', 'card', 'Mi plan'); } if (r === 'admin' || r === 'gestor') { mete('solicitudes', 'pagos-planes', 'card', 'Pagos de planes'); mete('pagos-planes', 'papeles', 'id', 'Papeles de domiciliarios'); mete('papeles', 'juntas-admin', 'users', 'Juntas comunales'); } return l; };
+  /* ---------- transferencias: ver la plata en la cuenta antes de cerrar la venta ---------- */
+  const esT = m => /nequi|davi|transf|bre-?b/i.test(m || ''), OPA = { 'wk.pos.vender': 1, 'wk.cuenta.cerrar': 1, 'wk.cot.vender': 1, 'wk.apartado.crear': 1, 'wk.cover.registrar': 1, 'wk.caja.mov': 1, 'wk.fiado.mov': 1 };
+  /** Devuelve 'SI', 'NO' (se entrega sin confirmar) o '' (la venta sigue abierta). */
+  function visto(o) {
+    return new Promise(res => {
+      const d = document.createElement('dialog'), med = /transf/i.test(o.medio || '') ? 'del banco' : 'de ' + String(o.medio || '').replace(/^./, c => c.toUpperCase()), sin = navigator.onLine === false; let r = '';
+      d.className = 'w73-tr'; d.setAttribute('aria-labelledby', 'trT');
+      d.innerHTML = `<h2 id="trT">¿Ya llegó la plata?</h2>${o.valor ? `<b class="v">${money(o.valor)}</b>` : ''}<p>Abre la app ${H(med)} del negocio y mira que haya entrado. La captura del cliente no basta: se puede falsificar.</p>${o.que ? `<p>${H(o.que)}</p>` : ''}${sin ? '<p class="s">Este equipo está sin internet. Mira la cuenta desde otro celular o pide efectivo.</p>' : ''}<button class="btn pri lg" data-r="SI">${ic('check')} Sí, ya la vi en la cuenta</button><button class="btn lg" data-r="">Todavía no llega</button>${o.soloSi ? '' : '<button class="btn ghost" data-r="NO">Entregar sin confirmar</button><small>Queda en «Por confirmar», en la Caja del día.</small>'}`;
+      d.onclick = e => { const b = e.target.closest('[data-r]'); if (b) { r = b.dataset.r; d.close(); } }; d.onclose = () => { d.remove(); res(r); };
+      document.body.append(d); d.showModal(); try { W5sonar('aviso'); } catch (e) { }
+    });
+  }
+  const W5sonar = k => window.sonar && sonar(k), pesosDe = t => Number(String(t || '').replace(/[^\d]/g, '')) || 0;
+  const _cT = call; call = function (a, p) {
+    if (!OPA[a] || !p || p.verif || !esT(p.metodo) || (a === 'wk.caja.mov' && p.tipo === 'egreso') || (a === 'wk.fiado.mov' && p.tipo !== 'abono') || (a === 'wk.apartado.crear' && !N(p.abono))) return _cT(a, p);
+    const valor = a === 'wk.pos.vender' ? pesosDe((Q('.wk5-total') || {}).textContent) : a === 'wk.cuenta.cerrar' ? pesosDe((Q('.mbox .wk4-tot b') || {}).textContent) : N(p.valor) || N(p.abono);
+    return visto({ valor, medio: p.metodo }).then(v => { if (!v) { const e = new Error('La venta sigue abierta. Cóbrala cuando llegue la plata.'); e.code = 'ESPERA'; throw e; } return _cT(a, Object.assign({}, p, { verif: v })); });
+  };
+  /** Lista «Por confirmar» en la Caja del día. */
+  async function porConf(box) {
+    let l; try { l = (await call('wk.transf.lista', {})).lista; } catch (e) { return; } const v = Q('.w73-pc', box); if (v) v.remove(); if (!l.length || !box.isConnected) return;
+    const s = document.createElement('section'); s.className = 'card pad w73-pc'; s.innerHTML = `<h3>Transferencias por confirmar · ${money(l.reduce((a, x) => a + x.valor, 0))}</h3><p class="mut">Búscalas en la cuenta del negocio. La caja las suma, pero todavía nadie ha visto la plata.</p><ul>${l.map(x => `<li><div><b>${money(x.valor)}</b><small>${H(x.concepto)} · ${H(String(x.fecha).replace('T', ' ').slice(5, 16))} · cobró ${H(x.usuario)}</small></div><span><button class="btn sm pri" data-tk1="${H(x.id)}">Ya llegó</button>${jefeN() || ['admin', 'gestor'].includes(role()) ? `<button class="btn sm" data-tk0="${H(x.id)}">No llegó</button>` : ''}</span></li>`).join('')}</ul>`;
+    box.prepend(s); s.onclick = async e => { const b = e.target.closest('[data-tk1],[data-tk0]'); if (!b) return; const ok = !!b.dataset.tk1;
+      if (!ok && !await confirmDlg({ title: '¿La plata no llegó?', msg: 'Se descuenta de la caja. Si fue en el punto de venta, la venta se anula y los productos vuelven al inventario.', ok: 'No llegó', danger: true })) return;
+      busy(b, '…', async () => { try { const r = await call('wk.transf.marca', { id: b.dataset.tk1 || b.dataset.tk0, ok }); toast(ok ? 'Confirmada.' : r.anulada ? 'Se anuló la venta ' + r.anulada + '.' : r.fiado ? 'Se descontó de la caja. Vuelve a anotar la deuda en Fiado.' : 'Se descontó de la caja.', 'ok'); const z = Q('[data-wk-rf]'); if (z) z.click(); } catch (er) { toast(er.message, 'err'); } }); };
+  }
+  Object.assign(window.WK73, { visto, esT, transf: porConf });
+
   if (window.__booted || S.user) { try { renderShell(); } catch (e) { } }
 })();
 </script>

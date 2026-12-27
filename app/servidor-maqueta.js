@@ -107,6 +107,7 @@ var MailApp = { sendEmail: function () { } }, GmailApp = MailApp, ScriptApp = { 
  */
 function wkApi_(action, payload, token) {
   if (typeof action !== 'string' || action.indexOf('wk.') !== 0) return null;
+  TR_P = payload || {};
   try {
     var fn = WK_ACCIONES[action] || wkExtra_('acciones')[action] || null;
     if (!fn) return wkErr_('Acción no disponible: ' + action, 'NOPE');
@@ -234,6 +235,7 @@ function wkFilas_(nombre) {
 }
 
 function wkAgregar_(nombre, obj) {
+  if (nombre === 'WK_CajaMov') obj = trMarca_(obj);
   var cols = wkCols_(nombre);
   wkHoja_(nombre).appendRow(cols.map(function (c) { return obj[c] === undefined ? '' : obj[c]; }));
   return obj;
@@ -4708,6 +4710,36 @@ return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS, mqSnap: mqSnap, mqRest: mq
 
 })();
 var USUARIOS = DATOS.USUARIOS;
+
+/* ---------- transferencias: se confirman en la cuenta antes de cerrar la venta ---------- */
+var TR_P = {}, TR_PEND = ' · por confirmar', TR_OK = ' · confirmada', TR_NO = ' · no llegó';
+/** Marca el movimiento de caja según lo que respondió quien cobra. Las ventas en efectivo no cambian. */
+function trMarca_(m) {
+  if (['SI', 'NO'].indexOf(TR_P.verif) < 0 || ['nequi', 'daviplata', 'transferencia'].indexOf(String(m.metodo)) < 0 || m.tipo === 'egreso' || !(Number(m.valor) > 0)) return m;
+  m.concepto = (String(m.concepto || '').slice(0, 110) || 'Venta') + (TR_P.verif === 'SI' ? TR_OK : TR_PEND); return m;
+}
+function trEsPend_(m) { var c = String(m.concepto || ''); return c.slice(-TR_PEND.length) === TR_PEND; }
+function trAcciones_() {
+  WK_ACCIONES['wk.transf.lista'] = function (p, t) {
+    var u = wkExigirSesion_(t), tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid);
+    return { lista: wkFilas_('WK_CajaMov').filter(function (m) { return String(m.tienda_id) === tid && trEsPend_(m); }).slice(-60).reverse().map(function (m) { return { id: m.id, fecha: String(m.fecha), metodo: m.metodo, valor: wkNum_(m.valor), concepto: String(m.concepto).slice(0, -TR_PEND.length), usuario: wkTextoVer_(m.usuario) }; }) };
+  };
+  WK_ACCIONES['wk.transf.marca'] = function (p, t) {
+    var u = wkExigirSesion_(t), tid = wkTiendaDe_(u, p), ok = p.ok === true; wkExigirStaff_(u, tid);
+    if (!ok) { wkExigirJefe_(u, tid); wkCajaAbierta_(tid); }
+    var m = wkConCandado_(function () {
+      var x = wkFilas_('WK_CajaMov').filter(function (r) { return r.id === p.id && String(r.tienda_id) === tid; })[0];
+      if (!x || !trEsPend_(x)) wkFallar_('Esa transferencia ya no está pendiente.', 'VAL');
+      x.concepto = String(x.concepto).slice(0, -TR_PEND.length) + (ok ? TR_OK : TR_NO); var f = x._fila; delete x._fila; wkActualizar_('WK_CajaMov', f, x); return x;
+    });
+    if (ok) return { ok: true };
+    var n = /^Venta (V-\d+) \(punto de venta\)/.exec(String(m.concepto)), v = n && wkFilas_('WK_Ventas').filter(function (r) { return String(r.tienda_id) === tid && r.numero === n[1] && r.estado === 'vigente'; })[0];
+    if (v) { WK_ACCIONES['wk.pos.anular'] ? WK_ACCIONES['wk.pos.anular']({ tienda_id: p.tienda_id, id: v.id, motivo: 'La transferencia no llegó' }, t) : wkExtra_('acciones')['wk.pos.anular']({ tienda_id: p.tienda_id, id: v.id, motivo: 'La transferencia no llegó' }, t); return { ok: true, anulada: v.numero }; }
+    wkConCandado_(function () { wkCajaMov_(tid, m.tipo, m.metodo, -wkNum_(m.valor), 'No llegó: ' + String(m.concepto).slice(0, 100), u); });
+    return { ok: true, fiado: m.tipo === 'abono_fiado' };
+  };
+}
+trAcciones_();
 function api(action, payload, token) {
   var wk = wkApi_(action, payload, token); if (wk) return wk;
   return DATOS.datosApp(action, payload || {}, token ? USUARIOS[token] || null : null);
