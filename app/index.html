@@ -335,7 +335,7 @@ try { sessionStorage.removeItem('wk6_peek'); sessionStorage.removeItem('wk6_side
       <div class="mq-fila"><button class="mq-b" data-mq-reset>Borrar pedidos y partidas de prueba</button></div>
       <h4>Pantalla de inicio</h4>
       <div class="mq-fila" style="margin-top:10px"><button class="mq-b on" data-mq-inicio>Ver la pantalla de inicio</button></div>
-      <p class="mq-pie">Wuaki 6.24 · Maqueta de prueba, diciembre de 2026</p></div>`);
+      <p class="mq-pie">Wuaki 6.25 · Maqueta de prueba, diciembre de 2026</p></div>`);
   }
   function cerrarHoja() { document.querySelectorAll('.mq-fondo,.mq-hoja').forEach(x => x.remove()); }
   document.addEventListener('click', e => {
@@ -4719,11 +4719,11 @@ function vCheckout(main) {
       const e = st.ent[g.t] || {}; const vj = !e.local && !e.propio_otros; const sel = st.sel[g.t];
       const rv = vj && sel && sel !== '*' ? (e.list || []).find(x => x.id === sel) : null;
       const vEnv = vj ? (rv ? rv.tarifa : Math.min(...(e.list || []).map(x => x.tarifa).concat([0]).filter((x, i, a) => a.length === 1 || x > 0))) : 0;
-      const env = st.tipo !== 'domicilio' ? 0 : e.propio_otros ? e.tarifa_otros : vj ? (sel ? vEnv : 0) : (gratis > 0 && g.sub >= gratis ? 0 : tar); const d = desc[g.t] || 0; const t = g.sub - d + env; tot += t;
+      const env = st.tipo !== 'domicilio' ? 0 : e.propio_otros ? e.tarifa_otros : vj ? (sel ? vEnv : 0) : (window.WK73 ? WK73.env(g, st, $('#coZona').value, gratis > 0 && g.sub >= gratis ? 0 : tar) : gratis > 0 && g.sub >= gratis ? 0 : tar); const d = desc[g.t] || 0; const t = g.sub - d + env; tot += t;
       return `<div style="margin-bottom:10px"><b>${esc(g.tn)}</b> <small class="mut">· ${g.n} u.</small>
         <div class="sum"><span>Subtotal</span><span>${money(g.sub)}</span></div>
         ${d ? `<div class="sum" style="color:var(--ok)"><span>Descuento</span><span>-${money(d)}</span></div>` : ''}
-        ${st.tipo === 'domicilio' ? `<div class="sum"><span>${vj ? 'Domicilio de viaje' : 'Domicilio'}</span><span>${vj ? (sel ? (sel === '*' ? 'desde ' : '') + money(vEnv) : '—') : z || e.propio_otros ? (env ? money(env) : 'Gratis') : '—'}</span></div>` : ''}</div>`;
+        ${st.tipo === 'domicilio' ? `<div class="sum"><span>${vj ? 'Domicilio de viaje' : 'Domicilio'}</span><span>${vj ? (sel ? (sel === '*' ? 'desde ' : '') + money(vEnv) : '—') : z || e.propio_otros ? (window.WK73 && !e.propio_otros ? WK73.txt(g, st, $('#coZona').value, tar, env) : env ? money(env) : 'Gratis') : '—'}</span></div>${window.WK73 && !vj && !e.propio_otros ? WK73.falta(g, st, $('#coZona').value, tar) : ''}` : ''}</div>`;
     }).join('') + `<div class="sum tot"><span>Total</span><span>${money(tot)}</span></div>`;
   };
   const munEnt = () => { const z = S.zonas.find(x => x.id === $('#coZona').value); return (z && z.municipio_id) || S.mun || ''; };
@@ -7359,7 +7359,7 @@ const GUIAS = {
   equipo: { t: 'Bienvenido al equipo', v: 'VIDEO_EQUIPO', ic: 'users', d: 'Lo que puedes hacer desde tu cuenta.',
     s: [['package', 'Atiende los pedidos', 'Acepta, prepara y marca "Listo". Suena un tono cuando llega uno nuevo.', 'pedidos'], ['bag', 'Productos e inventario', 'Crea productos con foto, precio y existencias.', 'g/Productos'], ['id', 'Tu carnet', 'Muéstralo al llegar y al salir para marcar tu asistencia.', 'mi-carnet'], ['bell', 'Activa las notificaciones', 'Para no perder ningún pedido.', 'cuenta']] },
   domiciliario: { t: 'Bienvenido, domiciliario', v: 'VIDEO_DOMICILIARIO', ic: 'moto', d: 'Así tomas y entregas los pedidos.',
-    s: [['check', 'Ponte "Disponible"', 'Sólo te llegan pedidos cuando estás disponible.', 'entregas'], ['package', 'Toma un pedido', 'Mira la tienda, la dirección y el valor del domicilio antes de aceptar.', 'entregas'], ['map', 'Comparte tu ubicación en ruta', 'El cliente ve en el mapa por dónde vas.'], ['lock', 'Pide el código de entrega', 'En los viajes entre municipios el cliente te da un código al recibir.'], ['id', 'Tu carnet', 'Te identifica ante las tiendas y los clientes.', 'mi-carnet']] },
+    s: [['dollar', 'Escribe tu base de hoy', 'El efectivo que llevas. Solo te mostramos pedidos que puedes pagar al recoger.', 'entregas'], ['check', 'Ponte "Disponible"', 'Sólo te llegan pedidos cuando estás disponible.', 'entregas'], ['package', 'Toma un pedido', 'Antes de aceptar ves cuánto ganas, cuánto debes pagar al recoger y cuánto te da el cliente.', 'entregas'], ['map', 'Comparte tu ubicación en ruta', 'El cliente ve en el mapa por dónde vas.'], ['lock', 'Usa los dos códigos', 'Le dices al negocio tu código de retiro. Al entregar, el cliente te dice el suyo.'], ['id', 'Tu carnet', 'Te identifica ante las tiendas y los clientes.', 'mi-carnet']] },
   soporte: { t: 'Bienvenido al soporte técnico', v: 'VIDEO_SOPORTE', ic: 'tool', d: 'Ayudas a los negocios que tienes asignados.',
     s: [['inbox', 'Atiende las solicitudes', 'Cada negocio te escribe desde su cuenta; respóndele y cierra el caso.', 'soporte'], ['store', 'Tus negocios', 'Revisa el equipo y la configuración de cada uno.', 'negocios'], ['bag', 'Inventario', 'Ayuda a cargar y ordenar los productos.', 'g/Productos']] },
   admin: { t: 'Administración de la plataforma', v: 'VIDEO_ADMIN', ic: 'shield', d: 'Tu día a día como administrador.',
@@ -7512,7 +7512,7 @@ function compraOkHtml(peds) {
     <div class="bo-top"><div class="bo-chk"><div class="bo-cf">${conf}</div><svg viewBox="0 0 112 112" aria-hidden="true"><circle class="f" cx="56" cy="56" r="48"/><circle class="r" cx="56" cy="56" r="48"/><path class="k" d="M36 57 L50 71 L77 43"/></svg></div>
       <h2>¡Gracias por tu compra!</h2>
       <p class="bo-sub">${uno ? 'Tu pedido' : 'Tus ' + peds.length + ' pedidos'} ya ${uno ? 'llegó' : 'llegaron'} a la tienda. Te avisaremos cuando ${uno ? 'lo confirmen' : 'los confirmen'} y cada cambio de estado.</p>
-      <div class="bo-peds">${peds.map(p => `<div><span><b>${esc(p.codigo)}</b><small>${esc(p.tienda_nombre)}${p.viaje ? ' · viaje entre municipios' : ''}</small></span><b>${money(p.total)}</b></div>${p.viaje && p.cod_entrega ? `<div class="codebox">${ic('lock')}<div><small>Código de entrega · dáselo al domiciliario sólo cuando recibas</small><b>${esc(p.cod_entrega)}</b></div></div>` : ''}`).join('')}</div></div>
+      <div class="bo-peds">${peds.map(p => `<div><span><b>${esc(p.codigo)}</b><small>${esc(p.tienda_nombre)}${p.viaje ? ' · viaje entre municipios' : ''}</small></span><b>${money(p.total)}</b></div>${p.tipo_entrega === 'domicilio' && /^\d{4}$/.test(p.cod_entrega || '') ? `<div class="codebox">${ic('lock')}<div><small>Código de entrega · dáselo al domiciliario sólo cuando recibas</small><b>${esc(p.cod_entrega)}</b></div></div>` : ''}`).join('')}</div></div>
     <div class="bo-btns"><a class="btn bo-main" href="${uno && peds[0].id ? '#/p/' + esc(peds[0].id) : '#/' + pedidosRuta()}">${ic('package', 'sm')} Ver detalles del pedido</a><a class="btn bo-sec" href="#/">${ic('bag', 'sm')} Seguir comprando</a></div>
     <div class="bo-trust"><div>${ic('shield')}Compra protegida</div><div>${ic('moto')}Pedido con seguimiento</div><div>${ic('headset')}Soporte en tu territorio</div></div></div>`;
 }
@@ -8415,7 +8415,10 @@ ${nota()}
 <h2>5. Pedidos, entregas y pagos</h2>
 <ul>
 <li>Se crea un pedido por cada negocio. El negocio puede aceptarlo o rechazarlo.</li>
-<li>Los medios de pago disponibles se muestran al confirmar (por ejemplo, efectivo contra entrega, Nequi, Daviplata o datáfono). Pagas directamente al negocio o al domiciliario.</li>
+<li>Los medios de pago disponibles se muestran al confirmar (por ejemplo, efectivo contra entrega, Nequi, Daviplata o datáfono). Pagas directamente al negocio o al domiciliario. Si pagas por transferencia, el pedido sale cuando el negocio confirma que la recibió.</li>
+<li><b>Códigos:</b> el domiciliario le dice al negocio un código para retirar el pedido y tú le das a él tu código de 4 dígitos cuando lo tienes en la mano. Darlo significa que recibiste.</li>
+<li><b>Si no se puede entregar:</b> el domiciliario te avisa al llegar, te llama y espera 10 minutos. Si no apareces o no recibes sin una razón válida, el pedido vuelve al negocio y los siguientes domicilios los pagas por transferencia o los recoges, hasta que ese negocio lo levante. Si el producto no era el que pediste o llegó dañado, conservas tus derechos de garantía y devolución.</li>
+<li>Si el negocio no responde en 30 minutos, el pedido se cancela solo y no pagas nada.</li>
 <li>Si no se pacta un plazo de entrega, el plazo máximo es de 30 días calendario. Si el pedido se retrasa o no hay producto, puedes terminar la compra y recibir la devolución de lo pagado en máximo 15 días calendario (Ley 1480, art. 50 literal h).</li>
 <li>Los domiciliarios son independientes: no son empleados del operador.</li>
 </ul>
@@ -8460,6 +8463,21 @@ ${nota()}
 <li>Vitrina del negocio en la app, recepción de pedidos, inventario, caja diaria, registro de fiado, avisos y estadísticas.</li>
 <li>Acompañamiento y soporte técnico en el horario y por los canales que se acuerden por escrito.</li>
 <li>El operador no recibe el dinero de las ventas: cada negocio cobra directamente a sus clientes.</li>
+</ul>
+
+<h2>Domicilios y manejo del dinero</h2>
+<ul>
+<li>El negocio escoge cómo recibe la plata: por transferencia, en efectivo cuando el domiciliario recoge, o en efectivo que el domiciliario de confianza entrega después, hasta un cupo. El domiciliario ve la regla antes de aceptar.</li>
+<li>El negocio solo entrega el paquete cuando el código de retiro coincide. El domiciliario solo confirma la entrega con el código del cliente.</li>
+<li>Si el pedido no se puede entregar, el domiciliario devuelve el producto y el negocio le devuelve lo que pagó. El negocio asume el producto y el domiciliario asume su viaje. Si la causa fue del domiciliario, responde él.</li>
+<li>Quien ofrece «domicilio gratis» mantiene el mismo precio del local. Si el precio ya incluye el domicilio, debe decir «domicilio incluido».</li>
+<li>Los domiciliarios con vehículo de motor deben tener vigentes la licencia, el SOAT y la revisión técnico-mecánica cuando aplique.</li>
+</ul>
+
+<h2>Fin de la prueba o del plan</h2>
+<ul>
+<li>Avisamos 3 días antes. No hay cobro automático: el negocio decide si sigue, transfiere y sube el comprobante.</li>
+<li>Si no sigue o no responde en los 3 días siguientes, su vitrina se deja de mostrar. Puede entrar, descargar sus datos y volver cuando quiera.</li>
 </ul>
 
 <h2>3. Tarifa</h2>
@@ -10827,7 +10845,7 @@ ${nota()}
   };
 
   /* clases del cuerpo según la ruta (feed inmersivo, modo domiciliario oscuro) */
-  addEventListener('hashchange', () => { const h = hashRuta(); document.body.classList.toggle('wk6-feed', /^feed(\/|$)/.test(h)); document.body.classList.toggle('wk6-domi', h === 'entregas'); if (!/^feed/.test(h)) Feed.salir(); });
+  addEventListener('hashchange', () => { const h = hashRuta(); document.body.classList.toggle('wk6-feed', /^feed(\/|$)/.test(h));  if (!/^feed/.test(h)) Feed.salir(); });
 
   /* =====================================================================
    * 5. FEED DE VIDEOS
@@ -11162,7 +11180,7 @@ ${nota()}
   async function subirVideo() {
     const d = V6.mios || { max: 3, max_seg: 30, max_mb: 25, videos: [] };
     const act = d.videos.filter(v => ['pendiente', 'aprobado', 'revisar'].includes(v.revision)).length;
-    if (act >= d.max) return popup({ type: 'info', title: `Ya tienes ${act} videos activos`, msg: 'Borra uno para subir otro.' });
+    if (act >= d.max) toast(`Ya tienes ${act} videos en Descubre. Puedes subir videos cortos de producto, o borrar uno.`, 'info');
     let prods = [];
     try { const r = await call('list', { e: 'Productos', g: 1, f: S.user && S.user.tienda_id ? { tienda_id: S.user.tienda_id } : {}, q: '', s: 'nombre', d: 1, n: 300, p: 1 }); prods = toObjs(r).recs; } catch (e) { prods = []; }
     const st = { file: null, listo: null };
@@ -11171,6 +11189,7 @@ ${nota()}
       <div class="fld"><label>Video <span class="req">*</span></label><div class="row wrap" style="gap:8px"><label class="btn">${ic('film', 'sm')} Elegir video<input type="file" accept="video/mp4,video/webm,video/quicktime" class="hide" id="w6F"></label><label class="btn">${ic('camera', 'sm')} Grabar<input type="file" accept="video/*" capture="environment" class="hide" id="w6G"></label></div>
         <small class="hint">Vertical, máximo ${d.max_seg} segundos y ${d.max_mb} MB. Muestra el producto real, con buena luz.</small><div class="wk24-ay">${window.WK24 ? WK24.guia('') : ''}<p><b>Deja los textos dentro del recuadro.</b> Afuera los tapan los botones, el nombre del producto y el precio.</p></div><div id="w6Pr" class="wk6-prog hide"><i></i><span></span></div><div id="w6Pv"></div></div>
       <div class="fld"><label for="w6D">Descripción corta</label><textarea id="w6D" rows="2" maxlength="160" placeholder="Ej: Hamburguesa al carbón con papas, lista en 15 minutos"></textarea></div>
+      <label class="wk-ckl"><input type="checkbox" id="w6Fi"><span>Es un <b>video corto del producto</b>: hasta 10 segundos y sin sonido. Sale solo en la página del producto, no en Descubre.</span></label>
       <label class="wk-ckl"><input type="checkbox" id="w6L18"><span>El video muestra bebidas alcohólicas (se verá solo para mayores de 18).</span></label>
       <label class="wk-ckl"><input type="checkbox" id="w6Ok"><span>Confirmo que el video muestra el producto real y su precio vigente, que tengo permiso de las personas que aparecen y que la música es propia o libre de derechos. <span class="req">*</span></span></label>
       <div class="ffoot"><button class="btn ghost" data-close>Cancelar</button><button class="btn pri" id="w6Go">${ic('upload', 'sm')} Enviar a revisión</button></div></div>`, { wide: true });
@@ -11195,10 +11214,11 @@ ${nota()}
       if (st.prep) await st.prep;
       if (!st.listo) return toast('Elige o graba el video.', 'err');
       if (!$('#w6Ok', box).checked) return toast('Confirma que el video cumple las condiciones.', 'err');
+      if ($('#w6Fi', box).checked) { if (!$('#w6P', box).value) return toast('Escoge el producto que muestra el video.', 'err'); if (st.listo.dur > 10.6) return toast(`Este video dura ${Math.round(st.listo.dur)} segundos. El del producto es de máximo 10.`, 'err'); }
       try {
         prog(1, 'Subiendo la copia liviana…');
         const t0 = Date.now();
-        const r = await call('wk.video.subir', { producto_id: $('#w6P', box).value, descripcion: $('#w6D', box).value.trim(), duracion: st.listo.dur, licor: $('#w6L18', box).checked, copia: await aDataUrl(st.listo.blob), portada: st.listo.portada, mini: await miniatura(st.listo.portada) });
+        const r = await call('wk.video.subir', { producto_id: $('#w6P', box).value, descripcion: $('#w6D', box).value.trim(), duracion: st.listo.dur, licor: $('#w6L18', box).checked, ficha: $('#w6Fi', box).checked, copia: await aDataUrl(st.listo.blob), portada: st.listo.portada, mini: await miniatura(st.listo.portada) });
         const seg = Math.max(1, Math.round((Date.now() - t0) / 1000));
         closeModal(); popup({ type: 'ok', title: '¡Video enviado!', msg: `Subió en ${seg} s (${(st.listo.blob.size / 1048576).toFixed(1)} MB). El administrador lo revisa; al aprobarlo sale en el inicio en 1 o 2 minutos.`, stay: 6000 });
         // El original se guarda en Drive después, sin hacer esperar al dueño
@@ -11259,7 +11279,7 @@ ${nota()}
   /* ---------- checkout: el cliente propone el valor del domicilio ---------- */
   const CO = { on: false, valor: 0, zona: '' };
   function inyectarCheckout(main) {
-    const form = $('#coForm', main); const btn = $('#coBtn', main); if (!form || !btn || $('#wk6Of', main)) return;
+    const form = $('#coForm', main); const btn = $('#coBtn', main); if (!window.WK_OFERTAS || !form || !btn || $('#wk6Of', main)) return;
     const min = Number(cf('DOMICILIO_MINIMO')) || 2000;
     CO.on = false; CO.valor = 0;
     const tarifa = () => { const z = S.zonas.find(x => x.id === $('#coZona').value); return z ? Number(z.tarifa) || 0 : 0; };
@@ -11420,7 +11440,7 @@ ${nota()}
     const f = r[1]; r[1] = function (main, ...a) { const x = f(main, ...a); Promise.resolve(x).then(() => despues(main, ...a)).catch(() => { }); setTimeout(() => despues(main, ...a), 450); return x; };
   }
   envolver('checkout', main => inyectarCheckout(main));
-  envolver('entregas', main => { document.body.classList.add('wk6-domi'); panelDomi(main); });
+  envolver('entregas', main => {  });
   envolver('cuenta', main => cuentaV6(main));
   envolver('', main => { if (cliente() && !store.get('tour_wk6_explorar_' + (S.user ? S.user.id : 'anon')) && store.get('tour_wk6_feed_' + (S.user ? S.user.id : 'anon'))) setTimeout(() => { if (hashRuta() === '') Guias.iniciar('explorar', true); }, 1600); });
 
@@ -11448,7 +11468,7 @@ ${nota()}
       <div class="wk6-pref" id="wk6Tem"><b>Decoración de temporada</b><div class="wk6-seg">${op('deco', 'si', 'Activada', 'si')}${op('deco', 'no', 'Desactivada', 'si')}</div><small class="mut">${V6.tema ? 'Hoy: ' + esc(V6.tema.nombre) + '.' : 'Se activa sola en Navidad, Carnaval, Semana Santa y otras fechas.'}</small></div>
       ${instalada() ? '' : `<div class="wk6-pref"><b>Instalar la app</b><small class="mut">Ábrela como cualquier aplicación, sin la barra del navegador.</small><button class="btn lime" data-w6inst style="align-self:flex-start">${ic('download', 'sm')} Instalar la app</button></div>`}
       <div class="wk6-pref" id="wk6Guias"><b>Guías paso a paso</b><div class="wk6-gl">${Guias.lista().map(g => `<button class="wk6-gb" data-guia="${g[0]}"><span class="burst sm">${esc(g[2])}</span><span>${esc(g[1])}</span></button>`).join('')}</div></div>
-      <div class="wk6-pref"><b>Modo domiciliario</b>${r === 'repartidor' ? `<p class="mut" style="margin:4px 0 8px">Recibe solicitudes de tus negocios aliados y haz tus ofertas.</p><a class="btn lime" href="#/entregas">${ic('moto', 'sm')} Abrir modo domiciliario</a>` : `<p class="mut" style="margin:4px 0 8px">¿Haces domicilios en tu territorio? Regístrate y vincúlate a los negocios con los que trabajas.</p><a class="btn" href="#/domiciliario">${ic('moto', 'sm')} Quiero ser domiciliario</a>`}</div>`;
+      <div class="wk6-pref"><b>Modo domiciliario</b>${r === 'repartidor' ? `<p class="mut" style="margin:4px 0 8px">Recibe los pedidos de tu municipio y mira cuánto ganas antes de aceptar.</p><a class="btn lime" href="#/entregas">${ic('moto', 'sm')} Abrir modo domiciliario</a>` : `<p class="mut" style="margin:4px 0 8px">¿Haces domicilios en tu territorio? Inscríbete con tus papeles al día.</p><a class="btn" href="#/domiciliario">${ic('moto', 'sm')} Quiero ser domiciliario</a>`}</div>`;
     main.appendChild(sec);
     sec.addEventListener('change', e => { const t = e.target; if (!t.name) return; ls.set(t.name, t.value); if (t.name === 'deco') Temporada.aplicar(); if (t.name === 'apariencia') V6.Apariencia.aplicar(); if (t.name === 'snd') sonar('aviso'); toast('Preferencia guardada'); });
     sec.addEventListener('click', e => { const g = e.target.closest('[data-guia]'); if (g) Guias.iniciar(g.dataset.guia); const s = e.target.closest('[data-ps]'); if (s) { audUnlock(); cargarSonidos(); setTimeout(() => sonar(s.dataset.ps), 120); } });
@@ -11475,11 +11495,10 @@ ${nota()}
         { r: '', el: () => $('#topSearch') || $('#q'), x: '¡Bip!', t: 'Busca lo que necesitas', d: 'Escribe el producto o el negocio. Ej.: "pollo", "arroz", "droguería".' },
         { r: '', el: () => $('#band'), x: '¡Zas!', t: 'Promociones', d: 'Las pautas de los negocios. Las pagadas dicen que son publicidad.' },
         { r: '', el: () => $('#depU:not(:empty)') || $('.atajos'), x: '¡Tin!', t: 'Categorías', d: 'Comidas, mercado, droguería, ropa y más.' },
-        { r: '', el: () => $('.biz'), x: '¡Ding!', t: '¿Tienes negocio o moto?', d: 'Registra tu negocio o hazte domiciliario aliado.' }] },
+        { r: '', el: () => $('.biz'), x: '¡Ding!', t: '¿Tienes negocio o moto?', d: 'Registra tu negocio o hazte domiciliario.' }] },
       pedido: { t: 'Hacer un pedido', x: '¡Rrrum!', r: 'checkout', antes: () => { if (!Object.keys(S.cart || {}).length) { popup({ type: 'info', title: 'Tu carrito está vacío', msg: 'Agrega un producto y vuelve a abrir esta guía.' }); return false; } return true; }, pasos: [
         { r: 'checkout', el: () => $('#coForm .radio-cards'), x: '¡Rrrum!', t: '¿Domicilio o recoger?', d: 'Elige si te lo llevan o pasas por él.' },
         { r: 'checkout', el: () => $('#fDir:not(.hide)') || $('#coZona'), x: '¡Aquí!', t: 'Tu dirección', d: 'Con referencias: "casa azul frente al parque".' },
-        { r: 'checkout', el: () => $('#wk6Of:not(.hide)'), x: '¡Cha-ching!', t: 'Propón el valor del domicilio', d: 'Actívalo y los domiciliarios aliados te harán ofertas. Tú eliges.' },
         { r: 'checkout', el: () => $('#coPago'), x: '¡Clin!', t: 'Cómo pagas', d: 'Le pagas directo al negocio (efectivo o transferencia).' },
         { r: 'checkout', el: () => $('.wk6-legal') , x: '¡Ojo!', t: 'A quién le compras', d: 'El negocio te vende y responde por el producto. La app solo los conecta.' },
         { r: 'checkout', el: () => $('#coBtn'), x: '¡Listo!', t: 'Confirma', d: 'Te avisamos con sonido cuando el negocio acepte.' }] },
@@ -11493,11 +11512,11 @@ ${nota()}
         { r: 'cuenta', el: () => $('#wk6Tem'), x: '¡Tachán!', t: 'Decoración de temporada', d: 'En Navidad, Carnaval y otras fechas la app se viste de fiesta. Puedes apagarla.' },
         { r: 'cuenta', el: () => $('#wk6Guias'), x: '¡Pum!', t: 'Repite las guías', d: 'Aquí vuelves a ver cualquier guía cuando quieras.' }] },
       domi: { t: 'Modo domiciliario', x: '¡Brrrum!', r: 'entregas', rol: 'repartidor', pasos: [
-        { r: 'entregas', el: () => $('#swDispo') ? $('#swDispo').closest('label') : $('.mq5-dom .sw'), x: '¡Clic!', t: 'Conéctate', d: 'Actívalo cuando estés listo para trabajar. Apágalo al terminar.' },
-        { r: 'entregas', el: () => $('.mq5-dom .chips .chip') || $('#wk6Sol'), x: '¡Ring ring!', t: 'Solicitudes', d: 'Cuando un negocio pide domicilio, suena y aparece aquí. Acepta el valor o haz otra oferta.' },
-        { r: 'entregas', el: () => $('.mq5-dom .mp'), x: '¡Fiuuu!', t: 'La ruta', d: 'El mapa te lleva por las calles del pueblo hasta la casa del cliente.' },
-        { r: 'entregas', el: () => $('#dCod'), x: '¡Tin!', t: 'El código', d: 'El cliente te da 4 números al recibir. Con ellos confirmas la entrega.' },
-        { r: 'entregas', el: () => $('.mq5-dom .gan'), x: '¡Cha-ching!', t: 'Lo que ganaste', d: 'Te pagan directo a ti. Aquí ves lo de hoy y cuántas entregas llevas.' }] },
+        { r: 'entregas', el: () => $('#swDispo') && $('#swDispo').closest('label'), x: '¡Clic!', t: 'Conéctate', d: 'Actívalo cuando estés listo para trabajar. Apágalo al terminar.' },
+        { r: 'entregas', el: () => $('.d73-y .a'), x: '¡Cha-ching!', t: 'Tu base de hoy', d: 'Escribe cuánto efectivo llevas. Solo ves pedidos que puedes pagar al recoger.' },
+        { r: 'entregas', el: () => $('.d73-y>div:last-child:not(.a)'), x: '¡Ojo!', t: 'Tus papeles', d: 'Licencia, SOAT y técnico-mecánica al día. Te avisamos antes de que venzan.' },
+        { r: 'entregas', el: () => $('#main .chips [data-v=disp]'), x: '¡Ring ring!', t: 'Pedidos disponibles', d: 'El primero que acepta se lo lleva. Antes ves cuánto ganas y cuánto debes pagar.' },
+        { r: 'entregas', el: () => $('#main .chips [data-v=mias]'), x: '¡Tin!', t: 'Los dos códigos', d: 'Dile al negocio tu código de retiro. Al entregar, pídele el suyo al cliente.' }] },
       cantinera: { t: 'Llevar las mesas de billar', x: '¡Tac!', r: 'mesero', rol: 'billar', pasos: [
         { r: 'mesero', el: () => $('.ca22 .li button'), x: '¡Tac!', t: 'Abre la mesa', d: 'Toca una mesa libre y escribe quiénes juegan.' },
         { r: 'mesero', el: () => $('.ca22 .pd'), x: '¡Uy!', t: 'Toca quién perdió', d: 'La ronda se le carga sola, con lo del que acompaña.' },
@@ -11507,7 +11526,7 @@ ${nota()}
       videos: { t: 'Subir videos (negocio)', x: '¡Acción!', r: 'wk-videos', rol: 'jefe', pasos: [
         { r: 'wk-videos', el: () => $('[data-w6=nuevo]'), x: '¡Acción!', t: 'Sube un video', d: 'Máximo 30 segundos, vertical, mostrando el producto real.' },
         { r: 'wk-videos', el: () => $('#w6L'), x: '¡Tic tac!', t: 'Revisión', d: 'El administrador lo revisa. Cuando lo aprueba, sale en el inicio de todos.' },
-        { r: 'wk-videos', el: () => (window.WKMN && WKMN.abre('wk-aliados')) || $('[data-w6=nuevo]'), x: '¡Brrrum!', t: 'Domiciliarios aliados', d: 'Aprueba a los domiciliarios que trabajan con tu negocio.' }] }
+        { r: 'wk-videos', el: () => (window.WKMN && WKMN.abre('domicilios')) || $('[data-w6=nuevo]'), x: '¡Brrrum!', t: 'Domicilios', d: 'Decide cómo recibes la plata y quién paga el domicilio.' }] }
     };
     const puede = g => !g.rol || (g.rol === 'repartidor' ? role() === 'repartidor' : g.rol === 'billar' ? !!(S.user && S.user.rol === 'vendedor' && S.tienda && S.tienda.rubro === 'Billares') : g.rol === 'jefe' ? (role() === 'vendedor' && jefe()) || esAdm() : true);
     function lista() { return Object.keys(G).filter(k => puede(G[k])).map(k => [k, G[k].t, G[k].x]); }
@@ -13142,7 +13161,6 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
 .mq5-cod{background:var(--acc);border-radius:16px;padding:12px;text-align:center;margin:10px 0}.mq5-cod b{display:block;font-size:34px;letter-spacing:.3em}
 .mq5-viaje{position:fixed;inset:0;z-index:64;background:rgba(10,12,14,.55);display:flex;align-items:flex-end;justify-content:center}.mq5-viaje .sh{width:min(560px,100%);background:var(--sur,#fff);border-radius:22px 22px 0 0;padding:16px;max-height:92vh;overflow:auto}
 /* ocultar las acciones reales de pedir domiciliario: la maqueta usa el panel estilo InDrive */
-.mbox[data-e="Pedidos"] [data-act="ped-assign"]{display:none!important}
 @media print{body>*:not(.mq5-print){display:none!important}.mq5-print{display:block!important;padding:16px}}
 </style>
 <script>
@@ -13589,146 +13607,7 @@ body.wk6-lat:not(.wk6-feed) .w3-sh,body.wk6-lat:not(.wk6-feed) .w3-tabs,body.wk6
 })();
 </script>
 
-<script>
-(function () {
-  'use strict';
-  const $q = (s, r) => (r || document).querySelector(s), $qa = (s, r) => Array.from((r || document).querySelectorAll(s));
-  const H = s => esc(String(s == null ? '' : s));
-  const m5 = n => money(Number(n) || 0);
-  const bien = fn => async function (...a) { try { return await fn.apply(this, a); } catch (e) { toast(e.message || 'No se pudo completar.', 'err'); } };
-  const ini = n => String(n || '?').trim().split(/\s+/).slice(0, 2).map(x => x[0]).join('').toUpperCase();
 
-  /* =====================================================================
-   *  NEGOCIO · pedir domiciliario como en InDrive (el negocio propone el valor)
-   * ===================================================================== */
-  const estadoDm = {}; // por pedido: { oferta, confianza }
-  const ST = id => estadoDm[id] || (estadoDm[id] = { oferta: 3000, confianza: true });
-  const ofertaHtml = of => `<div class="mq5-oferta" data-of="${H(of.id)}"><span class="av">${H(ini(of.nombre))}</span><div class="g"><b>${H(of.nombre)}</b><br><small>${H(of.vehiculo)} · ★ ${Number(of.rating).toFixed(1)} · ${of.entregas} entregas · llega en ${of.eta} min</small></div><div style="text-align:right"><b style="font-size:17px">${m5(of.valor)}</b><br><small>${of.tipo === 'acepta' ? 'Acepta tu precio' : 'Contraoferta'}</small></div><button class="mq5-btn lime sm" data-mq-elegir="${H(of.id)}">Elegir</button></div>`;
-  async function panelDomicilio(box, o) {
-    const id = o.id; const host = document.createElement('div'); host.className = 'mq5-dm'; host.dataset.pid = id;
-    const act = $q('.actions', box); if (!act) return; act.parentNode.insertBefore(host, act);
-    const pintar = async () => {
-      if (!document.body.contains(host)) return;
-      const full = await call('get', { e: 'Pedidos', id }).catch(() => o);
-      const sol = await call('mq.domi.sol', { pedido_id: id }).catch(() => null);
-      const st = ST(id);
-      if (full.repartidor_id) { host.innerHTML = `<h4>${ic('moto')} Domiciliario asignado <span class="tag">${H(full.estado === 'entregado' ? 'Entregado' : 'En proceso')}</span></h4><div class="mq5-oferta"><span class="av">${H(ini(full.repartidor_nombre))}</span><div class="g"><b>${H(full.repartidor_nombre)}</b><br><small>Domicilio acordado: ${m5(full.envio)}${full.estado === 'en_camino' ? ' · va en camino' : ' · ya va por el pedido'}</small></div></div>${['aceptado', 'preparando', 'listo'].includes(full.estado) ? `<div class="w613-ret"><label for="w613R">${ic('qr', 'sm')} Código de retiro que te dice ${H(String(full.repartidor_nombre).split(' ')[0])}</label><div class="row" style="gap:8px"><input id="w613R" inputmode="numeric" maxlength="4" placeholder="4 dígitos" autocomplete="off"><button class="mq5-btn lime" data-w613ret="${H(full.id)}">Entregar al domiciliario</button></div><small class="mut">Pídele el código cuando llegue y escríbelo aquí. Si no coincide, no le entregues el pedido.</small></div>` : ''}`; return; }
-      if (sol && sol.estado === 'buscando') {
-        host.innerHTML = `<h4>${ic('moto')} Buscando domiciliario <span class="tag">${m5(sol.oferta)}</span></h4>
-          <p class="mut" style="margin:0;font-size:13px">${sol.confianza && !sol.todos ? 'Avisamos primero a tus domiciliarios de confianza. Si nadie responde, avisamos a todos.' : 'Avisamos a los domiciliarios disponibles de tu zona.'} Escoge la oferta que más te convenga.</p>
-          ${sol.ofertas.length ? sol.ofertas.map(ofertaHtml).join('') : '<div class="mq5-of"><span class="grow">Esperando ofertas…</span></div>'}
-          ${sol.confianza && !sol.todos ? `<button class="mq5-btn ghost sm" data-mq-todos="${H(sol.id)}">Avisar a todos los domiciliarios</button>` : ''}`;
-        return;
-      }
-      host.innerHTML = `<h4>${ic('moto')} Pedir domiciliario <span class="tag">Como InDrive</span></h4>
-        <div class="mq5-of"><span class="grow">Ofreces</span><span class="mq5-pm"><button data-mq-m="-500" aria-label="Menos">−</button><b>${m5(st.oferta)}</b><button data-mq-m="500" aria-label="Más">+</button></span></div>
-        <div class="row wrap" style="gap:6px">${[2500, 3000, 3500, 4000].map(v => `<button class="mq5-chip ${st.oferta === v ? 'on' : ''}" data-mq-v="${v}">${m5(v)}</button>`).join('')}</div>
-        <label class="mq5-sw"><input type="checkbox" ${st.confianza ? 'checked' : ''} data-mq-conf> <span>Avisar primero a mis domiciliarios de confianza</span></label>
-        <button class="mq5-btn lime" data-mq-pedir>Pedir domiciliario</button>
-        <p class="mut" style="font-size:12px;margin:0">El domiciliario es independiente. Los domiciliarios cercanos aceptan tu precio o te hacen otra oferta, y tú escoges. Wuaki no toca ese dinero.</p>`;
-    };
-    host._pintar = pintar; await pintar();
-    host.addEventListener('click', bien(async e => {
-      const st = ST(id);
-      const mm = e.target.closest('[data-mq-m]'); if (mm) { st.oferta = Math.max(1500, st.oferta + Number(mm.dataset.mqM)); return pintar(); }
-      const v = e.target.closest('[data-mq-v]'); if (v) { st.oferta = Number(v.dataset.mqV); return pintar(); }
-      if (e.target.closest('[data-mq-pedir]')) { await call('mq.domi.pedir', { pedido_id: id, oferta: st.oferta, confianza: st.confianza }); sonar('exito'); return pintar(); }
-      const td = e.target.closest('[data-mq-todos]'); if (td) { await call('mq.domi.todos', { id: td.dataset.mqTodos }); return pintar(); }
-      const el = e.target.closest('[data-mq-elegir]'); if (el) { const sol = await call('mq.domi.sol', { pedido_id: id }); await call('mq.domi.elegir', { id: sol.id, oferta_id: el.dataset.mqElegir }); toast('Domiciliario escogido. Ya va por el pedido.', 'ok'); clearCache('Pedidos'); return pintar(); }
-    }));
-    host.addEventListener('change', e => { if (e.target.matches('[data-mq-conf]')) ST(id).confianza = e.target.checked; });
-  }
-  /* el código de entrega que le muestra el cliente al domiciliario */
-  const codigos = {};
-  async function codigoCliente(box, o) {
-    const c = codigos[o.id];
-    if (!c || Date.now() - (c.t || 0) > 5000) { codigos[o.id] = { t: Date.now(), v: c ? c.v : '' }; try { const f = await call('get', { e: 'Pedidos', id: o.id }); codigos[o.id].v = f.repartidor_id && f.mq_cod ? f.mq_cod : ''; } catch (e) { } }
-    const v = codigos[o.id].v; const ya = $q('.mq5-cod', box);
-    if (!v) { if (ya) ya.remove(); return; } if (ya) return;
-    const ref = $q('.mb > h4', box) || $q('.actions', box); if (!ref) return;
-    ref.insertAdjacentHTML('beforebegin', `<div class="mq5-cod w612-cod">${ic('lock')}<div><small>Tu código de entrega · dáselo al domiciliario solo cuando tengas tu pedido en la mano</small><b>${H(v)}</b></div></div>`);
-  }
-  setInterval(() => {
-    const box = $q('.mbox[data-e="Pedidos"]'); if (!box || !S.user) return; const o = LOOSE.get('Pedidos:' + box.dataset.id) || null; if (!o) return;
-    const dom = o.tipo_entrega === 'domicilio'; const vivo = ['pendiente', 'aceptado', 'preparando', 'listo', 'en_camino'].includes(o.estado);
-    if ((S.user.rol === 'vendedor' || S.user.rol === 'admin') && dom && vivo && !$q('.mq5-dm', box)) panelDomicilio(box, o);
-    if (S.user.rol === 'cliente' && o.cliente_id === S.user.id && dom && vivo) codigoCliente(box, o);
-  }, 900);
-  setInterval(() => { $qa('.mq5-dm').forEach(h => { if (h._pintar && !h.contains(document.activeElement)) h._pintar(); }); }, 2500);
-
-  /* =====================================================================
-   *  DOMICILIARIO · panel estilo InDrive
-   * ===================================================================== */
-  let iv = null; const vistas = {}; let tab = 'sol'; const contras = {};
-  function mapaHtml(p) { if (window.WK618 && p && p.tienda_nombre && p.estado === 'en_camino') return WK618.mini(p); return `<div class="mq5-mapa"><svg viewBox="0 0 300 120" preserveAspectRatio="none"><path d="M0 80 L90 70 L140 95 L210 40 L300 50" stroke="#fff" stroke-width="10" fill="none" opacity=".8"/><path d="M40 20 L70 70 L110 118" stroke="#fff" stroke-width="7" fill="none" opacity=".7"/><path d="M50 95 C95 90 120 60 170 62 S240 35 262 28" stroke="#14181b" stroke-width="4" stroke-dasharray="1 8" stroke-linecap="round" fill="none"/><circle cx="50" cy="95" r="9" fill="#C6F432" stroke="#14181b" stroke-width="3"/><circle cx="262" cy="28" r="9" fill="#14181b"/></svg></div>`; }
-  function solCard(s, extra) {
-    const mi = s.mia; const val = contras[s.id] != null ? contras[s.id] : s.oferta;
-    return `<article class="mq5-sol" data-sid="${H(s.id)}">${extra || ''}<div style="display:flex;justify-content:space-between;align-items:center"><b>${s.de_confianza ? '⭐ Negocio de tu confianza' : 'Nueva solicitud'}</b><span class="mut">${s.km} km</span></div>
-      <div class="precio">${m5(val)}</div>${mapaHtml(s)}
-      <div class="ruta"><span><i class="b"></i>Recoge en <b>${H(s.tienda_nombre)}</b> · pedido ${H(s.codigo)} (${s.items} ${s.items === 1 ? 'producto' : 'productos'})</span><span><i></i>Entrega en <b>${H(s.direccion)}</b></span></div>
-      ${mi ? `<div class="mq5-of"><span class="grow">Enviaste ${mi.tipo === 'acepta' ? 'tu aceptación' : 'tu oferta'} de <b>${m5(mi.valor)}</b>. Esperando que el negocio escoja…</span></div><button class="mq5-btn ghost sm" data-d-rech="${H(s.id)}">Retirar mi oferta</button>`
-      : `<div class="mq5-of"><span class="grow">Tu oferta</span><span class="mq5-pm"><button data-d-m="-500" data-sid="${H(s.id)}">−</button><b>${m5(val)}</b><button data-d-m="500" data-sid="${H(s.id)}">+</button></span></div>
-      <div class="row" style="gap:8px"><button class="mq5-btn lime" style="flex:1" data-d-acc="${H(s.id)}">${val === s.oferta ? 'Aceptar ' + m5(s.oferta) : 'Contraofertar ' + m5(val)}</button><button class="mq5-btn ghost" data-d-rech="${H(s.id)}">Rechazar</button></div>`}</article>`;
-  }
-  function entregaCard(p) {
-    const pasos = ['listo', 'en_camino', 'entregado']; const k = p.estado === 'en_camino' ? 2 : p.estado === 'entregado' ? 3 : p.estado === 'listo' ? 1 : 0;
-    const items = JSON.parse(p.items || '[]');
-    return `<article class="mq5-sol" style="border-color:var(--pri)" data-pid="${H(p.id)}"><div style="display:flex;justify-content:space-between"><b>Entrega ${H(p.codigo)}</b><span class="mut">${m5(p.envio)} para ti</span></div>
-      <div class="mq5-pasos"><span class="ok"></span><span class="${k >= 1 ? 'ok' : ''}"></span><span class="${k >= 2 ? 'ok' : ''}"></span></div>
-      ${mapaHtml(p)}<div class="ruta"><span><i class="b"></i>${H(p.tienda_nombre)}</span><span><i></i>${H(p.cliente_nombre)} · ${H(p.direccion || 'Barrio Centro, frente al parque')}</span></div>
-      <div class="mut" style="font-size:13px">${items.map(i => i[3] + '× ' + H(i[1])).join(' · ')} · pedido ${m5(p.subtotal)} (el cliente te paga solo el domicilio: ${m5(p.envio)})</div>
-      ${p.mq_ret && ['aceptado', 'preparando', 'listo'].includes(p.estado) ? `<div class="w612-cod">${ic('qr')}<div><small>Tu código de retiro · díselo en ${H(p.tienda_nombre)} cuando llegues</small><b>${H(p.mq_ret)}</b></div></div>` : ''}
-      ${p.estado === 'listo' ? `<div class="mq5-of"><span class="grow">Cuando el negocio escriba tu código de retiro, la app te pone en camino.</span></div>`
-      : p.estado === 'en_camino' ? `<div class="mq5-cfg"><label>Código que te da el cliente</label><input type="text" inputmode="numeric" maxlength="4" id="dCod" placeholder="4 dígitos" style="font-size:22px;letter-spacing:.3em;text-align:center"></div><button class="mq5-btn lime" data-d-ent="${H(p.id)}">Confirmar entrega</button>`
-      : `<div class="mq5-of"><span class="grow">${p.estado === 'pendiente' ? 'Esperando que el negocio acepte el pedido…' : 'El negocio lo está preparando. Te avisamos cuando esté listo.'}</span></div>`}</article>`;
-  }
-  async function vDomi(main) {
-    if (!S.user) { location.hash = '#/cuenta'; return; }
-    if (S.user.rol !== 'repartidor') { toast('Esta sección es para domiciliarios.', 'err'); location.hash = '#/'; return; }
-    clearInterval(iv); const hash0 = location.hash; let on = true;
-    main.innerHTML = `<div class="mq5-dom"><div class="top"><span class="av">${H(ini(S.user.nombre))}</span><div style="flex:1"><b style="font-size:17px">${H(S.user.nombre)}</b><br><small>Domiciliario independiente · ★ 4,9</small></div><label class="sw" style="margin:0"><input type="checkbox" id="dOn" checked><span></span><em style="color:#fff">En línea</em></label></div>
-      <div class="gan"><div><small class="mut">Ganado hoy</small><b id="dGan">—</b></div><div><small class="mut">Entregas hoy</small><b id="dN">—</b></div></div>
-      <div class="chips"><button class="chip on" data-d-tab="sol">Solicitudes</button><button class="chip" data-d-tab="cur">En curso</button><button class="chip" data-d-tab="gan">Ganancias</button></div>
-      <div id="dLista"></div></div>`;
-    const lista = $q('#dLista', main);
-    async function pintar() {
-      if (location.hash !== hash0) { clearInterval(iv); return; }
-      const [sols, mias] = await Promise.all([call('mq.domi.disponibles', {}).catch(() => []), call('mq.domi.mias', {}).catch(() => ({ activas: [], hechas: [], gana_hoy: 0, n_hoy: 0 }))]);
-      $q('#dGan', main).textContent = m5(mias.gana_hoy); $q('#dN', main).textContent = mias.n_hoy;
-      $qa('[data-d-tab]', main).forEach(c => c.classList.toggle('on', c.dataset.dTab === tab));
-      const cn = $q('[data-d-tab="cur"]', main); if (cn) cn.textContent = 'En curso' + (mias.activas.length ? ' (' + mias.activas.length + ')' : '');
-      // solicitud nueva: suena y abre la hoja
-      if (on) sols.forEach(s => { if (!vistas[s.id] && !s.mia) { vistas[s.id] = 1; sonar('pedido'); try { navigator.vibrate && navigator.vibrate([200, 100, 200]); } catch (e) { } if (tab === 'sol' && !$q('.mq5-viaje')) hojaSol(s); } });
-      if (mias.activas.length && !vistas['act' + mias.activas[0].id]) { vistas['act' + mias.activas[0].id] = 1; toast('¡Te escogieron para ' + mias.activas[0].codigo + '!', 'ok'); sonar('exito'); tab = 'cur'; $qa('[data-d-tab]', main).forEach(c => c.classList.toggle('on', c.dataset.dTab === tab)); }
-      const cod0 = $q('#dCod', lista); if (tab === 'cur' && cod0 && mias.activas.length && (document.activeElement === cod0 || cod0.value)) return; // no borra el código que se está escribiendo
-      if (tab === 'sol') lista.innerHTML = !on ? '<div class="empty"><p>Estás fuera de línea. Actívate para recibir solicitudes.</p></div>' : sols.length ? sols.map(s => solCard(s)).join('') : `<div class="empty">${ic('moto')}<p>No hay solicitudes por ahora. Te avisamos con un sonido cuando llegue una.</p></div>`;
-      if (tab === 'cur') lista.innerHTML = mias.activas.length ? mias.activas.map(entregaCard).join('') : '<div class="empty"><p>No tienes entregas en curso.</p></div>';
-      if (tab === 'gan') lista.innerHTML = `<div class="mq5-card" style="padding:14px"><b>Hoy ganaste ${m5(mias.gana_hoy)}</b><p class="mut" style="margin:4px 0 10px;font-size:13px">El cliente te paga el domicilio directo. Wuaki no cobra comisión por el domicilio.</p>${mias.hechas.length ? mias.hechas.map(h => `<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#e6e9ec)"><span class="grow">${H(h.codigo)} · ${H(h.tienda_nombre)}</span><b>${m5(h.envio)}</b></div>`).join('') : '<p class="mut">Aún no tienes entregas completadas en esta sesión de prueba.</p>'}<div class="row" style="padding:8px 0;border-top:1px solid var(--line,#e6e9ec)"><span class="grow mut">5 entregas anteriores de hoy</span><b>${m5(18500)}</b></div></div>`;
-    }
-    await pintar(); iv = setInterval(pintar, 2500);
-    main.onclick = bien(async e => {
-      const t = e.target.closest('[data-d-tab]'); if (t) { tab = t.dataset.dTab; return pintar(); }
-      await acciones(e); await pintar();
-    });
-    $q('#dOn', main).onchange = ev => { on = ev.target.checked; toast(on ? 'Estás en línea: te llegarán solicitudes.' : 'Quedaste fuera de línea.', on ? 'ok' : 'info'); pintar(); };
-  }
-  async function acciones(e) {
-    const ac = e.target.closest('[data-d-acc]'); if (ac) { const sid = ac.dataset.dAcc; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); const val = contras[sid] != null ? contras[sid] : s.oferta; const rr = await call('mq.domi.responder', { id: sid, accion: val === s.oferta ? 'aceptar' : 'contra', valor: val }); const suyo = rr && rr.estado === 'asignada'; toast(suyo ? '¡El pedido es tuyo! Ve a recogerlo a ' + s.tienda_nombre + '.' : val === s.oferta ? 'Aceptaste el precio. Esperando al negocio.' : 'Contraoferta enviada: ' + m5(val) + '. El negocio escoge.', 'ok'); if (suyo) { try { sonar('exito'); } catch (er) { } } cerrarHoja(); if (suyo) { const ct = document.querySelector('[data-d-tab="cur"]'); if (ct) ct.click(); } return; }
-    const rc = e.target.closest('[data-d-rech]'); if (rc) { await call('mq.domi.responder', { id: rc.dataset.dRech, accion: 'rechazar' }); vistas[rc.dataset.dRech] = 1; toast('Solicitud rechazada.', 'info'); cerrarHoja(); return; }
-    const sal = e.target.closest('[data-d-sal]'); if (sal) { await call('mq.domi.avanzar', { id: sal.dataset.dSal, a: 'en_camino' }); toast('¡Buen viaje! El cliente ya sabe que vas en camino.', 'ok'); return; }
-    const en = e.target.closest('[data-d-ent]'); if (en) { await call('mq.domi.avanzar', { id: en.dataset.dEnt, a: 'entregado', codigo: ($q('#dCod') || {}).value || '' }); const c0 = $q('#dCod'); if (c0) { c0.value = ''; c0.blur(); } sonar('exito'); toast('Entrega confirmada. ¡Buen trabajo!', 'ok'); return; }
-  }
-  function hojaSol(s) {
-    const d = document.createElement('div'); d.className = 'mq5-viaje'; d.innerHTML = `<div class="sh">${solCard(s, '<div class="mq5-cd"><i></i></div>')}</div>`; document.body.appendChild(d);
-    d.addEventListener('click', bien(async e => { if (e.target === d) { d.remove(); return; } await acciones(e); }));
-    setTimeout(() => d.remove(), 20000);
-  }
-  async function refrescaCard(sid) { const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); if (!s) return; $qa('[data-sid="' + sid + '"].mq5-sol').forEach(c => { c.outerHTML = solCard(s, c.closest('.sh') ? '<div class="mq5-cd"><i></i></div>' : ''); }); }
-  document.addEventListener('click', bien(async e => { const dm = e.target.closest('[data-d-m]'); if (!dm) return; const sid = dm.dataset.sid; const s = (await call('mq.domi.disponibles', {})).find(x => x.id === sid); if (!s) return; contras[sid] = Math.max(1000, (contras[sid] != null ? contras[sid] : s.oferta) + Number(dm.dataset.dM)); refrescaCard(sid); }));
-  function cerrarHoja() { $qa('.mq5-viaje').forEach(x => x.remove()); }
-  ROUTES.unshift([/^entregas$/, vDomi]);
-})();
-</script>
 <style>
 /* ===== Wuaki 6.10 · planes por zona, Vitrina e íconos propios ===== */
 .wk-a{stroke:var(--wk-acc,#C6F432)}.wk-p{fill:var(--wk-acc,#C6F432)}
@@ -14555,32 +14434,6 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
   try { CARGO_L.mesero = 'Mesero'; CARGO_L.cocina = 'Cocina'; } catch (e) { }
   if (typeof landing === 'function') { const _l = landing; landing = function () { return role() === 'vendedor' && cargo() === 'mesero' ? 'mesero' : _l.apply(this, arguments); }; }
 
-  /* ---------- 3. pedir domiciliario: desde la tarjeta abre el mismo panel del detalle ---------- */
-  async function abrirDm(id) {
-    let box = $q('.mbox[data-e="Pedidos"][data-id="' + id + '"]');
-    if (!box) { await openPedido(id); }
-    for (let i = 0; i < 30; i++) { const p = $q('.mq5-dm[data-pid="' + id + '"]'); if (p) { p.scrollIntoView({ behavior: 'smooth', block: 'center' }); p.animate([{ boxShadow: '0 0 0 0 rgba(198,244,50,0)' }, { boxShadow: '0 0 0 6px rgba(198,244,50,.6)' }, { boxShadow: '0 0 0 0 rgba(198,244,50,0)' }], { duration: 1200 }); return; } await new Promise(r => setTimeout(r, 150)); }
-  }
-  document.addEventListener('click', e => {
-    const b = e.target.closest('[data-act="ped-assign"]'); if (!b) return;
-    e.preventDefault(); e.stopImmediatePropagation();
-    const r = recOf(b) || {}; const id = r.id || (b.closest('[data-id]') || {}).dataset && b.closest('[data-id]').dataset.id; if (id) abrirDm(id);
-  }, true);
-  if (typeof pedEstado === 'function') {
-    const _pe = pedEstado;
-    pedEstado = async function (btn, o, to, mot) {
-      await _pe(btn, o, to, mot);
-      try { clearCache('Pedidos'); } catch (e) { }
-      try {
-        if (to === 'listo' && o.tipo_entrega === 'domicilio' && !o.repartidor_id && (role() === 'vendedor' || role() === 'admin')) {
-          const sol = await call('mq.domi.sol', { pedido_id: o.id }).catch(() => null); if (sol) return;
-          const si = await confirmDlg({ title: '¿Pedir domiciliario ahora?', msg: 'El pedido ' + o.codigo + ' ya está listo y todavía no tiene domiciliario.', ok: 'Pedir domiciliario' });
-          if (si) abrirDm(o.id);
-        }
-      } catch (e) { /* sigue normal */ }
-    };
-  }
-
   /* ---------- 4. avisos: abrir lo que corresponde ---------- */
   if (typeof abrirNotif === 'function') {
     const _an = abrirNotif;
@@ -14602,8 +14455,6 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
       try {
         const a = actorOf(o); const vivo = ['aceptado', 'preparando', 'listo', 'en_camino'].includes(o.estado);
         let chip = '';
-        if (a === 'cliente' && o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') && vivo) chip = `<div class="w612-chip">${ic('lock', 'sm')} Código de entrega <b>${H(o.mq_cod)}</b></div>`;
-        else if ((a === 'vendedor' || a === 'admin') && o.repartidor_id && /^\d{4}$/.test(o.mq_ret || '') && ['aceptado', 'preparando', 'listo'].includes(o.estado)) chip = `<div class="w612-chip">${ic('moto', 'sm')} ${H(String(o.repartidor_nombre || '').split(' ')[0])} viene · retiro <b>${H(o.mq_ret)}</b></div>`;
         if (chip) h = h.replace('<div class="ped-meta">', chip + '<div class="ped-meta">');
       } catch (e) { }
       return h;
@@ -14619,7 +14470,7 @@ body:has(#mqOwner .pill) #main{padding-bottom:86px}
     let b = $q('#w612Ban');
     if (!o) { if (b) b.remove(); return; }
     const txt = o.estado === 'en_camino' ? `${H(o.repartidor_nombre || 'El domiciliario')} va en camino` : o.repartidor_id ? `${H(o.repartidor_nombre)} lleva tu pedido` : { aceptado: 'Aceptaron tu pedido', preparando: 'Están preparando tu pedido', listo: o.tipo_entrega === 'domicilio' ? 'Tu pedido está listo · buscando domiciliario' : 'Tu pedido está listo para recoger' }[o.estado];
-    const html = `<div class="w612-ban" id="w612Ban" data-ped="${H(o.id)}" role="button" tabindex="0">${MASC}<div class="t"><b>${txt}</b><small>${H(o.codigo)} · ${H(o.tienda_nombre)}${o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? ' · dale este código al recibir' : ''}</small></div>${o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? `<span class="k">${H(o.mq_cod)}</span>` : ''}</div>`;
+    const html = `<div class="w612-ban" id="w612Ban" data-ped="${H(o.id)}" role="button" tabindex="0">${MASC}<div class="t"><b>${txt}</b><small>${H(o.codigo)} · ${H(o.tienda_nombre)}${o.repartidor_id && /^\d{4}$/.test(o.cod_entrega || '') ? ' · dale este código al recibir' : ''}</small></div>${o.repartidor_id && /^\d{4}$/.test(o.cod_entrega || '') ? `<span class="k">${H(o.cod_entrega)}</span>` : ''}</div>`;
     if (window.WK19) { WK19.aviso(o, txt, MASC); return; }
     if (b) { if (b.outerHTML !== html) b.outerHTML = html; } else main.insertAdjacentHTML('afterbegin', html);
   }
@@ -14862,24 +14713,6 @@ html:not(.wk-oscuro) .side a.on .ic,html:not(.wk-oscuro) body:not(.wk6-feed) .wk
   const SON = window.WK_SONIDOS || { play() {}, activo: false };
   const quieto = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const MASC = '<svg class="masc" viewBox="0 0 56 56" aria-hidden="true"><g class="cuerpo"><rect x="4" y="7" width="48" height="45" rx="16"/><circle cx="45" cy="9" r="4" fill="#16181D"/><g class="w611-oj"><g class="ojo"><ellipse class="bola" cx="20" cy="28" rx="4.6" ry="6.4" fill="#16181D"/><circle class="brillo" cx="21.6" cy="25.4" r="1.6" fill="#fff"/></g><g class="ojo"><ellipse class="bola" cx="36" cy="28" rx="4.6" ry="6.4" fill="#16181D"/><circle class="brillo" cx="37.6" cy="25.4" r="1.6" fill="#fff"/></g><path class="feliz" d="M15.5 29.5q4.5-5.5 9 0M31.5 29.5q4.5-5.5 9 0" stroke="#16181D" stroke-width="3.2" fill="none" stroke-linecap="round"/></g><path class="boca" d="M23.5 39q4.5 4 9 0" stroke="#16181D" stroke-width="3" fill="none" stroke-linecap="round"/></g></svg>';
-
-  /* ---------- 1. el negocio escribe el código de retiro ---------- */
-  document.addEventListener('click', async e => {
-    const b = e.target.closest('[data-w613ret]'); if (!b) return;
-    const box = b.closest('.w613-ret'); const inp = $q('input', box); const cod = (inp.value || '').replace(/\D/g, '');
-    let m = $q('.mal', box); if (!m) { box.insertAdjacentHTML('beforeend', '<div class="mal" role="alert"></div>'); m = $q('.mal', box); }
-    if (cod.length !== 4) { m.textContent = 'Escribe los 4 dígitos que te dice el domiciliario.'; inp.focus(); return; }
-    b.disabled = true; m.textContent = '';
-    try {
-      const r = await call('mq.domi.retiro', { pedido_id: b.dataset.w613ret, codigo: cod });
-      try { upsertAll('Pedidos', r); patchModal(r); } catch (er) { }
-      try { clearCache('Pedidos'); } catch (er) { }
-      try { sonar('exito'); } catch (er) { }
-      toast('Código correcto. ' + (r.repartidor_nombre || 'El domiciliario') + ' ya va en camino con ' + r.codigo + '.', 'ok');
-      const host = b.closest('.mq5-dm'); if (host && host._pintar) host._pintar();
-    } catch (er) { m.textContent = er.message || 'El código no coincide.'; inp.select(); b.disabled = false; }
-  }, true);
-  document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.id === 'w613R') { e.preventDefault(); const b = e.target.closest('.w613-ret').querySelector('[data-w613ret]'); if (b) b.click(); } });
 
   /* ---------- 2. la W de Inicio se vuelve Wuaki de vez en cuando ---------- */
   const GESTOS = ['w613-g-salta', 'w613-g-mira', 'w613-g-guino', 'w613-g-feliz'];
@@ -16541,7 +16374,7 @@ function escribir(t, n, de) { const nb = String(n || '').split(' · ')[0]; if (!
 
   /* ---------- aviso del pedido: ventana flotante que no mueve la página ---------- */
   let visto = ''; try { visto = sessionStorage.getItem('wk19_av') || ''; } catch (e) { }
-  function aviso(o, txt, masc) { if ([...document.querySelectorAll('.modal,[role=dialog]')].some(x => x.getClientRects().length)) return; const k = o.id + o.estado + (o.repartidor_id || ''), a = Q('#w612Ban'); if (visto === k) { if (a) a.remove(); return; } if (a && a.dataset.k === k) return; if (a) a.remove(); const cod = o.repartidor_id && /^\d{4}$/.test(o.mq_cod || '') ? o.mq_cod : ''; const d = document.createElement('div'); d.id = 'w612Ban'; d.className = 'av19'; d.dataset.k = k; d.setAttribute('role', 'status'); d.innerHTML = `${masc}<div class="t"><b>${txt}</b>${window.WK24 ? WK24.pedido(o) : `<small>${H(o.codigo)} · ${H(o.tienda_nombre)}</small>`}${cod ? `<p>Código de entrega <span>${H(cod)}</span></p>` : ''}<div><button class="btn lime sm" data-av="ver">Seguir mi pedido</button><button class="btn sm ghost" data-av="ok">Cerrar</button></div></div>`; document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; visto = k; try { sessionStorage.setItem('wk19_av', k); } catch (z) { } d.classList.add('va'); setTimeout(() => d.remove(), 220); if (b.dataset.av === 'ver') openPedido(o.id); }; }
+  function aviso(o, txt, masc) { if ([...document.querySelectorAll('.modal,[role=dialog]')].some(x => x.getClientRects().length)) return; const k = o.id + o.estado + (o.repartidor_id || ''), a = Q('#w612Ban'); if (visto === k) { if (a) a.remove(); return; } if (a && a.dataset.k === k) return; if (a) a.remove(); const cod = o.repartidor_id && /^\d{4}$/.test(o.cod_entrega || '') ? o.cod_entrega : ''; const d = document.createElement('div'); d.id = 'w612Ban'; d.className = 'av19'; d.dataset.k = k; d.setAttribute('role', 'status'); d.innerHTML = `${masc}<div class="t"><b>${txt}</b>${window.WK24 ? WK24.pedido(o) : `<small>${H(o.codigo)} · ${H(o.tienda_nombre)}</small>`}${cod ? `<p>Código de entrega <span>${H(cod)}</span></p>` : ''}<div><button class="btn lime sm" data-av="ver">Seguir mi pedido</button><button class="btn sm ghost" data-av="ok">Cerrar</button></div></div>`; document.body.appendChild(d); d.onclick = e => { const b = e.target.closest('[data-av]'); if (!b) return; visto = k; try { sessionStorage.setItem('wk19_av', k); } catch (z) { } d.classList.add('va'); setTimeout(() => d.remove(), 220); if (b.dataset.av === 'ver') openPedido(o.id); }; }
 
   window.WK19 = { sector, D, et: etiqueta, usa: k => { K = k.K; TT = {}; }, adjUI, adjHtml, guarda, abre, sop: sopHtml, diag, compartir, tarjeta, datosV, datosT, datosP, riel, aviso, lista: () => [], esRv, esCr };
 
@@ -16552,31 +16385,31 @@ function escribir(t, n, de) { const nb = String(n || '').split(' · ')[0]; if (!
   const jacD = () => S.user && S.user.junta, dN = f => { const d = dt(f); return `<time class="jd" datetime="${H(f)}"><small>${DS[d.getDay()]}</small><b>${d.getDate()}</b><small>${ME[d.getMonth()]}</small></time>`; };
   const jErr = (main, e) => { main.innerHTML = `<div class="empty">${ic('users')}<p>${H(e.message)}</p><a class="btn" href="#/juntas">Ver todas las juntas</a></div>`; };
   const jCo = n => n === 1 ? '1 confirmó' : n + ' confirmaron';
-  const jEj = '<p class="mut jej">Datos, nombres y fotos de ejemplo.</p>';
+  const jEj = window.WK_REAL ? '' : '<p class="mut jej">Datos, nombres y fotos de ejemplo.</p>', jIm = f => f ? `<img src="${H(f)}" alt="">` : '', jNo = t => `<p class="mut" style="margin:0">${t}</p>`;
   function jForm(tit, icn, cuerpo, boton, fn) { const box = openModal(mHead(tit, icn) + `<form class="mb stack" novalidate>${cuerpo}<div class="form-err hide" role="alert"></div><button class="btn pri block" type="submit">${boton}</button></form>`), f = Q('form', box); f.onsubmit = async e => { e.preventDefault(); const er = Q('.form-err', f), b = Q('[type=submit]', f); er.classList.add('hide'); b.disabled = true; try { await fn(n => { const x = f.elements[n]; return x ? x.type === 'checkbox' ? x.checked : x.value : ''; }); } catch (z) { er.textContent = z.message; er.classList.remove('hide'); b.disabled = false; er.scrollIntoView({ block: 'nearest' }); } }; return box; }
   const jF = (n, l, x) => `<div class="fld full"><label for="jf_${n}">${l}</label>${x.replace('@', `id="jf_${n}" name="${n}"`)}</div>`;
 
   async function vJuntas(main) {
     main.innerHTML = '<div class="skel" style="height:300px"></div>'; let d; try { d = await call('jac.lista', {}); } catch (e) { return jErr(main, e); } if (!/^#\/juntas/.test(location.hash)) return;
-    main.innerHTML = pageH('users', 'Juntas de Acción Comunal', d.mia ? `<a class="btn pri" href="#/mi-junta">${ic('users', 'sm')} Mi junta</a>` : '') + `<p class="mut jin">Corregimientos de San Martín de Loba. Mira cuándo es la asamblea, manda una solicitud y revisa en qué van las obras.</p><div class="jl20">${d.list.map(j => `<a href="#/junta/${H(j.id)}"><img src="${H(j.foto)}" alt="" loading="lazy"><div class="tx"><h2>${H(j.lugar)}</h2><p>${H(j.lema)}</p></div><div class="ba">${j.prox ? dN(j.prox.f) + `<span><b>${H(j.prox.tit)}</b><small>${H(j.prox.hora)}</small></span>` : '<span><b>Sin asamblea citada</b></span>'}<em>${j.soy || d.mia === j.id ? 'Eres parte' : j.afi + ' afiliados'}</em></div></a>`).join('')}</div><div class="jgr"><div><b>¿Tu junta no está?</b><span>Entra gratis. Escríbenos con el nombre del corregimiento y quién la preside.</span></div><a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/573336017008?text=${encodeURIComponent('Hola, quiero que la junta de mi corregimiento entre a Wuaki.')}">${ic('chat', 'sm')} Escribir a Wuaki</a></div>${jEj}`;
+    main.innerHTML = pageH('users', 'Juntas de Acción Comunal', d.mia ? `<a class="btn pri" href="#/mi-junta">${ic('users', 'sm')} Mi junta</a>` : '') + `<p class="mut jin">Corregimientos de San Martín de Loba. Mira cuándo es la asamblea, manda una solicitud y revisa en qué van las obras.</p><div class="jl20">${d.list.length ? '' : '<div class="empty"><p>Pronto verás aquí las juntas de los corregimientos.</p></div>'}${d.list.map(j => `<a href="#/junta/${H(j.id)}">${jIm(j.foto)}<div class="tx"><h2>${H(j.lugar)}</h2><p>${H(j.lema)}</p></div><div class="ba">${j.prox ? dN(j.prox.f) + `<span><b>${H(j.prox.tit)}</b><small>${H(j.prox.hora)}</small></span>` : '<span><b>Sin asamblea citada</b></span>'}<em>${j.soy || d.mia === j.id ? 'Eres parte' : j.afi + ' afiliados'}</em></div></a>`).join('')}</div><div class="jgr"><div><b>¿Tu junta no está?</b><span>Entra gratis. Escríbenos con el nombre del corregimiento y quién la preside.</span></div><a class="btn pri" target="_blank" rel="noopener" href="https://wa.me/573336017008?text=${encodeURIComponent('Hola, quiero que la junta de mi corregimiento entre a Wuaki.')}">${ic('chat', 'sm')} Escribir a Wuaki</a></div>${jEj}`;
   }
 
   async function vJunta(main, m) {
     const id = Array.isArray(m) ? m[1] : (location.hash.match(/junta\/([a-z0-9]+)/) || [])[1]; main.innerHTML = '<div class="skel" style="height:420px"></div>'; let d; const pide = async () => { d = await call('jac.ver', { id }); }; try { await pide(); } catch (e) { return jErr(main, e); } if (!/^#\/junta\//.test(location.hash)) return;
     const pinta = () => {
       const a = d.prox, sal = d.cta.in - d.cta.out;
-      main.innerHTML = `<div class="ju20"><header class="jh"><img src="${H(d.foto)}" alt=""><div class="t"><p>Junta de Acción Comunal</p><h1>${H(d.lugar)}</h1><span>${H(d.lema)}</span><div class="b"><button class="btn acc" data-pide>${ic('plus', 'sm')} Enviar una solicitud</button>${d.dir ? `<a class="btn" href="#/mi-junta">${ic('users', 'sm')} Entrar a mi junta</a>` : d.soy ? `<span class="jso">${ic('check', 'sm')} Afiliado n.º ${H(d.soy.n)}</span>` : d.pide ? '<span class="jso">Tu afiliación está en revisión</span>' : '<button class="btn" data-afi>Afiliarme</button>'}</div></div></header>
+      main.innerHTML = `<div class="ju20"><header class="jh">${jIm(d.foto)}<div class="t"><p>Junta de Acción Comunal</p><h1>${H(d.lugar)}</h1><span>${H(d.lema)}</span><div class="b"><button class="btn acc" data-pide>${ic('plus', 'sm')} Enviar una solicitud</button>${d.dir ? `<a class="btn" href="#/mi-junta">${ic('users', 'sm')} Entrar a mi junta</a>` : d.soy ? `<span class="jso">${ic('check', 'sm')} Afiliado n.º ${H(d.soy.n)}</span>` : d.pide ? '<span class="jso">Tu afiliación está en revisión</span>' : '<button class="btn" data-afi>Afiliarme</button>'}</div></div></header>
         <div class="jc"><div>
           ${a ? `<section class="ja">${dN(a.f)}<div><h2>${H(a.tit)}</h2><p>${H(a.hora)} · ${H(a.lugar)}</p><ol>${a.orden.map(o => `<li>${H(o)}</li>`).join('')}</ol><div class="b"><button class="btn ${a.voy ? '' : 'pri'}" data-voy="${H(a.id)}" aria-pressed="${a.voy}">${a.voy ? ic('check', 'sm') + ' Dijiste que vas' : 'Voy a ir'}</button><small>${a.van ? a.van + (a.van === 1 ? ' vecino confirmó' : ' vecinos confirmaron') : 'Sé el primero en confirmar'}</small></div></div></section>` : ''}
           <section class="js"><h2>Solicitudes de los vecinos</h2>${d.sol.length ? `<ul>${d.sol.map(s => `<li><button class="ap ${s.yo ? 'on' : ''}" data-ap="${H(s.id)}" aria-pressed="${s.yo}" aria-label="Apoyar: ${H(s.tit)}">${ic('up', 'sm')}<b>${s.n}</b><small>apoyan</small></button><div><h3>${H(s.tit)}</h3><p>${H(s.txt)}</p><small>${H(s.de)}${s.sector ? ' · ' + H(s.sector) : ''} · ${fD(s.f)}</small>${s.resp ? `<blockquote><b>La junta:</b> ${H(s.resp)}</blockquote>` : ''}</div><em class="e-${s.estado}">${JES[s.estado]}</em></li>`).join('')}</ul>` : '<p class="mut">Nadie ha enviado solicitudes. La tuya puede ser la primera.</p>'}</section>
-          <section class="jn"><h2>Avisos</h2>${d.not.map(n => `<article><h3>${H(n.tit)}</h3><p>${H(n.txt)}</p><small>${fD(n.f)}</small></article>`).join('')}</section>
+          <section class="jn"><h2>Avisos</h2>${d.not.map(n => `<article><h3>${H(n.tit)}</h3><p>${H(n.txt)}</p><small>${fD(n.f)}</small></article>`).join('') || jNo('La junta todavía no ha publicado avisos.')}</section>
           ${d.act.length ? `<section class="jk"><h2>Lo que se decidió</h2>${d.act.map(x => `<div>${dN(x.f)}<p><b>${H(x.tit)}, ${x.asis} asistentes.</b> ${H(x.acu)}</p></div>`).join('')}</section>` : ''}
         </div><aside>
           <section class="jm"><h2>Cuentas claras</h2><div class="s"><small>En tesorería</small><b>${money(sal)}</b></div><dl><dt>Ha entrado</dt><dd>${money(d.cta.in)}</dd><dt>Ha salido</dt><dd>${money(d.cta.out)}</dd></dl>${d.cta.mov ? `<ul>${d.cta.mov.map(c => `<li><span>${H(c.que)}<small>${fD(c.f)}</small></span><b class="m-${c.t}">${c.t === 'in' ? '+' : '−'} ${money(c.v)}</b></li>`).join('')}</ul>` : '<p class="mut">El detalle lo ven los afiliados.</p>'}</section>
-          <section class="jo"><h2>Obras y trabajos</h2>${d.obr.map(o => `<div><p><b>${H(o.tit)}</b><span>${o.pct} %</span></p><i><u style="width:${o.pct}%"></u></i><small>${H(o.txt)}</small></div>`).join('')}</section>
-          <section class="jg"><h2>Quiénes la dirigen</h2><dl>${d.dig.map(x => `<dt>${H(x[0])}</dt><dd>${H(x[1])}</dd>`).join('')}</dl></section>
+          <section class="jo"><h2>Obras y trabajos</h2>${d.obr.map(o => `<div><p><b>${H(o.tit)}</b><span>${o.pct} %</span></p><i><u style="width:${o.pct}%"></u></i><small>${H(o.txt)}</small></div>`).join('') || jNo('Todavía no hay obras publicadas.')}</section>
+          <section class="jg"><h2>Quiénes la dirigen</h2><dl>${d.dig.map(x => `<dt>${H(x[0])}</dt><dd>${H(x[1])}</dd>`).join('')}</dl>${d.dig.length ? '' : jNo('La junta todavía no ha publicado los nombres.')}</section>
         </aside></div>
-        <section class="jv"><h2>Negocios que llegan hasta ${H(d.lugar)}</h2><div>${d.neg.map(n => `<a href="#/t/${H(n.id)}"><img src="${H(n.foto)}" alt="" loading="lazy"><span><img src="${H(n.logo || '')}" alt=""><b>${H(String(n.nombre).split(' · ')[0])}</b></span></a>`).join('')}</div></section>${jEj}</div>`;
+        ${d.neg.length ? `<section class="jv"><h2>Negocios que llegan hasta ${H(d.lugar)}</h2><div>${d.neg.map(n => `<a href="#/t/${H(n.id)}"><img src="${H(n.foto)}" alt="" loading="lazy"><span><img src="${H(n.logo || '')}" alt=""><b>${H(String(n.nombre).split(' · ')[0])}</b></span></a>`).join('')}</div></section>` : ''}${jEj}</div>`;
     }; pinta();
     const entrar = tx => { openModal(mHead('Entra con tu cuenta', 'user') + `<div class="mb stack"><p style="margin:0">${tx}</p><a class="btn pri" href="#/cuenta" data-close>Ingresar</a></div>`); };
     main.onclick = async e => {
@@ -16603,7 +16436,7 @@ function escribir(t, n, de) { const nb = String(n || '').split(' · ')[0]; if (!
     const pinta = () => {
       const T = [['ini', 'Hoy'], ['asa', 'Asambleas'], ['sol', 'Solicitudes'], ['afi', 'Afiliados'], ['cta', 'Tesorería'], ['not', 'Avisos']], ab = d.sol.filter(s => s.estado !== 'resuelta'), pr = d.asa.filter(a => a.estado !== 'cerrada').sort((a, b) => a.f < b.f ? -1 : 1), sal = d.in - d.out; let c = '';
       if (tab === 'ini') c = `<div class="jp"><button data-tab="asa" class="g">${pr[0] ? dN(pr[0].f) + `<span><small>Próxima asamblea</small><b>${H(pr[0].tit)}</b><small>${H(pr[0].hora)} · ${jCo(pr[0].voy.length)}</small></span>` : '<span><small>Asamblea</small><b>Ninguna citada</b></span>'}</button><button data-tab="sol"><small>Solicitudes abiertas</small><b>${ab.length}</b></button><button data-tab="cta"><small>En tesorería</small><b>${money(sal)}</b></button><button data-tab="afi"><small>Afiliados</small><b>${d.afi.length}</b></button></div>
-        ${d.pend.length && pu('afi') ? `<h2 class="jt">Quieren afiliarse</h2>${pend()}` : ''}<h2 class="jt">Lo que esperan los vecinos</h2>${sols(ab.sort((a, b) => b.apoyo - a.apoyo).slice(0, 3))}${d.per.length ? '' : '<p class="jno">Fiscalía revisa todo y no cambia nada. Así cada cuenta y cada acta queda como la dejó su responsable.</p>'}`;
+        ${d.pend.length && pu('afi') ? `<h2 class="jt">Quieren afiliarse</h2>${pend()}` : ''}<h2 class="jt">Lo que esperan los vecinos</h2>${sols(ab.sort((a, b) => b.apoyo - a.apoyo).slice(0, 3))}${d.per.length ? '' : '<p class="jno">Fiscalía revisa todo y no cambia nada. Así cada cuenta y cada acta queda como la dejó su responsable.</p>'}${window.WKJ ? WKJ.trae(d) : ''}${window.WKJ && (pu('pagina') || pu('obra')) ? `<h2 class="jt">La página de la junta</h2><div class="row wrap" style="gap:10px">${pu('pagina') ? '<button class="btn" data-jed>Editar la página</button>' : ''}${pu('obra') ? '<button class="btn" data-job="">Agregar una obra</button>' + d.obr.map((o, i) => `<button class="btn" data-job="${i}">${H(o.tit)}: ${o.pct} %</button>`).join('') : ''}</div>` : ''}`;
       if (tab === 'asa') { const a = sel && d.asa.find(x => x.id === sel); c = a ? lista(a) : `${pu('cita') ? `<button class="btn pri" data-cita>${ic('plus', 'sm')} Citar a asamblea</button>` : ''}<div class="jas">${d.asa.slice().sort((a, b) => a.f < b.f ? 1 : -1).map(x => `<article>${dN(x.f)}<div><b>${H(x.tit)}</b><small>${H(x.hora)} · ${H(x.lugar)}</small><small>${x.estado === 'cerrada' ? x.asis.length + ' asistentes' : jCo(x.voy.length)}</small></div>${x.estado === 'cerrada' ? `<button class="btn sm" data-acta="${H(x.id)}">Ver acta</button>` : `<button class="btn pri sm" data-abre="${H(x.id)}">${pu('asis') ? 'Tomar asistencia' : 'Ver asistencia'}</button>`}</article>`).join('')}</div>`; }
       if (tab === 'sol') c = sols(d.sol);
       if (tab === 'afi') { const l = d.afi.filter(x => !bus || (x.nombre + x.n + x.sector + x.comite).toLowerCase().includes(bus.toLowerCase())); c = `${d.pend.length && pu('afi') ? `<h2 class="jt" style="margin-top:0">Quieren afiliarse</h2>${pend()}` : ''}<input type="search" id="jQ" class="jq" placeholder="Buscar por nombre, sector o comité" aria-label="Buscar afiliado" value="${H(bus)}"><div class="jaf"><table><thead><tr><th>N.º</th><th>Nombre</th><th>Sector</th><th>Comité</th><th>Desde</th></tr></thead><tbody>${l.map(x => `<tr><td>${H(x.n)}</td><td><b>${H(x.nombre)}</b></td><td>${H(x.sector)}</td><td>${H(x.comite)}</td><td>${x.desde}</td></tr>`).join('') || '<tr><td colspan="5">Nadie con ese dato.</td></tr>'}</tbody></table></div>`; }
@@ -16618,6 +16451,7 @@ function escribir(t, n, de) { const nb = String(n || '').split(' · ')[0]; if (!
     main.oninput = e => { if (e.target.id !== 'jQ') return; bus = e.target.value; const p = e.target.selectionStart; pinta(); const i = Q('#jQ', main); i.focus(); i.setSelectionRange(p, p); };
     main.onclick = async e => {
       const g = s => e.target.closest(s); let b; try {
+        if (g('[data-jed]')) return WKJ.edita(d, re); if ((b = g('[data-job]'))) return WKJ.obra(d, re, b.dataset.job === '' ? null : d.obr[+b.dataset.job]);
         if ((b = g('[data-tab]'))) { tab = b.dataset.tab; sel = ''; pinta(); scrollTo(0, 0); return; }
         if ((b = g('[data-abre]'))) { sel = b.dataset.abre; pinta(); scrollTo(0, 0); return; } if (g('[data-atras]')) { sel = ''; pinta(); return; }
         if ((b = g('[data-acta]'))) return verActa(d, d.asa.find(a => a.id === b.dataset.acta));
@@ -16810,7 +16644,7 @@ html:not(.wk-oscuro) .wmn-g.wsel>.wmn-t::before{background:#16181D}
 .wk24-pa{display:grid;grid-template-columns:repeat(4,1fr);gap:5px;margin:8px 0 4px;font-size:10.5px;font-weight:700;line-height:1.2}.wk24-pa span{opacity:.55}.wk24-pa span::before{content:"";display:block;height:5px;border-radius:5px;margin-bottom:4px;background:currentColor;opacity:.3}.wk24-pa .si{opacity:1}.wk24-pa .si::before{background:#C6F432;opacity:1}
 body:has(.wk6-feed-w) #mqOwner{display:none!important}
 </style>
-<script>window.WK_GV22 = {"feed": [{"n": 1, "t": "Desliza hacia arriba", "d": "Cada video es un producto de un negocio de tu territorio. Desliza para ver el siguiente.", "x": 0.5, "y": 0.3, "w": 99.0, "h": 91.3}, {"n": 2, "t": "El negocio que vende", "d": "Toca el nombre para entrar a su vitrina. Siempre le compras directo al negocio.", "x": 3.1, "y": 83.9, "w": 20.2, "h": 3.9}, {"n": 3, "t": "Lo quiero", "d": "Abre el producto con su precio real y lo agregas al carrito.", "x": 5.1, "y": 94.2, "w": 41.4, "h": 4.5}, {"n": 4, "t": "Favorito y compartir", "d": "Guárdalo para después o compártelo por WhatsApp.", "x": 81.8, "y": 73.9, "w": 17.6, "h": 8.9}, {"n": 5, "t": "Reportar", "d": "Si un video engaña o no es apropiado, repórtalo. El administrador lo revisa.", "x": 81.8, "y": 82.4, "w": 17.6, "h": 8.2}, {"n": 6, "t": "Siempre vuelves aquí", "d": "El logo W (o \"Inicio\") te trae a los videos.", "x": 40.0, "y": 91.7, "w": 20.0, "h": 8.0}, {"n": 7, "t": "Explorar", "d": "Busca productos, categorías, ofertas y negocios.", "x": 0.5, "y": 91.7, "w": 19.5, "h": 8.0}, {"n": 8, "t": "Repite las guías", "d": "En \"Ayuda y guías\" (menú) o en Mi cuenta vuelves a ver esta y las demás guías cuando quieras.", "x": 80.0, "y": 91.7, "w": 19.5, "h": 8.0}], "explorar": [{"n": 1, "t": "Busca lo que necesitas", "d": "Escribe el producto o el negocio. Ej.: \"pollo\", \"arroz\", \"droguería\".", "x": 3.1, "y": 6.8, "w": 93.8, "h": 5.8}, {"n": 2, "t": "Promociones", "d": "Las pautas de los negocios. Las pagadas dicen que son publicidad.", "x": 0.5, "y": 18.8, "w": 99.0, "h": 78.4}, {"n": 3, "t": "Categorías", "d": "Comidas, mercado, droguería, ropa y más.", "x": 3.1, "y": 8.7, "w": 93.8, "h": 91.0}, {"n": 4, "t": "¿Tienes negocio o moto?", "d": "Registra tu negocio o hazte domiciliario aliado.", "x": 3.1, "y": 39.2, "w": 93.8, "h": 32.5}], "pedido": [{"n": 1, "t": "¿Domicilio o recoger?", "d": "Elige si te lo llevan o pasas por él.", "x": 7.4, "y": 35.5, "w": 85.1, "h": 9.1}, {"n": 2, "t": "Tu dirección", "d": "Con referencias: \"casa azul frente al parque\".", "x": 7.4, "y": 50.7, "w": 85.1, "h": 9.5}, {"n": 3, "t": "Propón el valor del domicilio", "d": "Actívalo y los domiciliarios aliados te harán ofertas. Tú eliges.", "x": 7.4, "y": 52.8, "w": 85.1, "h": 5.3}, {"n": 4, "t": "Cómo pagas", "d": "Le pagas directo al negocio (efectivo o transferencia).", "x": 7.4, "y": 52.6, "w": 85.1, "h": 5.8}, {"n": 5, "t": "A quién le compras", "d": "El negocio te vende y responde por el producto. La app solo los conecta.", "x": 7.4, "y": 49.5, "w": 85.1, "h": 12.2}, {"n": 6, "t": "Confirma", "d": "Te avisamos con sonido cuando el negocio acepte.", "x": 7.4, "y": 52.8, "w": 85.1, "h": 5.5}], "seguimiento": [{"n": 1, "t": "Tu pedido", "d": "Aquí ves en qué va: aceptado, preparando, en camino, entregado.", "x": 3.1, "y": 26.1, "w": 45.6, "h": 58.9}, {"n": 2, "t": "Detalle y ayuda", "d": "Abre el detalle para ver el domiciliario, escribirle al negocio o cancelar si aún no lo aceptan.", "x": 6.9, "y": 53.3, "w": 39.0, "h": 4.5}, {"n": 3, "t": "Siempre a la mano", "d": "Desde la barra de abajo vuelves a tus pedidos.", "x": 60.0, "y": 91.7, "w": 20.0, "h": 8.0}], "cuenta": [{"n": 1, "t": "Ahorra datos", "d": "Elige si los videos se reproducen solos o solo cuando los tocas.", "x": 7.4, "y": 66.0, "w": 85.1, "h": 14.0}, {"n": 2, "t": "Tus sonidos", "d": "Escoge el sonido de los avisos y pruébalo.", "x": 7.4, "y": 45.6, "w": 85.1, "h": 19.7}, {"n": 3, "t": "Decoración de temporada", "d": "En Navidad, Carnaval y otras fechas la app se viste de fiesta. Puedes apagarla.", "x": 7.4, "y": 48.5, "w": 85.1, "h": 14.0}, {"n": 4, "t": "Repite las guías", "d": "Aquí vuelves a ver cualquier guía cuando quieras.", "x": 7.4, "y": 33.5, "w": 85.1, "h": 44.0}], "domi": [{"n": 1, "t": "Conéctate", "d": "Actívalo cuando estés listo para trabajar. Apágalo al terminar.", "x": 67.8, "y": 16.6, "w": 25.5, "h": 3.2}, {"n": 2, "t": "Solicitudes", "d": "Cuando un negocio pide domicilio, suena y aparece aquí. Acepta el valor o haz otra oferta.", "x": 3.6, "y": 39.2, "w": 25.1, "h": 4.7}, {"n": 3, "t": "La ruta", "d": "El mapa te lleva por las calles del pueblo hasta la casa del cliente.", "x": 7.9, "y": 43.0, "w": 84.1, "h": 25.0}, {"n": 4, "t": "El código", "d": "El cliente te da 4 números al recibir. Con ellos confirmas la entrega.", "x": 7.7, "y": 52.1, "w": 84.6, "h": 6.7}, {"n": 5, "t": "Lo que ganaste", "d": "Te pagan directo a ti. Aquí ves lo de hoy y cuántas entregas llevas.", "x": 3.1, "y": 26.4, "w": 93.8, "h": 10.6}], "videos": [{"n": 1, "t": "Sube un video", "d": "Máximo 30 segundos, vertical, mostrando el producto real.", "x": 3.1, "y": 14.0, "w": 34.2, "h": 5.5}, {"n": 2, "t": "Revisión", "d": "El administrador lo revisa. Cuando lo aprueba, sale en el inicio de todos.", "x": 3.1, "y": 19.8, "w": 93.8, "h": 79.9}], "cantinera": [{"n": 1, "t": "Abre la mesa", "d": "Toca una mesa libre y escribe quiénes juegan.", "x": 6.2, "y": 50.6, "w": 42.6, "h": 9.7}, {"n": 2, "t": "Toca quién perdió", "d": "La ronda se le carga sola, con lo del que acompaña.", "x": 10.5, "y": 27.9, "w": 79.0, "h": 14.0}, {"n": 3, "t": "¿Para quién es?", "d": "Si alguien pide algo aparte, escoge su nombre y toca la bebida.", "x": 10.5, "y": 43.5, "w": 79.0, "h": 9.1}, {"n": 4, "t": "Quién anotó qué", "d": "Todo queda con nombre y hora. Si te equivocas, toca «Deshacer la última».", "x": 10.5, "y": 53.5, "w": 79.0, "h": 4.2}, {"n": 5, "t": "La cuenta", "d": "Muestra cuánto paga cada uno. Cobra y la mesa queda libre.", "x": 10.5, "y": 52.9, "w": 79.0, "h": 5.1}]};</script>
+<script>window.WK_GV22 = {"feed": [{"n": 1, "t": "Desliza hacia arriba", "d": "Cada video es un producto de un negocio de tu territorio. Desliza para ver el siguiente.", "x": 0.5, "y": 0.3, "w": 99.0, "h": 91.3}, {"n": 2, "t": "El negocio que vende", "d": "Toca el nombre para entrar a su vitrina. Siempre le compras directo al negocio.", "x": 3.1, "y": 83.9, "w": 20.2, "h": 3.9}, {"n": 3, "t": "Lo quiero", "d": "Abre el producto con su precio real y lo agregas al carrito.", "x": 5.1, "y": 94.2, "w": 41.4, "h": 4.5}, {"n": 4, "t": "Favorito y compartir", "d": "Guárdalo para después o compártelo por WhatsApp.", "x": 81.8, "y": 73.9, "w": 17.6, "h": 8.9}, {"n": 5, "t": "Reportar", "d": "Si un video engaña o no es apropiado, repórtalo. El administrador lo revisa.", "x": 81.8, "y": 82.4, "w": 17.6, "h": 8.2}, {"n": 6, "t": "Siempre vuelves aquí", "d": "El logo W (o \"Inicio\") te trae a los videos.", "x": 40.0, "y": 91.7, "w": 20.0, "h": 8.0}, {"n": 7, "t": "Explorar", "d": "Busca productos, categorías, ofertas y negocios.", "x": 0.5, "y": 91.7, "w": 19.5, "h": 8.0}, {"n": 8, "t": "Repite las guías", "d": "En \"Ayuda y guías\" (menú) o en Mi cuenta vuelves a ver esta y las demás guías cuando quieras.", "x": 80.0, "y": 91.7, "w": 19.5, "h": 8.0}], "explorar": [{"n": 1, "t": "Busca lo que necesitas", "d": "Escribe el producto o el negocio. Ej.: \"pollo\", \"arroz\", \"droguería\".", "x": 3.1, "y": 6.8, "w": 93.8, "h": 5.8}, {"n": 2, "t": "Promociones", "d": "Las pautas de los negocios. Las pagadas dicen que son publicidad.", "x": 0.5, "y": 18.8, "w": 99.0, "h": 78.4}, {"n": 3, "t": "Categorías", "d": "Comidas, mercado, droguería, ropa y más.", "x": 3.1, "y": 8.7, "w": 93.8, "h": 91.0}, {"n": 4, "t": "¿Tienes negocio o moto?", "d": "Registra tu negocio o hazte domiciliario.", "x": 3.1, "y": 39.2, "w": 93.8, "h": 32.5}], "pedido": [{"n": 1, "t": "¿Domicilio o recoger?", "d": "Elige si te lo llevan o pasas por él.", "x": 7.4, "y": 35.5, "w": 85.1, "h": 9.1}, {"n": 2, "t": "Tu dirección", "d": "Con referencias: \"casa azul frente al parque\".", "x": 7.4, "y": 50.7, "w": 85.1, "h": 9.5}, {"n": 3, "t": "Cómo pagas", "d": "Le pagas directo al negocio (efectivo o transferencia).", "x": 7.4, "y": 52.7, "w": 85.1, "h": 5.8}, {"n": 4, "t": "Confirma", "d": "Te avisamos con sonido cuando el negocio acepte.", "x": 7.4, "y": 52.8, "w": 85.1, "h": 5.5}], "seguimiento": [{"n": 1, "t": "Tu pedido", "d": "Aquí ves en qué va: aceptado, preparando, en camino, entregado.", "x": 3.1, "y": 26.1, "w": 45.6, "h": 58.9}, {"n": 2, "t": "Detalle y ayuda", "d": "Abre el detalle para ver el domiciliario, escribirle al negocio o cancelar si aún no lo aceptan.", "x": 6.9, "y": 53.3, "w": 39.0, "h": 4.5}, {"n": 3, "t": "Siempre a la mano", "d": "Desde la barra de abajo vuelves a tus pedidos.", "x": 60.0, "y": 91.7, "w": 20.0, "h": 8.0}], "cuenta": [{"n": 1, "t": "Ahorra datos", "d": "Elige si los videos se reproducen solos o solo cuando los tocas.", "x": 7.4, "y": 66.0, "w": 85.1, "h": 14.0}, {"n": 2, "t": "Tus sonidos", "d": "Escoge el sonido de los avisos y pruébalo.", "x": 7.4, "y": 45.6, "w": 85.1, "h": 19.7}, {"n": 3, "t": "Decoración de temporada", "d": "En Navidad, Carnaval y otras fechas la app se viste de fiesta. Puedes apagarla.", "x": 7.4, "y": 48.5, "w": 85.1, "h": 14.0}, {"n": 4, "t": "Repite las guías", "d": "Aquí vuelves a ver cualquier guía cuando quieras.", "x": 7.4, "y": 33.5, "w": 85.1, "h": 44.0}], "domi": [{"n": 1, "t": "Conéctate", "d": "Actívalo cuando estés listo para trabajar. Apágalo al terminar.", "x": 51.0, "y": 8.9, "w": 45.9, "h": 5.5}, {"n": 2, "t": "Tu base de hoy", "d": "Escribe cuánto efectivo llevas. Solo ves pedidos que puedes pagar al recoger.", "x": 3.1, "y": 16.6, "w": 93.8, "h": 24.2}, {"n": 3, "t": "Tus papeles", "d": "Licencia, SOAT y técnico-mecánica al día. Te avisamos antes de que venzan.", "x": 3.1, "y": 42.3, "w": 93.8, "h": 21.5}, {"n": 4, "t": "Pedidos disponibles", "d": "El primero que acepta se lo lleva. Antes ves cuánto ganas y cuánto debes pagar.", "x": 3.6, "y": 53.1, "w": 25.9, "h": 4.7}, {"n": 5, "t": "Los dos códigos", "d": "Dile al negocio tu código de retiro. Al entregar, pídele el suyo al cliente.", "x": 31.5, "y": 53.1, "w": 27.8, "h": 4.7}], "videos": [{"n": 1, "t": "Sube un video", "d": "Máximo 30 segundos, vertical, mostrando el producto real.", "x": 3.1, "y": 14.0, "w": 34.2, "h": 5.5}, {"n": 2, "t": "Revisión", "d": "El administrador lo revisa. Cuando lo aprueba, sale en el inicio de todos.", "x": 3.1, "y": 19.8, "w": 93.8, "h": 79.9}], "cantinera": [{"n": 1, "t": "Abre la mesa", "d": "Toca una mesa libre y escribe quiénes juegan.", "x": 6.2, "y": 50.6, "w": 42.6, "h": 9.7}, {"n": 2, "t": "Toca quién perdió", "d": "La ronda se le carga sola, con lo del que acompaña.", "x": 10.5, "y": 27.9, "w": 79.0, "h": 14.0}, {"n": 3, "t": "¿Para quién es?", "d": "Si alguien pide algo aparte, escoge su nombre y toca la bebida.", "x": 10.5, "y": 43.5, "w": 79.0, "h": 9.1}, {"n": 4, "t": "Quién anotó qué", "d": "Todo queda con nombre y hora. Si te equivocas, toca «Deshacer la última».", "x": 10.5, "y": 53.5, "w": 79.0, "h": 4.2}, {"n": 5, "t": "La cuenta", "d": "Muestra cuánto paga cada uno. Cobra y la mesa queda libre.", "x": 10.5, "y": 52.9, "w": 79.0, "h": 5.1}]};</script>
 <script>
 /* ===================== Wuaki 6.22 =====================
  * manito · guía en globos o en video · resumen cada 3 meses · cantinera · tickets */
@@ -17020,23 +16854,23 @@ body:has(.wk6-feed-w) #mqOwner{display:none!important}
   const ADM = [
     ['neg', 'Negocios', 'store', ['g/Tiendas', 'g/Productos', 'wk-tablero', 'wk-tipos', 'g/Categorias', 'g/Cupones', 'negocios']],
     ['promo', 'Promoción', 'image', ['wk-videos-rev', 'pautas', 'wk-referidos']],
-    ['pers', 'Personas', 'users', ['g/Usuarios', 'equipo', 'asistencia', 'soporte', 'wk-pqr']],
+    ['pers', 'Personas', 'users', ['g/Usuarios', 'papeles', 'juntas-admin', 'equipo', 'asistencia', 'soporte', 'wk-pqr']],
     ['terr', 'Territorio', 'map', ['g/Municipios', 'g/Localidades', 'g/Zonas']],
-    ['din', 'Dinero', 'dollar', ['planes', 'g/Cuotas']],
+    ['din', 'Dinero', 'dollar', ['pagos-planes', 'planes', 'g/Cuotas']],
     ['sis', 'Sistema', 'sliders', ['config', 'wk-operador', 'g/Auditoria', 'ayuda', 'apariencia']]
   ];
   const NEG = [
     ['vit', 'Mi vitrina', 'store', ['mi-tienda', 'wk-vitrina', 'wk-videos', 'g/Cupones', 'mis-estados']],
     ['pla', 'Fiado e impuestos', 'dollar', ['wk-fiado', 'wk-impuestos', 'wk-legal']],
-    ['gen', 'Equipo y domicilios', 'users', ['equipo', 'asistencia', 'wk-aliados', 'mi-carnet']],
-    ['cue', 'Mi plan', 'card', ['planes', 'g/Cuotas', 'referidos']],
+    ['gen', 'Equipo y domicilios', 'users', ['domicilios', 'equipo', 'asistencia', 'wk-aliados', 'mi-carnet']],
+    ['cue', 'Mi plan', 'card', ['mi-plan', 'planes', 'g/Cuotas', 'referidos']],
     ['ayu', 'Ayuda', 'help', ['ayuda', 'soporte', 'wk-pqr', 'apariencia']]
   ];
   const grupos = () => { const r = role(); return r === 'admin' || r === 'gestor' ? ADM : r === 'vendedor' ? NEG : null; };
   const FL = '<svg class="wmn-f" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>';
   const CAND = '<svg class="wmn-c" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-label="No incluido en tu plan"><rect x="5" y="11" width="14" height="9" rx="2.5"/><path d="M8 11V8a4 4 0 018 0v3"/></svg>';
   /* lo que no trae el plan Vitrina */
-  const NOVIT = { 'wk-caja': 'La caja', 'wk-tablero': 'El tablero del negocio', 'wk-fiado': 'El fiado', 'wk-impuestos': 'La factura electrónica', 'wk-videos': 'Los videos', 'wk-aliados': 'Los domiciliarios aliados' };
+  const NOVIT = { 'wk-caja': 'La caja', 'wk-tablero': 'El tablero del negocio', 'wk-fiado': 'El fiado', 'wk-impuestos': 'La factura electrónica', 'wk-videos': 'Los videos', 'wk-aliados': 'Los domiciliarios aliados', 'domicilios': 'Los domicilios' };
   const enVitrina = () => { if (role() !== 'vendedor' || !S.user) return false; const V = window.WK_V68 || window.V || {}; try { const p = V.planDe && V.planDe(S.user.tienda_id); return !!(p && p.plan === 'vitrina'); } catch (e) { return false; } };
   function arma() {
     const side = Q('#side'), G = grupos(); if (!side || !G || side.querySelector('.wmn-g')) return; const L = QA(':scope > a[data-r]', side); if (L.length < 13) return;
@@ -17136,6 +16970,319 @@ body:has(.wk6-feed-w) #mqOwner{display:none!important}
       return r;
     };
   }
+})();
+</script>
+
+<style id="w73css">
+/* ===== Wuaki 7.3 ===== */
+.d73-s{display:grid;gap:12px;margin:4px 0}.d73-c{background:#16181D;color:#fff;border-radius:20px;padding:16px 20px;text-align:center}.d73-c small{font-size:14px;color:#D5DAE0}.d73-c b{display:block;font-size:46px;line-height:1.1;font-weight:900;letter-spacing:.14em;text-indent:.14em;color:#C6F432;font-variant-numeric:tabular-nums}.d73-c p{margin:6px auto 0;max-width:42ch;font-size:15px;line-height:1.45;color:#EEF0F3}
+.d73-p{display:grid;grid-template-columns:auto 1fr;gap:10px;align-items:start;margin:0;padding:12px 14px;border-radius:14px;background:var(--bg-2,var(--sur-2,#F2F4F6));color:var(--ink);font-size:15px;line-height:1.45}.d73-p .ic{margin-top:1px}.d73-p.ok{background:#C6F432;color:#16181D}
+.d73-l{margin:0;padding:8px 12px;border-radius:12px;background:#C6F432;color:#16181D;font-size:14.5px;font-weight:600}.d73-l b{font-weight:900;letter-spacing:.12em;font-size:18px;margin-left:4px}.d73-m{margin:0;font-size:14.5px;line-height:1.4;color:var(--ink)}.d73-m b{font-weight:800}
+.d73-r{display:grid;grid-template-columns:1fr auto;gap:12px;align-items:end;padding:16px;border-radius:20px;border:2px solid var(--ink)}.d73-r .form-err{grid-column:1/-1}.d73-4 label{display:block;font-weight:750;font-size:15px;margin-bottom:8px}.d73-4 input{width:100%;height:58px;border-radius:14px;border:2px solid var(--line);background:var(--sur);color:var(--ink);font:900 30px/1 var(--font);letter-spacing:.32em;text-indent:.32em;text-align:center;font-variant-numeric:tabular-nums}.d73-4 input:focus{border-color:var(--ink);outline:3px solid #C6F432;outline-offset:1px}.d73-4 input::placeholder{color:var(--mut);opacity:.35}.d73-r .btn{height:58px;border-radius:14px}
+.d73-op{display:grid;gap:10px}.d73-op.dos{grid-template-columns:1fr 1fr}.d73-o{display:block!important;margin:0!important;cursor:pointer}.d73-o input{position:absolute;opacity:0;pointer-events:none}.d73-o span{display:block;position:relative;padding:14px 16px 14px 48px;border-radius:16px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink)}.d73-o span::before{content:"";position:absolute;left:16px;top:15px;width:20px;height:20px;border-radius:50%;border:2px solid var(--ink-2,#5b6068);box-sizing:border-box}.d73-o input[type=checkbox]+span::before{border-radius:7px}.d73-o b{display:block;font-size:16px;font-weight:750;line-height:1.3}.d73-o small{display:block;margin-top:3px;font-size:14px;line-height:1.4;color:var(--ink-2);font-weight:450}
+.d73-o input:checked+span{border-color:var(--ink);box-shadow:inset 0 0 0 1px var(--ink)}.d73-o input:checked+span::before{background:#C6F432;border-color:#16181D;box-shadow:inset 0 0 0 4px #16181D}.d73-o input:focus-visible+span{outline:3px solid #C6F432;outline-offset:2px}
+.d73-as{display:grid;gap:20px}.d73-as section>header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:8px}.d73-as h3{margin:0;font-size:17px}.d73-as section>p{margin:0}.d73-av{display:grid;gap:12px;justify-items:start;padding:16px;border-radius:16px;background:#FFE9A8;color:#16181D}.d73-av p{margin:0;line-height:1.45}.d73-av .btn{background:#16181D;color:#fff;border-color:#16181D}
+.d73-u{list-style:none;margin:0;padding:0}.d73-u li{display:flex;flex-wrap:wrap;gap:12px;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.d73-u li:first-child{border-top:0}.d73-u li>div{flex:1 1 112px;min-width:0}.d73-u li>span{text-align:right}.d73-u b{font-weight:750}.d73-u small{display:block;font-size:13.5px;color:var(--ink-2);line-height:1.4}.d73-u .no{opacity:.62}.d73-u.gr{border-radius:20px;border:1px solid var(--line);background:var(--sur);padding:4px 18px}
+.d73-y{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:0 0 16px}.d73-y>div{display:flex;flex-direction:column;align-items:flex-start;gap:2px;padding:16px 18px;border-radius:20px;border:1px solid var(--line);background:var(--sur)}.d73-y small{font-size:14px;color:var(--ink-2)}.d73-y b{font-size:24px;font-weight:900;letter-spacing:-.02em}.d73-y p{margin:2px 0 10px;font-size:14.5px;line-height:1.4;color:var(--ink-2)}.d73-y .btn{margin-top:auto}.d73-y .a{background:#C6F432;border-color:#C6F432;color:#16181D}.d73-y .a small,.d73-y .a p{color:#16181D}.d73-y .a .btn{background:#16181D;color:#fff;border-color:#16181D}.d73-y .mal{border-color:#16181D;box-shadow:inset 0 0 0 1px var(--ink)}
+.d73-pa{border:0;margin:0;padding:12px 0;border-top:1px solid var(--line);display:grid;grid-template-columns:1fr;gap:8px}.d73-pa legend{float:left;font-weight:750;font-size:15.5px;padding:0}.d73-pa .g{display:flex;flex-wrap:wrap;gap:8px}.d73-pa .g label{margin:0;cursor:pointer}.d73-pa .g input{position:absolute;opacity:0}.d73-pa .g span{display:block;padding:9px 14px;border-radius:99px;border:1.5px solid var(--line);font-size:14.5px;font-weight:650;color:var(--ink)}.d73-pa .g input:checked+span{background:#16181D;color:#fff;border-color:#16181D}.d73-pa .g input:focus-visible+span{outline:3px solid #C6F432;outline-offset:2px}.d73-pa .v{display:flex;flex-wrap:wrap;align-items:center;gap:10px;margin:0;font-size:14.5px;font-weight:600}.d73-pa .v.hide{display:none}.d73-pa .v input{width:auto;min-width:170px}[data-theme=dark] .d73-pa .g input:checked+span{background:#C6F432;color:#16181D;border-color:#C6F432}
+.d73-n{display:grid;gap:28px;max-width:760px}.d73-n form{display:grid;gap:28px}.d73-n h2{margin:0 0 4px;font-size:21px;letter-spacing:-.015em}.d73-n section>p{margin:0 0 12px;line-height:1.5;color:var(--ink-2)}.d73-n .cf,.d73-n .qd,.d73-n .qt{margin-top:14px;display:grid;gap:14px}.d73-n .cf.hide,.d73-n .qd.hide,.d73-n .qt.hide{display:none}.d73-n fieldset{border:0;margin:0;padding:0;display:grid;gap:10px}.d73-n legend{font-weight:750;padding:0;margin-bottom:8px}.d73-n .cf .fld,.d73-n .qd .fld{max-width:320px}.d73-n section>.mut{margin:12px 0 0;font-size:14.5px}.d73-n form>.btn{justify-self:start;min-width:180px}.d73-n .b{display:flex;flex-wrap:wrap;gap:10px}
+.d73-n .deu{padding:20px;border-radius:22px;background:#16181D;color:#fff}.d73-n .deu article+article{margin-top:18px}.d73-n .deu header{display:flex;justify-content:space-between;gap:12px;font-size:18px}.d73-n .deu strong{color:#C6F432;font-size:22px;font-weight:900}.d73-n .deu ul{list-style:none;margin:6px 0 0;padding:0}.d73-n .deu li{display:grid;grid-template-columns:1fr auto auto;gap:12px;align-items:center;padding:10px 0;border-top:1px solid #3a3e46}.d73-n .deu small{display:block;color:#C9CED6;font-size:13.5px}.d73-n .deu .btn{background:#C6F432;color:#16181D;border-color:#C6F432}
+.d73-n .pl{padding:24px;border-radius:24px;background:#16181D;color:#fff}.d73-n .pl small{color:#C6F432;font-weight:750;font-size:15px}.d73-n .pl h2{font-size:30px;line-height:1.1;margin:4px 0 8px}.d73-n .pl p{color:#E4E7EB;max-width:58ch}.d73-n .pl p:last-child{margin-bottom:0}.d73-n .pl .rv{display:flex;gap:8px;align-items:center;margin:0}.d73-n .pl .b .btn:not(.lime){background:transparent;color:#fff;border-color:#6b7079}
+.d73-pr{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}.d73-pr label{margin:0;cursor:pointer}.d73-pr input{position:absolute;opacity:0}.d73-pr span{display:block;padding:14px;border-radius:16px;border:1.5px solid var(--line);color:var(--ink)}.d73-pr small{font-size:14px;color:var(--ink-2)}.d73-pr b{display:block;font-size:20px;font-weight:900;letter-spacing:-.02em}.d73-pr em{font-style:normal;font-size:13px;font-weight:650;color:var(--ink-2)}.d73-pr input:checked+span{background:#C6F432;border-color:#C6F432;color:#16181D}.d73-pr input:checked+span small,.d73-pr input:checked+span em{color:#16181D}.d73-pr input:focus-visible+span{outline:3px solid var(--ink);outline-offset:2px}
+.d73-do{padding:16px 18px;border-radius:18px;background:var(--bg-2,var(--sur-2,#F2F4F6));color:var(--ink)}.d73-do h3{margin:0 0 8px;font-size:19px}.d73-do p{margin:0 0 12px}.d73-do dl{margin:0;display:grid;gap:8px}.d73-do dl div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;align-items:center}.d73-do dt{color:var(--ink-2)}.d73-do dd{margin:0;font-weight:750;display:flex;gap:10px;align-items:center}.d73-fo{display:inline-flex!important;align-items:center;gap:8px;justify-self:start;margin:0!important}.d73-im{max-height:220px;max-width:100%;border-radius:14px;justify-self:start;border:1px solid var(--line)}
+#d73Pl{display:grid;grid-template-columns:1fr auto;gap:2px 16px;align-items:center;margin:0 0 16px;padding:16px 20px;border-radius:20px;background:#C6F432;color:#16181D}#d73Pl b{font-size:18px;font-weight:850}#d73Pl span{font-size:15px;line-height:1.4}#d73Pl em{grid-column:2;grid-row:1/3;font-style:normal;font-weight:750;background:#16181D;color:#fff;border-radius:99px;padding:10px 18px}
+.d73-fa{margin:4px 0 0;font-size:14px;font-weight:650}
+.pc-media{position:relative}.d73-v{position:absolute;left:12px;bottom:12px;z-index:3;display:inline-flex;align-items:center;gap:8px;padding:10px 16px 10px 12px;border:0;border-radius:99px;background:#C6F432;color:#16181D;font:750 14.5px var(--font);cursor:pointer}.d73-vw{position:absolute;inset:0;z-index:5;background:#16181D;border-radius:inherit;overflow:hidden}.d73-vw video{width:100%;height:100%;object-fit:contain;display:block}.d73-vw .icon-btn{position:absolute;top:10px;right:10px;background:#fff;color:#16181D}
+.d73-j{display:grid;grid-template-columns:1fr auto;gap:20px 32px;align-items:center;padding:20px;border-radius:20px;border:1px solid var(--line);background:var(--sur)}.d73-j p{margin:0 0 10px;line-height:1.45}.d73-j code{display:block;font:650 14.5px var(--font);word-break:break-all;margin-bottom:12px;color:var(--ink-2)}.d73-j .b{display:flex;flex-wrap:wrap;gap:10px}.d73-j dl{display:flex;gap:26px;margin:0}.d73-j dt{font-size:14px;color:var(--ink-2)}.d73-j dd{margin:0;font-size:34px;font-weight:900;line-height:1.1}
+.d73-ja{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,360px),1fr));gap:16px}.d73-ja section{display:flex;flex-direction:column;gap:10px;padding:20px;border-radius:20px;border:1px solid var(--line);background:var(--sur)}.d73-ja header{display:flex;justify-content:space-between;align-items:center;gap:10px}.d73-ja h2{margin:0;font-size:20px}.d73-ja header span{font-size:13.5px;font-weight:700;padding:5px 12px;border-radius:99px;border:1.5px solid var(--line)}.d73-ja header .on{background:#C6F432;border-color:#C6F432;color:#16181D}.d73-ja p{margin:0;color:var(--ink-2)}.d73-ja ul{list-style:none;margin:0;padding:0}.d73-ja li{display:flex;justify-content:space-between;gap:10px;align-items:center;padding:8px 0;border-top:1px solid var(--line)}.d73-ja small{display:block;color:var(--ink-2);font-size:13.5px;overflow-wrap:anywhere}.d73-ja .b{display:flex;flex-wrap:wrap;gap:8px;margin-top:auto}
+.jl20 a:not(:has(>img)){min-height:190px}.jh:not(:has(>img)){min-height:230px}
+@media (max-width:620px){.d73-pr{grid-template-columns:1fr 1fr}.d73-j{grid-template-columns:1fr}.d73-op.dos{grid-template-columns:1fr}.d73-n .deu li{grid-template-columns:1fr auto}.d73-n .deu li .btn{grid-column:1/-1}#d73Pl{grid-template-columns:1fr}#d73Pl em{grid-column:1;grid-row:auto;justify-self:start;margin-top:8px}.d73-n .pl h2{font-size:26px}.d73-r{grid-template-columns:1fr}}
+.d73-sg{margin:18px 0 0;font-size:14.5px;line-height:1.45}.d73-sg a{font-weight:750;text-decoration:underline}
+.pg.stack{display:grid;gap:14px}.d73-pa .v input{height:44px;border-radius:12px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink);padding:0 12px;font:600 15px var(--font)}
+</style>
+<script>
+/* ===== Wuaki 7.3 · domicilios con dos códigos y plata clara, cocina, planes, papeles, avisos y juntas =====
+   El mismo archivo sirve a la versión real y a la maqueta: las dos responden las acciones dm.* y jac.* */
+(() => {
+  'use strict';
+  const Q = (s, r) => (r || document).querySelector(s), QA = (s, r) => [...(r || document).querySelectorAll(s)], H = s => esc(String(s == null ? '' : s)), N = v => Number(v) || 0, dig = v => String(v == null ? '' : v).replace(/\D/g, '');
+  const cod = o => /^\d{4}$/.test(o.cod_entrega || '') ? o.cod_entrega : '', ret = o => /^\d{4}$/.test(o.cod_retiro || '') ? o.cod_retiro : '', pri = n => String(n || '').trim().split(' ')[0];
+  const VIVO = ['aceptado', 'preparando', 'listo'], rep = o => o.envio_rep === '' || o.envio_rep == null ? N(o.envio) : N(o.envio_rep), neto = o => Math.max(0, N(o.total) - rep(o)), efec = o => /efectivo/i.test(o.metodo_pago || ''), transf = o => o.viaje ? N(o.total) - N(o.envio) : N(o.total);
+  const jefeN = () => role() === 'vendedor' && !['vendedor', 'mesero', 'cocina'].includes(cargo()); const hor = s => { const m = /T(\d{2}):(\d{2})/.exec(String(s || '')); if (!m) return ''; const h = +m[1]; return (h % 12 || 12) + ':' + m[2] + (h < 12 ? ' a. m.' : ' p. m.'); };
+  const fec = s => { const m = /^(\d{4})-(\d{2})-(\d{2})/.exec(String(s || '')); return m ? new Date(+m[1], m[2] - 1, +m[3]).toLocaleDateString('es-CO', { day: 'numeric', month: 'long' }) : ''; };
+  const suena = k => { try { sonar(k); } catch (e) { } };
+  Object.assign(ESTL, { no_entregado: 'No entregado', plata: 'Plata recibida', pide_pago: 'Pidió otra forma de pago', pasa_transferencia: 'Cambió a transferencia', pasa_recoger: 'Cambió a recoger', ofrecido_zona: 'Aviso a domiciliarios de la zona', ofrecido_propio: 'Aviso a los domiciliarios del negocio', ofrecido_viaje: 'Aviso a domiciliarios de viaje', llego: 'Llegó a la dirección', devuelto: 'Producto devuelto', sin_codigo: 'Entregado sin código', sin_senal: 'Entrega guardada sin señal' });
+  ESTC.no_entregado = 'b-err'; { const x = PED_TABS.find(t => t[0] === 'x'); if (x) { x[1] = 'No entregados y cancelados'; x[2] = 'cancelado,rechazado,no_entregado'; } }
+  const put = r => { upsertAll('Pedidos', r); patchModal(r); try { clearCache('Pedidos'); } catch (e) { } try { refreshCounts(); } catch (e) { } return r; };
+  const err = (box, m) => { const e = Q('.form-err', box); if (e) { e.textContent = m || ''; e.classList.toggle('hide', !m); if (m) e.scrollIntoView({ block: 'nearest' }); } };
+  /** Ventana con formulario: si algo falla, el motivo sale ahí mismo y no se pierde lo escrito. */
+  function forma(tit, icn, cuerpo, boton, fn, op = {}) {
+    const box = openModal(mHead(tit, icn) + `<form class="mb stack d73" novalidate>${cuerpo}<div class="form-err hide" role="alert"></div>${boton ? `<button class="btn pri block" type="submit">${boton}</button>` : ''}${op.pie || ''}</form>`, { wide: !!op.wide }), f = Q('form', box); setTimeout(() => { const i = Q('input:not([type=hidden]),textarea,select', f); if (i && i.type === 'radio') { const k = Q('input[type=radio]:checked', f); if (k) k.focus({ preventScroll: true }); } }, 60);
+    f.onsubmit = async e => { e.preventDefault(); const b = Q('[type=submit]', f); err(f, ''); if (b) b.disabled = true; try { await fn(f, box); } catch (z) { err(f, z.message); if (b) b.disabled = false; } }; return box;
+  }
+  const cuatro = (id, l) => `<div class="d73-4"><label for="${id}">${l}</label><input id="${id}" name="cod" inputmode="numeric" autocomplete="one-time-code" maxlength="4" placeholder="0000"></div>`;
+  const plata = (id, l, v, ay) => `<div class="fld"><label for="${id}">${l}</label><input id="${id}" name="${id}" inputmode="numeric" maxlength="12" value="${v ? money(v) : ''}" placeholder="$ 0" data-pes>${ay ? `<small class="hint">${ay}</small>` : ''}</div>`;
+  document.addEventListener('input', e => { if (!e.target.matches || !e.target.matches('[data-pes]')) return; const n = dig(e.target.value); e.target.value = n ? money(+n) : ''; });
+  const opc = (n, v, si, t, d) => `<label class="d73-o"><input type="radio" name="${n}" value="${v}" ${si ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`, chk = (n, si, t, d) => `<label class="d73-o"><input type="checkbox" name="${n}" ${si ? 'checked' : ''}><span><b>${t}</b><small>${d}</small></span></label>`;
+
+  /* =====================================================================
+   * 1. PEDIDOS: qué puede hacer cada persona
+   * ===================================================================== */
+  pedActions = function (o) {
+    const A = [], a = actorOf(o), e = o.estado, dom = o.tipo_entrega === 'domicilio', neg = a === 'vendedor' || a === 'admin', act = VIVO.includes(e), dp = !!(S.tienda && S.tienda.delivery_propio);
+    const add = (to, label, cls = '', mot = 0) => A.push({ to, label, cls, mot }), x = (act, label, cls = '', icon) => A.push({ act, label, cls, icon });
+    if (neg) {
+      if (e === 'pendiente') { add('aceptado', 'Aceptar', 'pri'); add('rechazado', 'Rechazar', 'danger', 1); }
+      if (dom && act && o.repartidor_id) x('dm-ret', 'Entregar al domiciliario', e === 'listo' ? 'pri' : '', 'lock');
+      if (e === 'aceptado') { add('preparando', 'Preparando', 'pri'); add('listo', 'Listo'); }
+      if (e === 'preparando') add('listo', 'Marcar listo', 'pri');
+      if (dom && act && !o.repartidor_id) x('ped-assign', N(o.t_pedido) ? 'Buscando domiciliario' : 'Pedir domiciliario', e === 'listo' && !N(o.t_pedido) ? 'pri' : '', 'moto');
+      if (e === 'listo') { if (!dom) add('entregado', 'Entregado', 'pri'); else if (!o.repartidor_id && (dp || a === 'admin')) add('en_camino', 'Lo llevo yo'); }
+      if (e === 'en_camino' && !o.repartidor_id) add('entregado', 'Entregado', 'pri');
+      if (o.plata !== 'recibida' && dom && !efec(o) && !/dat[aá]f/i.test(o.metodo_pago || '') && (act || e === 'en_camino')) x('dm-plata', 'Pago recibido', '', 'check');
+      if (o.pago_dom === 'despues' && o.plata === 'pendiente' && ['en_camino', 'entregado'].includes(e)) x('dm-plata', 'Recibí la plata', 'pri', 'check');
+      if (e === 'no_entregado' && !o.devuelto) x('dm-dev', 'Recibí el producto', 'pri', 'package');
+      if (dom && act && o.repartidor_id) x('ped-assign', 'Cambiar domiciliario', '', 'moto');
+      if (['aceptado', 'preparando'].includes(e) || (e === 'listo' && a === 'admin')) add('cancelado', 'Cancelar', 'danger', 1);
+    }
+    if (a === 'repartidor') { if (act) x('ped-drop', 'No puedo llevarlo'); if (e === 'en_camino') { add('entregado', 'Confirmar entrega', 'pri'); if (!N(o.t_llegue)) x('dm-lleg', 'Ya llegué', '', 'pin'); x('dm-noent', 'No se pudo entregar'); } }
+    if (role() === 'repartidor' && !o.repartidor_id && dom && act) x('ped-take', 'Aceptar', 'pri', 'moto');
+    if (S.user && o.cliente_id === S.user.id) { if (o.pide_pago === true && act) x('dm-cpago', 'Elegir otra forma de pago', 'pri', 'card'); if (e === 'pendiente' && a === 'cliente') add('cancelado', 'Cancelar pedido', 'danger', 1); if (e === 'entregado' && !o.calificacion) x('ped-rate', 'Calificar', 'pri', 'star'); }
+    return A;
+  };
+  const _pp = pasosPedido; pasosPedido = function (o) { if (o.estado !== 'no_entregado') return _pp(o); return [['Recibido', 'file', ['pendiente']], ['Confirmado', 'check', ['aceptado', 'preparando']], ['En camino', 'moto', ['listo', 'en_camino']], ['No entregado', 'xcircle', ['no_entregado']]]; };
+  const _th = trackHero; trackHero = function (o) { return o.estado === 'no_entregado' ? `<div class="trk"><div class="trk-ic bad">${ic('xcircle')}</div><h2>No se pudo entregar</h2><p>${H(o.motivo || '')}</p></div>` : _th(o); };
+  /** Una sola frase que dice cómo se mueve la plata, según quién la lee. */
+  function regla(o) {
+    const a = actorOf(o), n = neto(o), r = rep(o), P = pri(o.repartidor_nombre) || 'el domiciliario'; if (o.tipo_entrega !== 'domicilio' || ['pendiente', 'cancelado', 'rechazado'].includes(o.estado)) return '';
+    const rec = o.plata === 'recibida', dev = o.plata === 'devuelta', sale = VIVO.includes(o.estado);
+    if (a === 'vendedor' || a === 'admin') {
+      if (o.estado === 'no_entregado') return o.devuelto ? (dev ? `Le devolviste ${money(n)} a ${H(P)}.` : '') : o.pago_dom === 'recoge' && rec && o.culpa !== 'domiciliario' ? `Recibe el producto y devuélvele ${money(n)} a ${H(P)}. Tú asumes la comida y él asume su viaje.` : 'Recibe el producto y dinos si vuelve al inventario.';
+      if (!efec(o)) return (rec ? `El pago de ${money(transf(o))} ya entró.` : `Revisa en tu cuenta que entraron ${money(transf(o))}. Una captura de pantalla no basta.`) + (o.viaje || !o.repartidor_id || !sale ? '' : ` Al salir, págale ${money(r)} a ${H(P)} por el domicilio.`);
+      if (!o.repartidor_id) return ''; if (o.pago_dom === 'recoge') return rec ? `${H(P)} ya te pagó ${money(n)}.` : `${H(P)} te paga ${money(n)} antes de llevarse el pedido.`; if (o.pago_dom === 'despues') return rec ? `${H(P)} ya te entregó ${money(n)}.` : `${H(P)} cobra ${money(o.total)} y te trae ${money(n)}.`;
+    }
+    if (a === 'repartidor') { if (o.estado === 'no_entregado') return dev ? `El negocio te devolvió ${money(n)}.` : o.devuelto ? '' : 'Devuelve el producto al negocio.' + (o.pago_dom === 'recoge' && rec && o.culpa !== 'domiciliario' ? ` Te devuelven ${money(n)}.` : ''); if (o.pago_dom === 'recoge') return rec ? `Cóbrale ${money(o.total)} al cliente. Ahí van tus ${money(r)}.` : `Paga ${money(n)} al recoger. El cliente te da ${money(o.total)} y ganas ${money(r)}.`; if (o.pago_dom === 'despues') return rec ? 'Ya entregaste la plata de este pedido.' : `Cóbrale ${money(o.total)} al cliente y llévale ${money(n)} al negocio. Ganas ${money(r)}.`; return o.viaje ? `El producto va pagado. El cliente te paga ${money(r)} por el viaje.` : `El producto va pagado. El negocio te paga ${money(r)} al recoger.`; }
+    if (a === 'cliente' && o.estado !== 'entregado' && o.estado !== 'no_entregado') return efec(o) ? `Paga ${money(o.total)} en efectivo al recibir.` : rec ? 'El negocio ya confirmó tu pago.' : `Transfiere ${money(transf(o))} al negocio. Sale cuando confirme que entró.`; return '';
+  }
+  const espera = o => Math.max(0, Math.ceil((N(o.t_llegue) + 6e5 - Date.now()) / 6e4));
+  const demo = o => !window.WK_REAL && o.demo_cod ? `<p class="d73-p">${ic('help')}<span>En esta prueba, ${H(pri(o.repartidor_nombre))} te dice: <b>${H(o.demo_cod)}</b></span></p>` : '';
+  function panel(o) {
+    const a = actorOf(o), neg = a === 'vendedor' || a === 'admin', act = VIVO.includes(o.estado), c = []; if (o.tipo_entrega !== 'domicilio') return '';
+    if (S.user && o.cliente_id === S.user.id && cod(o) && !['pendiente', 'entregado', 'no_entregado', 'cancelado', 'rechazado'].includes(o.estado)) c.push(`<div class="d73-c"><small>Tu código de entrega</small><b>${cod(o)}</b><p>Dáselo ${o.repartidor_nombre ? 'a ' + H(pri(o.repartidor_nombre)) : 'al domiciliario'} cuando tengas el pedido en la mano. Nunca antes ni por teléfono.</p></div>`);
+    if (a === 'repartidor' && act && ret(o)) c.push(`<div class="d73-c"><small>Tu código de retiro</small><b>${ret(o)}</b><p>Díselo a ${H(o.tienda_nombre)} al llegar. Cuando lo escriban, el pedido sale contigo.</p></div>`);
+    if (neg && act && o.repartidor_id) c.push(`<form class="d73-r" data-dmr="${H(o.id)}" novalidate>${cuatro('dmR', `Código que te dice ${H(pri(o.repartidor_nombre))}`)}<button class="btn pri" type="submit">Entregar</button><div class="form-err hide" role="alert"></div></form>${demo(o)}`);
+    const R = regla(o); const ya = o.plata === 'recibida' && !(a === 'cliente' && efec(o)); if (R) c.push(`<p class="d73-p ${ya ? 'ok' : ''}">${ic(ya ? 'okcircle' : 'dollar')}<span>${R}</span></p>`);
+    if (a === 'repartidor' && o.estado === 'en_camino' && N(o.t_llegue)) c.push(`<p class="d73-p">${ic('clock')}<span>${espera(o) ? `Avisamos que llegaste. Espera ${espera(o)} min y llámalo.` : 'Ya esperaste 10 minutos. Si no aparece, toca «No se pudo entregar».'}</span></p>`);
+    return c.length ? `<section class="d73-s">${c.join('')}</section>` : '';
+  }
+  const _rp = renderPedido; renderPedido = function (box, o) {
+    const viejo = Q('#dmR', box), txt = viejo ? viejo.value : '', foco = viejo && document.activeElement === viejo; _rp(box, o); QA('.codebox,.mq5-cod', box).forEach(x => x.remove());
+    const h = panel(o), t = Q('.trk', box), s = Q('.stp', box); if (h && (s || t)) (s || t).insertAdjacentHTML('afterend', h); const i = Q('#dmR', box); if (i && txt) { i.value = txt; if (foco) i.focus(); }
+    if (N(o.km) && o.tipo_entrega === 'domicilio') QA('.sum span', box).filter(x => x.textContent === 'Domicilio').forEach(x => { x.textContent = `Domicilio · ${String(o.km).replace('.', ',')} km`; });
+    if (o.paga_envio === 'negocio') QA('.sum', box).filter(x => /^Domicilio/.test(x.textContent)).forEach(x => { x.lastElementChild.textContent = actorOf(o) === 'cliente' ? 'Gratis' : `Lo pagas tú: ${money(rep(o))}`; if (actorOf(o) === 'repartidor') x.lastElementChild.textContent = money(rep(o)); });
+  };
+  const _pc = pedCard; pedCard = function (o) {
+    let h = _pc(o); const a = actorOf(o); let x = ''; if (S.user && o.cliente_id === S.user.id && cod(o) && VIVO.concat('en_camino').includes(o.estado) && o.repartidor_id) x = `<p class="d73-l">Código de entrega <b>${cod(o)}</b></p>`;
+    else if (a === 'repartidor' && ret(o) && VIVO.includes(o.estado)) x = `<p class="d73-l">Código de retiro <b>${ret(o)}</b></p>`;
+    const r = a === 'repartidor' || a === 'vendedor' ? regla(o) : ''; if (r && !['entregado'].includes(o.estado) || (r && o.plata === 'pendiente' && o.pago_dom === 'despues')) x += `<p class="d73-m">${r}</p>`; if (role() === 'repartidor' && !o.repartidor_id) x += `<p class="d73-m" data-dmo="${H(o.id)}">Ganas ${money(rep(o))}</p>`;
+    return x ? h.replace('<ul class="items">', x + '<ul class="items">') : h;
+  };
+  /* lo que gana y lo que debe pagar en cada pedido disponible */
+  let OF = {}, tOf = 0; async function ofertas() { if (role() !== 'repartidor') return; const ids = QA('[data-dmo]').map(e => e.dataset.dmo).filter(i => !OF[i]); if (ids.length) { let r; try { r = await call('dm.ofertas', { ids }); } catch (e) { return; } Object.assign(OF, r.l); }
+    QA('[data-dmo]').forEach(e => { const o = OF[e.dataset.dmo]; if (!o || e.dataset.ok) return; e.dataset.ok = 1; e.innerHTML = `<b>Ganas ${money(o.gana)}</b>${o.km ? ' · ' + String(o.km).replace('.', ',') + ' km' : ''}. ` + (o.mal ? H(o.mal) : o.forma === 'recoge' ? `Pagas ${money(o.neto)} al recoger y cobras ${money(o.total)}.` : o.forma === 'despues' ? `Cobras ${money(o.total)} y le llevas ${money(o.neto)} al negocio.` : 'El producto va pagado.'); if (o.mal) { const c = e.closest('.ped'), b = c && Q('[data-act=ped-take]', c); if (b) b.disabled = true; } }); }
+  setInterval(() => { if (Q('[data-dmo]:not([data-ok])')) ofertas(); if (Date.now() - tOf > 25000) { tOf = Date.now(); OF = {}; } }, 700);
+
+  document.addEventListener('submit', async e => {
+    const f = e.target.closest('[data-dmr]'); if (!f) return; e.preventDefault(); const o = LOOSE.get('Pedidos:' + f.dataset.dmr) || { id: f.dataset.dmr }; await retiro(o, dig(Q('input', f).value), f);
+  });
+  async function retiro(o, codigo, f, plataOk) {
+    err(f, ''); if (codigo.length !== 4) return err(f, 'Escribe los 4 dígitos que te dice el domiciliario.'); const b = Q('[type=submit]', f); if (b) b.disabled = true;
+    try { const r = await call('dm.retiro', { id: o.id, codigo, plata: !!plataOk }); suena('exito'); put(r); if (f.closest('.modal') && !Q('.trk', f.closest('.modal'))) closeModal(); toast(`${pri(r.repartidor_nombre)} salió con ${r.codigo}.`, 'ok'); }
+    catch (z) { if (b) b.disabled = false; if (z.code === 'PLATA' || (!z.code && /Confírmalo|haya entrado/.test(z.message))) { const s = await confirmDlg({ title: efec(o) ? '¿Ya te pagó?' : '¿Ya entró la transferencia?', msg: z.message, ok: efec(o) ? 'Sí, recibí la plata' : 'Sí, ya entró' }); if (s) return retiro(o, codigo, f, true); return; } err(f, z.message); }
+  }
+  /* sin señal: la entrega se guarda en el celular y se envía sola */
+  const KS = () => 'mt_dment_' + ((S.user && S.user.id) || ''), cola = () => { try { return JSON.parse(localStorage.getItem(KS()) || '[]'); } catch (e) { return []; } }, guarda = l => { try { localStorage.setItem(KS(), JSON.stringify(l)); } catch (e) { } };
+  const local = () => new Date(Date.now() - 5 * 36e5).toISOString().slice(0, 19); let subo = false;
+  async function sube() { if (subo || !S.user || !cola().length || navigator.onLine === false) return; subo = true; for (const x of cola()) { try { const r = await call('estado', { id: x.id, estado: 'entregado', codigo: x.codigo, fecha_local: x.f }); guarda(cola().filter(y => y.id !== x.id)); put(r); toast(`La entrega de ${x.n} ya quedó registrada.`, 'ok'); } catch (z) { if (z.net || z.sin) break; guarda(cola().filter(y => y.id !== x.id)); popup({ type: 'err', title: 'Revisa la entrega de ' + x.n, msg: z.message, stay: 15000 }); } } subo = false; }
+  setInterval(sube, 15000); addEventListener('online', () => setTimeout(sube, 2500));
+  function entregar(o) {
+    const neg = actorOf(o) !== 'repartidor', R = regla(o); forma('Entregar ' + o.codigo, 'lock', `${cuatro('dmE', 'Código que te da el cliente')}${R ? `<p class="d73-p">${ic('dollar')}<span>${R}</span></p>` : ''}${neg ? `<div class="fld"><label for="dmM">¿El cliente no tiene el código? Escribe por qué</label><input id="dmM" maxlength="160"></div>` : ''}`, 'Confirmar entrega', async f => {
+      const codigo = dig(Q('#dmE', f).value), motivo = neg ? Q('#dmM', f).value.trim() : ''; if (codigo.length !== 4 && motivo.length < 5) throw new Error('Escribe los 4 dígitos que te da el cliente.');
+      try { const r = await call('estado', { id: o.id, estado: 'entregado', codigo, motivo }); closeModal(); suena('exito'); put(r); toast(`${o.codigo} quedó entregado.`, 'ok'); }
+      catch (z) { if (!(z.net || z.sin || navigator.onLine === false) || neg) throw z; guarda(cola().filter(y => y.id !== o.id).concat({ id: o.id, n: o.codigo, codigo, f: local() })); closeModal(); popup({ type: 'info', title: 'Quedó guardado en tu celular', msg: 'No hay señal. La entrega se envía sola cuando vuelva.', stay: 8000 }); }
+    }); setTimeout(() => { const i = Q('#dmE'); if (i) i.focus(); }, 60);
+  }
+  const _pe = pedEstado; pedEstado = async function (btn, o, to, mot) {
+    if (to === 'entregado' && o.tipo_entrega === 'domicilio' && actorOf(o) !== 'admin') return entregar(o); await _pe(btn, o, to, mot);
+    const r = LOOSE.get('Pedidos:' + o.id) || {}; if (to === 'listo' && o.tipo_entrega === 'domicilio' && !o.repartidor_id && !N(o.t_pedido) && !N(r.t_pedido) && isStaff() && !(MODAL && Q('.d73-as', MODAL.el))) { if (await confirmDlg({ title: '¿Pedir domiciliario ahora?', msg: `${o.codigo} está listo y nadie lo lleva todavía.`, ok: 'Pedir domiciliario' })) assignDlg(Object.assign({}, o, r, { id: o.id, estado: 'listo' })); }
+  };
+  /* ---------- pedir domiciliario ---------- */
+  const fresco = o => { const z = o && LOOSE.get('Pedidos:' + o.id); return z && N(z.upd) > N(o.upd) ? Object.assign({}, o, z) : o; };
+  assignDlg = async function (o) {
+    o = fresco(o);
+    if (o.estado === 'pendiente') return toast('Primero acepta el pedido.', 'info'); const box = openModal(mHead('Domiciliario para ' + o.codigo, 'moto') + '<div class="mb d73-as"><div class="skel" style="height:180px"></div></div>', { wide: true }), mb = Q('.mb', box);
+    let l; try { l = await call('repartidores', { id: o.id }); } catch (e) { mb.innerHTML = `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; } if (!box.isConnected) return;
+    const T = [['propio', 'De tu negocio', 'Avisar a los de mi negocio'], ['zona', 'Independientes de tu municipio', 'Avisar a los independientes'], ['viaje', 'De viaje entre municipios', 'Avisar a los de viaje']].filter(t => o.viaje ? t[0] === 'viaje' : t[0] !== 'viaje'), hay = l.filter(r => r.disponible && !r.sin_base), corta = efec(o) && !hay.length;
+    const fila = r => `<li class="${r.disponible ? '' : 'no'}">${avatarHtml({ nombre: r.nombre, foto: r.foto })}<div><b>${H(r.nombre)}</b><small>${H(VEH_L[r.vehiculo] || 'Moto')}${r.placa ? ' · ' + H(r.placa) : ''} · ${N(r.entregas) === 1 ? '1 entrega' : num(r.entregas) + ' entregas'}</small><small>${!r.disponible ? 'No está disponible' : r.sin_base ? 'Su base de hoy no alcanza' : r.ocupado ? 'Lleva otro pedido' : 'Disponible'}</small></div>${wa(r.tel) ? `<a class="icon-btn" href="${H(wa(r.tel, `Hola, ${pri(r.nombre)}. ¿Puedes llevar el pedido ${o.codigo}?`))}" target="_blank" rel="noopener" aria-label="WhatsApp de ${H(r.nombre)}">${ic('chat', 'sm')}</a>` : ''}<button class="btn sm" data-as="${H(r.id)}" ${o.repartidor_id === r.id ? 'disabled' : ''}>${o.repartidor_id === r.id ? 'Lo lleva' : 'Escoger'}</button></li>`;
+    mb.innerHTML = `${N(o.t_pedido) && !o.repartidor_id ? `<p class="d73-p">${ic('clock')}<span>Ya les avisamos. El primero que acepte se lo lleva.</span></p>` : ''}${corta ? `<div class="d73-av"><p><b>Nadie disponible puede llevar este pedido en efectivo.</b> Pídele al cliente que transfiera o que pase a recogerlo.</p><button class="btn" data-op>Pedirle otra forma de pago</button></div>` : ''}
+      ${T.map(([k, n, b]) => { const x = l.filter(r => r.tipo === k); return `<section><header><h3>${n}</h3>${x.length ? `<button class="btn ${k === 'propio' || o.viaje || !l.some(r => r.tipo === 'propio') ? 'pri' : ''} sm" data-of="${k}">${b}</button>` : ''}</header>${x.length ? `<ul class="d73-u">${x.map(fila).join('')}</ul>` : `<p class="mut">${k === 'propio' ? 'Todavía no tienes. Agrégalos en <a href="#/equipo" data-close>Mi equipo</a>.' : 'No hay ninguno inscrito por ahora.'}</p>`}</section>`; }).join('')}${o.repartidor_id ? '<button class="btn ghost" data-qt>Quitar el domiciliario</button>' : ''}`;
+    mb.onclick = e => {
+      const as = e.target.closest('[data-as]'), of = e.target.closest('[data-of]'), qt = e.target.closest('[data-qt]'), op = e.target.closest('[data-op]'), b = as || of || qt || op; if (!b) return;
+      busy(b, 'Un momento…', async () => { try { const r = op ? await call('dm.otropago', { id: o.id }) : await call('asignar', as ? { id: o.id, repartidor_id: as.dataset.as } : of ? { id: o.id, ofrecer: of.dataset.of } : { id: o.id }); put(r); closeModal(); suena('exito'); toast(op ? 'Le avisamos al cliente.' : as ? `${pri(r.repartidor_nombre)} lleva ${o.codigo}.` : of ? 'Avisamos a los domiciliarios. Te avisamos cuando uno acepte.' : 'El pedido quedó sin domiciliario.', 'ok'); } catch (z) { toast(z.message, 'err'); } });
+    };
+  };
+  const pid = el => { const r = recOf(el); if (r) return fresco(r); const m = el.closest('.mbox[data-id]'); return m ? LOOSE.get('Pedidos:' + m.dataset.id) : null; };
+  Object.assign(ACTS, {
+    'dm-ret': el => { const o = pid(el); if (!o) return; const box = forma('Entregar ' + o.codigo, 'lock', cuatro('dmR2', `Código que te dice ${H(pri(o.repartidor_nombre))}`) + demo(o) + (regla(o) ? `<p class="d73-p">${ic('dollar')}<span>${regla(o)}</span></p>` : ''), 'Entregar el paquete', f => retiro(o, dig(Q('input', f).value), f).then(() => { const b = Q('[type=submit]', f); if (b) b.disabled = false; })); setTimeout(() => { const i = Q('input', box); if (i) i.focus(); }, 60); },
+    'dm-plata': async el => { const o = pid(el); if (!o) return; const d = efec(o); if (!await confirmDlg({ title: d ? 'Recibí la plata' : 'Pago recibido', msg: d ? `¿${pri(o.repartidor_nombre)} te entregó ${money(neto(o))} de ${o.codigo}?` : `¿Ya viste en tu cuenta los ${money(transf(o))} de ${o.codigo}? Una captura de pantalla no basta.`, ok: 'Sí, la recibí' })) return; pedSimple(el, 'dm.plata', { id: o.id }, 'Plata recibida. Ya puedes sumarla a la caja.'); },
+    'dm-lleg': el => { const o = pid(el); if (o) pedSimple(el, 'dm.llegue', { id: o.id }, 'Le avisamos al cliente que llegaste.'); },
+    'dm-noent': el => { const o = pid(el); if (!o) return; forma('No se pudo entregar', 'xcircle', `<div class="d73-op">${opc('causa', 'cliente', 1, 'El cliente no apareció o no recibió', 'Primero toca «Ya llegué», espera 10 minutos y llámalo.')}${opc('causa', 'direccion', 0, 'La dirección está mal', 'Llámalo antes de devolverte.')}${opc('causa', 'producto', 0, 'El producto no era o llegó dañado', 'Lo resuelve el negocio.')}${opc('causa', 'domiciliario', 0, 'Tuve un problema en el camino', 'Moto dañada, caída u otro motivo tuyo.')}</div><div class="fld"><label for="dmN">Cuenta qué pasó</label><textarea id="dmN" rows="2" maxlength="160"></textarea></div><p class="mut" style="margin:0">Le devuelves el producto al negocio. Él te devuelve lo que pagaste, menos cuando el problema fue tuyo.</p>`, 'Devolver el pedido', async f => { const r = await call('dm.noentregado', { id: o.id, causa: Q('[name=causa]:checked', f).value, nota: Q('#dmN', f).value.trim() }); closeModal(); put(r); toast('Avisamos al negocio. Llévale el producto.', 'info'); }); },
+    'dm-dev': el => { const o = pid(el); if (!o) return; const pg = o.pago_dom === 'recoge' && o.plata === 'recibida' && o.culpa !== 'domiciliario'; forma('Recibí ' + o.codigo, 'package', `${pg ? `<p class="d73-p">${ic('dollar')}<span>Devuélvele ${money(neto(o))} a ${H(pri(o.repartidor_nombre))} ahora.</span></p>` : ''}<div class="d73-op">${opc('v', 'si', 0, 'Vuelve al inventario', 'Está en buen estado y se puede vender.')}${opc('v', 'no', 1, 'Se perdió', 'Comida preparada o producto dañado. No vuelve al inventario.')}</div>`, 'Guardar', async f => { const r = await call('dm.devuelto', { id: o.id, vuelve: Q('[name=v]:checked', f).value === 'si' }); closeModal(); put(r); toast('Devolución registrada.', 'ok'); }); },
+    'dm-cpago': el => { const o = pid(el); if (!o) return; forma('Elige otra forma de pago', 'card', `<p style="margin:0">Hoy no hay un domiciliario que pueda llevar ${H(o.codigo)} en efectivo.</p><div class="d73-op">${opc('a', 'transferencia', 1, 'Pago por transferencia', `Le transfieres ${money(o.total)} al negocio y te lo llevan.`)}${opc('a', 'recoger', 0, 'Paso a recogerlo', `Pagas ${money(N(o.total) - N(o.envio))} en el negocio, sin domicilio.`)}</div>`, 'Cambiar', async f => { const r = await call('dm.cambiapago', { id: o.id, a: Q('[name=a]:checked', f).value }); closeModal(); put(r); toast('Listo. Le avisamos al negocio.', 'ok'); }); },
+    'ped-take': async el => {
+      const o = pid(el); if (!o) return; let x; try { x = (await call('dm.ofertas', { ids: [o.id] })).l[o.id]; } catch (z) { return toast(z.message, 'err'); } if (!x) return toast('Otro domiciliario ya lo aceptó.', 'info'); if (x.mal) return popup({ type: 'info', title: 'Este pedido no', msg: x.mal });
+      const m = x.forma === 'recoge' ? `Llevas ${money(x.neto)} y se los pagas a ${o.tienda_nombre} al recoger. El cliente te da ${money(x.total)}. Ganas ${money(x.gana)}. Si no se puede entregar, el negocio te devuelve lo que pagaste.` : x.forma === 'despues' ? `El cliente te da ${money(x.total)}. Le llevas ${money(x.neto)} a ${o.tienda_nombre} y ganas ${money(x.gana)}.` : `El producto va pagado. Ganas ${money(x.gana)}.`;
+      if (await confirmDlg({ title: '¿Llevas ' + o.codigo + '?', msg: m, ok: 'Sí, lo llevo' })) { await pedSimple(el, 'tomar', { id: o.id, acepto: true }, 'Es tuyo. Ve a recogerlo.'); OF = {}; cab(true); }
+    }
+  });
+
+  /* ---------- domiciliario: base, deudas y papeles ---------- */
+  const _ec = entregasCfg; entregasCfg = function (v) { const c = _ec(v); if (v === 'hist') { c.f = { estado__in: 'entregado,no_entregado,cancelado,rechazado' }; const m = c.match; c.match = r => m(r) || (r.repartidor_id === S.user.id && r.estado === 'no_entregado'); } if (v === 'disp') { const m = c.match; c.match = r => m(r) && N(r.t_pedido) > 0; } return c; };
+  let YO = null; async function cab(fresco) {
+    if (role() !== 'repartidor' || !/^#\/entregas/.test(location.hash)) return; const m = Q('#main'), pl = Q('#pList', m); if (!pl) return; if (!YO || fresco) { try { YO = await call('dm.yo', {}); } catch (e) { return; } } let b = Q('.d73-y', m); if (!b) { b = document.createElement('section'); b.className = 'd73-y'; Q('.page-h', m).after(b); }
+    const d = YO, tot = d.deudas.reduce((a, x) => a + x.total, 0); b.innerHTML = `<div class="a"><small>Tu base de hoy</small><b>${d.base ? money(d.base) : 'Sin escribir'}</b><p>${d.base ? (d.queda < d.base ? `Te quedan ${money(Math.max(0, d.queda))} para recoger pedidos.` : 'Solo te mostramos pedidos que puedes pagar al recoger.') : 'Escribe cuánto efectivo llevas y te mostramos solo lo que puedes pagar.'}</p><button class="btn sm" data-yb>${d.base ? 'Cambiar' : 'Escribir mi base'}</button></div>
+      ${tot ? `<div><small>Debes entregar</small><b>${money(tot)}</b><p>${d.deudas.map(x => `${H(x.tienda)}: ${money(x.total)}`).join('<br>')}</p></div>` : ''}${d.motor && !d.propio ? `<div class="${d.exige && (d.falta.length || !d.visto) ? 'mal' : ''}"><small>Mis papeles</small><b>${d.falta.length ? (d.falta.length === 1 ? 'Falta 1' : 'Faltan ' + d.falta.length) : d.visto ? 'Al día' : 'Falta que los veamos'}</b><p>${d.falta.length ? d.falta.map(x => H(x.n)).join(', ') : d.visto ? 'Te avisamos antes de que venza alguno.' : 'Muéstraselos al equipo de Wuaki. Después te pones disponible.'}</p><button class="btn sm" data-yp>Ver mis papeles</button></div>` : ''}`;
+    if (!Q('.d73-sg', m)) pl.insertAdjacentHTML('afterend', `<p class="d73-sg mut">Lleva solo la mercancía del pedido. No recibas paquetes cerrados ni encargos aparte. En una emergencia llama al <a href="tel:123">123</a>.</p>`);
+    const nota = Q('.banner', m); if (nota && /viajes|domiciliario propio/.test(nota.textContent)) nota.style.margin = '0 0 12px';
+  }
+  const PAP = [['licencia', 'Licencia de conducción', 1], ['soat', 'SOAT', 1], ['tecno', 'Revisión técnico-mecánica', 1], ['tarjeta', 'Tarjeta de propiedad', 0]];
+  const papHtml = p => PAP.map(([k, n, v]) => { const x = (p || {})[k] || {}; return `<fieldset class="d73-pa" data-pa="${k}"><legend>${n}</legend><div class="g"><label><input type="radio" name="pa_${k}" value="si" ${x.t === 'si' ? 'checked' : ''}><span>La tengo</span></label><label><input type="radio" name="pa_${k}" value="no" ${!x.t || x.t === 'no' ? 'checked' : ''}><span>No la tengo</span></label>${k === 'tecno' ? `<label><input type="radio" name="pa_${k}" value="na" ${x.t === 'na' ? 'checked' : ''}><span>Mi moto es nueva</span></label>` : ''}</div>${v ? `<label class="v ${x.t === 'si' ? '' : 'hide'}">Vence el<input type="date" name="pv_${k}" value="${H(x.v || '')}"></label>` : ''}</fieldset>`; }).join('').replace(/(SOAT<\/legend>.*?)La tengo(.*?)No la tengo/s, '$1Lo tengo$2No lo tengo');
+  const papLee = f => { const o = {}; PAP.forEach(([k]) => { const t = (Q(`[name=pa_${k}]:checked`, f) || {}).value || 'no', v = Q(`[name=pv_${k}]`, f); o[k] = { t, v: t === 'si' && v ? v.value : '' }; }); return o; };
+  document.addEventListener('change', e => { const f = e.target.closest && e.target.closest('.d73-pa'); if (f && e.target.type === 'radio') { const v = Q('.v', f); if (v) v.classList.toggle('hide', e.target.value !== 'si'); } });
+  const papeles = () => forma('Mis papeles', 'file', `<p style="margin:0">Marca lo que tienes al día. No subas fotos: el equipo de Wuaki los mira en persona.</p>${papHtml(YO && YO.papeles)}<p class="mut" style="margin:0">La revisión técnico-mecánica se pide desde que la moto cumple dos años de matriculada.</p>`, 'Guardar', async f => { const r = await call('dm.papeles.set', { papeles: papLee(f) }); closeModal(); toast(r.falta.length ? 'Guardado. Te falta: ' + r.falta.map(x => x.n).join(', ') + '.' : 'Guardado. Falta que el equipo de Wuaki los vea.', r.falta.length ? 'info' : 'ok'); YO = null; cab(true); });
+  document.addEventListener('click', e => { if (e.target.closest('[data-yb]')) { forma('Mi base de hoy', 'dollar', plata('yBase', 'Efectivo que llevas para pagar al recoger', YO && YO.base, 'Cambia cada día. Baja cuando pagas un pedido y sube cuando el cliente te paga.'), 'Guardar', async f => { await call('dm.base', { valor: dig(Q('#yBase', f).value) }); closeModal(); OF = {}; YO = null; cab(true); if (S.pedList) S.pedList.load(); }); } if (e.target.closest('[data-yp]')) papeles(); });
+  const _ve = vEntregas; vEntregas = function (m) { _ve(m); YO = null; cab(true); const s = Q('#swDispo'); if (s) s.addEventListener('change', () => setTimeout(() => cab(true), 1200)); };
+  /* papeles en la inscripción */
+  setInterval(() => { const f = Q('#drF'); if (!f || Q('.d73-pp', f)) return; const p = Q('#drPf', f), d = document.createElement('div'); d.className = 'fld full d73-pp'; d.innerHTML = `<label>Papeles al día</label><small class="hint">No subas fotos. Los vemos en persona antes de tu primer domicilio.</small>${papHtml({})}`; Q('#drX', f).closest('.fld').before(d); const pv = () => { const v = (Q('[name=drV]:checked', f) || {}).value; d.classList.toggle('hide', v === 'bici' || v === 'lancha'); }; QA('[name=drV]', f).forEach(r => r.addEventListener('change', pv)); pv(); const li = QA('.dr-pasos small'); if (li[1]) li[1].textContent = 'Vemos tus papeles en persona y te avisamos por correo o WhatsApp.'; if (li[2]) li[2].textContent = 'Te llegan los pedidos de tu municipio. Escribes tu base y aceptas los que te sirvan.'; }, 600);
+
+  /* =====================================================================
+   * 2. NEGOCIO: pantalla «Domicilios»
+   * ===================================================================== */
+  async function vDomicilios(main) {
+    if (!guard(['vendedor', 'admin', 'gestor'])) return; if (role() === 'vendedor' && !jefeN()) { location.hash = '#/panel'; return; } main.innerHTML = pageH('moto', 'Domicilios') + '<div class="skel" style="height:320px"></div>'; const pr = esAdm() ? { tienda_id: S.tidDom || '' } : {}; if (esAdm() && !S.tidDom) { main.innerHTML = pageH('moto', 'Domicilios') + `<div class="empty">${ic('moto')}<p>Esta pantalla la maneja cada negocio desde su cuenta.</p></div>`; return; }
+    let d; try { d = await call('dm.negocio', pr); } catch (e) { main.innerHTML = pageH('moto', 'Domicilios') + `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; } const c = d.cfg;
+    main.innerHTML = pageH('moto', 'Domicilios') + `<div class="d73-n">${d.deudas.length ? `<section class="deu"><h2>Te deben entregar</h2>${d.deudas.map(x => `<article><header><b>${H(x.nombre)}</b><strong>${money(x.total)}</strong></header><ul>${x.pedidos.map(p => `<li><span>${H(p.codigo)}<small>${fec(p.fecha)}${p.estado === 'en_camino' ? ' · va en camino' : ''}</small></span><b>${money(p.valor)}</b><button class="btn sm" data-rp="${H(p.id)}">Recibí la plata</button></li>`).join('')}</ul></article>`).join('')}</section>` : ''}
+      <form novalidate><section><h2>Cómo recibes la plata de un domicilio</h2><p>Activa las que quieras. El domiciliario ve la regla antes de aceptar.</p><div class="d73-op">${chk('transf', c.transf, 'Transferencia', 'Tocas «Pago recibido» cuando la plata entra a tu cuenta. Después sale el pedido.')}${chk('recoge', c.recoge, 'Efectivo: el domiciliario paga al recoger', 'Te paga el pedido antes de llevárselo y luego le cobra al cliente. Tú no esperas ni quedas con deudas.')}${chk('despues', c.despues, 'Efectivo: el domiciliario entrega después', 'Solo para los de tu confianza y hasta un cupo. Si se llena, primero deben entregarte la plata.')}</div>
+        <div class="cf ${c.despues ? '' : 'hide'}">${plata('cupo', 'Cupo para cada domiciliario', c.cupo, 'Lo máximo que puede deberte al mismo tiempo.')}<fieldset><legend>De tu confianza</legend>${d.reps.filter(r => !r.propio).length ? d.reps.filter(r => !r.propio).map(r => `<label class="d73-o"><input type="checkbox" name="conf" value="${H(r.id)}" ${c.confianza.includes(r.id) ? 'checked' : ''}><span><b>${H(r.nombre)}</b><small>${r.entregas === 1 ? '1 entrega para ti' : r.entregas + ' entregas para ti'}</small></span></label>`).join('') : '<p class="mut">Aquí salen los independientes que ya te hayan hecho una entrega.</p>'}</fieldset></div><p class="mut">Los domiciliarios de tu equipo siempre pueden entregarte la plata al volver.</p></section>
+      <section><h2>Quién paga el domicilio</h2><div class="d73-op">${opc('quien', 'cliente', c.quien === 'cliente', 'El cliente', 'Paga lo que cueste el domicilio de su zona.')}${opc('quien', 'desde', c.quien === 'desde', 'Gratis desde cierto valor', 'Bueno para que pidan más. Debajo de ese valor, paga el cliente.')}${opc('quien', 'gratis', c.quien === 'gratis', 'Siempre lo pagas tú', 'Al domiciliario le pagas tú en cada pedido.')}</div><div class="qd ${c.quien === 'desde' ? '' : 'hide'}">${plata('desde', 'Gratis desde', c.desde)}</div>
+        <div class="qt ${c.quien === 'cliente' ? 'hide' : ''}"><fieldset><legend>Cómo se lo dices al cliente</legend><div class="d73-op">${opc('texto', 'gratis', c.texto !== 'incluido', '«Domicilio gratis»', 'Solo si tus precios son los mismos que en el local.')}${opc('texto', 'incluido', c.texto === 'incluido', '«Domicilio incluido»', 'Si subiste los precios para cubrirlo. Decir «gratis» en ese caso sería publicidad engañosa.')}</div></fieldset></div><p class="mut">${d.precio.activo ? `El precio sugerido sale de la distancia: ${money(d.precio.base)} más ${money(d.precio.km)} por kilómetro, mínimo ${money(d.precio.minimo)}. Donde hay río o mal camino vale el de la zona.` : 'El precio es el de cada zona de entrega.'}</p></section>
+      <div class="form-err hide" role="alert"></div><button class="btn pri" type="submit">Guardar</button></form>
+      ${d.fallas.length ? `<section><h2>Clientes que no recibieron</h2><p>Mientras estén aquí solo pueden pagar por transferencia o recoger.</p><ul class="d73-u">${d.fallas.map(f => `<li><div><b>${H(f.nombre)}</b><small>${H(f.codigo)} · ${fec(f.fecha)}</small></div><button class="btn sm" data-pe="${H(f.id)}">Volver a permitir efectivo</button></li>`).join('')}</ul></section>` : ''}</div>`;
+    const f = Q('form', main); f.onchange = () => { Q('.cf', f).classList.toggle('hide', !f.elements.despues.checked); const q = Q('[name=quien]:checked', f).value; Q('.qd', f).classList.toggle('hide', q !== 'desde'); Q('.qt', f).classList.toggle('hide', q === 'cliente'); };
+    f.onsubmit = async e => { e.preventDefault(); err(f, ''); const b = Q('[type=submit]', f); await busy(b, 'Guardando…', async () => { try { await call('dm.cfg.set', Object.assign({}, pr, { cfg: { transf: f.elements.transf.checked, recoge: f.elements.recoge.checked, despues: f.elements.despues.checked, cupo: dig(Q('#cupo', f).value), confianza: QA('[name=conf]:checked', f).map(x => x.value), quien: Q('[name=quien]:checked', f).value, desde: dig(Q('#desde', f).value), texto: Q('[name=texto]:checked', f).value } })); toast('Guardado.', 'ok'); } catch (z) { err(f, z.message); } }); };
+    main.onclick = async e => { const r = e.target.closest('[data-rp]'), p = e.target.closest('[data-pe]'); if (!r && !p) return; try { if (r) { if (!await confirmDlg({ title: 'Recibí la plata', msg: '¿Ya la tienes en la mano?', ok: 'Sí, la recibí' })) return; await call('dm.plata', { id: r.dataset.rp }); } else await call('dm.perdona', { id: p.dataset.pe }); toast('Listo.', 'ok'); vDomicilios(main); } catch (z) { toast(z.message, 'err'); } };
+  }
+
+  /* ---------- compra: precio del domicilio por negocio ---------- */
+  let CT = { k: '', d: {} }; const pideCo = () => { const f = Q('#coForm'), i = f && (Q('#coPago', f) || Q('#coZona', f)); if (i) i.dispatchEvent(new Event('change', { bubbles: true })); };
+  window.WK73 = {
+    /** Lo llama el resumen de la compra. Pide el valor una vez por cambio y mientras tanto usa el de la zona. */
+    envio(g, st, zona, tar) { const gs = {}; Object.values(S.cart || {}).forEach(i => { const t = i.t || i.tienda_id || g.t; gs[t] = 1; }); const k = [zona, st.ub || '', g.t, g.sub].join('|'); if (CT.d[k]) return CT.d[k]; if (!CT.d['_' + k]) { CT.d['_' + k] = 1; call('dm.cotiza', { zona_id: zona, ubicacion: st.ub || '', tiendas: [{ id: g.t, sub: g.sub }] }).then(r => { if (r && r[g.t]) { CT.d[k] = r[g.t]; pideCo(); } }).catch(() => { delete CT.d['_' + k]; }); } return { envio: tar, km: 0, falta: 0, texto: 'gratis' }; },
+    env: (g, st, zona, tar) => st.tipo !== 'domicilio' || !zona ? tar : WK73.envio(g, st, zona, tar).envio,
+    txt: (g, st, zona, tar, env) => { const q = zona ? WK73.envio(g, st, zona, tar) : {}; return env ? money(env) + (q.km ? ` · ${String(q.km).replace('.', ',')} km` : '') : q.texto === 'incluido' ? 'Incluido' : 'Gratis'; },
+    falta: (g, st, zona, tar) => { if (st.tipo !== 'domicilio' || !zona) return ''; const q = WK73.envio(g, st, zona, tar); return q.falta > 0 ? `<p class="d73-fa">Te faltan ${money(q.falta)} para que el domicilio salga gratis.</p>` : ''; }, regla, cola, papeles
+  };
+  setInterval(() => { const f = Q('#coForm'); if (!f) return; const p = Q('#coPago', f), dom = (Q('[name=tipo]:checked', f) || {}).value !== 'recoger', tx = !p ? '' : dom && /transf|nequi|davi/i.test(p.value) ? 'Le transfieres al negocio. Tu pedido sale cuando confirme que la plata entró.' : dom && /efectivo/i.test(p.value) ? 'Le pagas al domiciliario al recibir. Ten a la mano tu código de entrega.' : ''; if (!p) return; let e = Q('#coPagoAy', f); if (!e) { e = document.createElement('small'); e.id = 'coPagoAy'; e.className = 'hint'; p.after(e); } if (e.textContent !== tx) e.textContent = tx; }, 700);
+
+  /* =====================================================================
+   * 3. EL PLAN DEL NEGOCIO
+   * ===================================================================== */
+  const PER = [['mes', 'Un mes'], ['trimestre', 'Tres meses'], ['semestre', 'Seis meses'], ['anual', 'Un año']], MESES = { mes: 1, trimestre: 3, semestre: 6, anual: 12 }; let PL = null;
+  const fase = d => ({ prueba: ['Tu prueba está activa', `Es gratis hasta el ${fec(d.vence)}. No hay cobro automático.`], al_dia: ['Tu plan está al día', `Vigente hasta el ${fec(d.vence)}.`], aviso: [d.dias === 1 ? 'Te queda 1 día' : `Te quedan ${d.dias} días`, `${d.pagado ? 'Tu plan' : 'La prueba'} va hasta el ${fec(d.vence)}. No hay cobro automático: tú decides si sigues.`], ultimo: [d.pagado ? 'Hoy termina tu plan' : 'Hoy termina tu prueba', '¿Quieres seguir con Wuaki?'], gracia: ['¿Quieres seguir con Wuaki?', `${d.pagado ? 'Tu plan' : 'La prueba'} terminó el ${fec(d.vence)}. ${d.dias >= -2 ? 'Si no respondes, tu vitrina se guarda en ' + (4 + d.dias) + (4 + d.dias === 1 ? ' día.' : ' días.') : 'Mañana guardamos tu vitrina.'}`], oculta: ['Tu vitrina está guardada', 'Los clientes no la ven. Tus ventas, tu fiado y tus productos siguen aquí, y puedes volver cuando quieras.'] }[d.fase] || ['', '']);
+  const EP = { revision: 'En revisión', pagado: 'Confirmado', rechazado: 'No se confirmó' };
+  async function vMiPlan(main) {
+    if (!guard(['vendedor'])) return; main.innerHTML = pageH('card', 'Mi plan') + '<div class="skel" style="height:300px"></div>'; let d; try { d = PL = await call('dm.plan', {}); } catch (e) { main.innerHTML = pageH('card', 'Mi plan') + `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; }
+    const [t, x] = fase(d), dec = ['aviso', 'ultimo', 'gracia', 'oculta'].includes(d.fase); main.innerHTML = pageH('card', 'Mi plan') + `<div class="d73-n"><section class="pl f-${d.fase}"><small>Plan ${d.plan.plan === 'vitrina' ? 'Vitrina' : 'Negocio'}</small><h2>${t}</h2><p>${x}</p>${d.revision ? `<p class="rv">${ic('clock')} Tu pago de ${money(d.revision.valor)} está en revisión. Te avisamos apenas lo confirmemos.</p>` : d.jefe ? `<div class="b"><button class="btn lime" data-si>${dec || !d.pagado ? 'Quiero seguir' : 'Pagar otro periodo'}</button>${dec && d.fase !== 'oculta' && d.decision !== 'no' ? '<button class="btn" data-no>Por ahora no</button>' : ''}</div>` : '<p>El dueño decide y paga el plan.</p>'}${d.decision === 'no' && d.fase !== 'oculta' ? '<p>Dijiste que por ahora no. Puedes cambiar de opinión cuando quieras.</p>' : ''}</section>
+      <section><h2>Lo que siempre es tuyo</h2><p>Puedes entrar y descargar tus productos, ventas y fiados aunque no sigas. Nunca cerramos tu cuenta por no pagar.</p><div class="b"><button class="btn" data-dl="p">${ic('download', 'sm')} Productos</button><button class="btn" data-dl="v">${ic('download', 'sm')} Ventas</button><button class="btn" data-dl="f">${ic('download', 'sm')} Fiados</button></div></section>
+      ${d.pagos.length ? `<section><h2>Tus pagos</h2><ul class="d73-u">${d.pagos.map(p => `<li><div><b>${p.numero ? 'Recibo ' + H(p.numero) : 'Pago enviado'}</b><small>${p.plan === 'vitrina' ? 'Vitrina' : 'Negocio'}, ${H(p.periodo_n).toLowerCase()} · ${fec(p.creado)}${p.vence ? ' · hasta el ' + fec(p.vence) : ''}</small>${p.nota ? `<small>${H(p.nota)}</small>` : ''}</div><span><b>${money(p.valor)}</b><small>${EP[p.estado]}</small></span></li>`).join('')}</ul></section>` : ''}</div>`;
+    main.onclick = async e => { const g = s => e.target.closest(s); if (g('[data-si]')) return pagar(d, main); if (g('[data-no]')) return forma('Por ahora no', 'clock', `<p style="margin:0">Tu vitrina deja de verse el ${fec(d.vence) || 'día que termine'} y tus datos se quedan contigo. ¿Nos cuentas por qué?</p><div class="fld"><label for="nM">Motivo (opcional)</label><textarea id="nM" rows="3" maxlength="200"></textarea></div>`, 'Confirmar', async f => { await call('dm.plan.no', { motivo: Q('#nM', f).value }); closeModal(); toast('Gracias por contarnos. Vuelve cuando quieras.', 'ok'); vMiPlan(main); }); const b = g('[data-dl]'); if (b) busy(b, 'Preparando…', async () => { try { await descarga(b.dataset.dl); } catch (z) { toast(z.message, 'err'); } }); };
+  }
+  function pagar(d, main) {
+    const st = { plan: d.plan.plan === 'vitrina' ? 'vitrina' : 'negocio', per: 'mes', img: '' }, pg = d.pago, donde = [pg.nequi && ['Nequi o Daviplata', pg.nequi], pg.breb && ['Llave Bre-B', pg.breb], pg.banco && ['Cuenta', pg.banco]].filter(Boolean), wsp = wa(pg.wa, `Hola. Quiero seguir con Wuaki en ${(S.tienda && S.tienda.nombre) || 'mi negocio'}. ¿A dónde transfiero?`);
+    const box = forma('Seguir con Wuaki', 'card', '<div class="pg stack"></div>', 'Enviar el comprobante', async () => { if (!st.img) throw new Error('Sube la foto del comprobante.'); await call('dm.plan.seguir', { plan: st.plan, periodo: st.per, medio: donde.map(x => x[0]).join(', '), comprobante: st.img }); closeModal(); suena('exito'); popup({ type: 'ok', title: 'Recibimos tu comprobante', msg: 'Está en revisión. Te avisamos apenas confirmemos el pago.' }); vMiPlan(main); }, { wide: true });
+    const c = Q('.pg', box), pinta = () => { const P = d.precios[st.plan], v = P[st.per]; c.innerHTML = `<div class="d73-op dos">${opc('pl', 'vitrina', st.plan === 'vitrina', 'Vitrina', 'Fotos y pedidos para recoger.')}${opc('pl', 'negocio', st.plan === 'negocio', 'Negocio', 'Caja, inventario, fiado, domicilios y videos.')}</div><div class="d73-pr">${PER.filter(([k]) => P[k]).map(([k, n]) => { const ah = Math.round((1 - P[k] / (P.mes * MESES[k])) * 100); return `<label><input type="radio" name="per" value="${k}" ${st.per === k ? 'checked' : ''}><span><small>${n}</small><b>${money(P[k])}</b>${ah > 0 ? `<em>Ahorras ${ah} %</em>` : '<em>&nbsp;</em>'}</span></label>`; }).join('')}</div>
+      <div class="d73-do"><h3>Transfiere ${money(v)}</h3>${donde.length ? `<dl>${donde.map(x => `<div><dt>${x[0]}</dt><dd>${H(x[1])} <button type="button" class="btn sm" data-cp="${H(x[1])}">Copiar</button></dd></div>`).join('')}${pg.titular ? `<div><dt>A nombre de</dt><dd>${H(pg.titular)}</dd></div>` : ''}</dl>` : `<p>Todavía no hemos publicado la cuenta. Escríbenos y te la damos.</p>${wsp ? `<a class="btn" href="${H(wsp)}" target="_blank" rel="noopener">${ic('chat', 'sm')} Pedir los datos por WhatsApp</a>` : ''}`}</div>
+      <label class="btn d73-fo">${ic('camera', 'sm')} ${st.img ? 'Cambiar la foto' : 'Foto del comprobante'}<input type="file" accept="image/*" hidden></label>${st.img ? `<img class="d73-im" src="${st.img}" alt="Tu comprobante">` : ''}<p class="mut" style="margin:0">Un pago cubre un periodo. No guardamos tarjetas ni cobramos solos.</p>`; }; pinta();
+    c.onchange = async e => { if (e.target.name === 'pl') st.plan = e.target.value; if (e.target.name === 'per') st.per = e.target.value; if (e.target.type === 'file') { const f = e.target.files[0]; if (!f) return; st.img = await achica(f, 1300); if (!st.img) return toast('Esa foto no se pudo abrir.', 'err'); } if (!d.precios[st.plan][st.per]) st.per = 'mes'; pinta(); };
+    c.onclick = async e => { const b = e.target.closest('[data-cp]'); if (b) { try { await navigator.clipboard.writeText(b.dataset.cp); b.textContent = 'Copiado'; } catch (z) { toast('Cópialo a mano.', 'info'); } } };
+  }
+  const achica = (f, mx) => new Promise(ok => { const im = new Image(), u = URL.createObjectURL(f); im.onload = () => { const k = Math.min(1, mx / Math.max(im.naturalWidth, im.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(im.naturalWidth * k); c.height = Math.round(im.naturalHeight * k); c.getContext('2d').drawImage(im, 0, 0, c.width, c.height); URL.revokeObjectURL(u); ok(c.toDataURL('image/jpeg', .82)); }; im.onerror = () => ok(''); im.src = u; });
+  function csv(nom, filas) { const q = v => { const s = String(v == null ? '' : v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; }, a = document.createElement('a'); a.href = URL.createObjectURL(new Blob(['\ufeff' + filas.map(r => r.map(q).join(';')).join('\r\n')], { type: 'text/csv;charset=utf-8' })); a.download = nom + '.csv'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 5000); }
+  async function descarga(k) {
+    let f; if (k === 'p') { const r = toObjs(await call('list', { e: 'Productos', g: 1, f: {}, q: '', s: '', d: -1, n: 50, p: 1 })), all = r.recs; for (let p = 2; all.length < r.t && p < 40; p++) all.push(...toObjs(await call('list', { e: 'Productos', g: 1, f: {}, q: '', s: '', d: -1, n: 50, p })).recs); f = [['Producto', 'Categoría', 'Precio', 'Existencias']].concat(all.map(x => [x.nombre, x.categoria_id__n || '', x.precio, x.controla_stock === false ? 'Sin control' : x.stock])); csv('productos', f); }
+    if (k === 'v') { const v = (await call('wk.pos.ventas', {})).ventas || [], P = toObjs(await call('list', { e: 'Pedidos', g: 0, f: { estado__in: 'entregado' }, q: '', s: '', d: -1, n: 50, p: 1 })).recs; f = [['Número', 'Fecha', 'Origen', 'Pago', 'Total']].concat(v.map(x => [x.numero, String(x.fecha).replace('T', ' '), 'Caja', x.metodo, x.total]), P.map(x => [x.codigo, String(x.creado).replace('T', ' '), 'Pedido', x.metodo_pago, x.total])); csv('ventas', f); }
+    if (k === 'f') { const l = (await call('wk.fiado.lista', {})).clientes || []; f = [['Cliente', 'Celular', 'Debe', 'Cupo']].concat(l.map(x => [x.nombre, x.telefono, x.saldo, x.cupo])); csv('fiados', f); } if (f.length < 2) toast('El archivo salió vacío: todavía no hay registros.', 'info');
+  }
+  /* aviso en el panel y pregunta el último día */
+  let vioPlan = 0; async function avisoPlan() {
+    if (role() !== 'vendedor' || !S.user || !S.user.tienda_id || !Q('#main')) return; if (!PL || Date.now() - vioPlan > 6e5) { if (vioPlan && Date.now() - vioPlan < 6e4) return; vioPlan = Date.now(); try { PL = await call('dm.plan', {}); } catch (e) { return; } }
+    const d = PL, ver = ['aviso', 'ultimo', 'gracia', 'oculta'].includes(d.fase) && !d.revision && !(d.decision === 'no' && d.fase === 'aviso'), h = location.hash.replace(/^#\//, ''); let b = Q('#d73Pl'); if (!ver || !/^(panel|pedidos|wk-caja|wk-pos|mi-tienda)/.test(h)) { if (b) b.remove(); return; } if (!b) { const [t, x] = fase(d); b = document.createElement('a'); b.id = 'd73Pl'; b.href = '#/mi-plan'; b.innerHTML = `<b>${t}</b><span>${x}</span><em>Decidir</em>`; Q('#main').prepend(b); }
+    if (d.jefe && ['ultimo', 'gracia'].includes(d.fase) && d.decision !== 'no' && !MODAL && !(typeof TOUR !== 'undefined' && TOUR.on)) { const k = 'd73pl_' + d.vence + new Date().toDateString(); if (store.get(k)) return; store.set(k, '1'); const [t, x] = fase(d), bx = openModal(mHead(t, 'card') + `<div class="mb stack"><p style="margin:0">${x} Si no sigues, puedes entrar, ver y descargar todo lo tuyo.</p><a class="btn pri block" href="#/mi-plan" data-close>Quiero seguir</a><button class="btn block" data-n>Por ahora no</button></div>`); Q('[data-n]', bx).onclick = async () => { closeModal(); try { await call('dm.plan.no', {}); PL = null; toast('Entendido. Puedes volver cuando quieras desde «Mi plan».', 'ok'); } catch (z) { toast(z.message, 'err'); } }; }
+  }
+  setInterval(avisoPlan, 2500);
+
+  /* ---------- administración: pagos de planes y papeles ---------- */
+  async function vPagos(main, est) {
+    if (!guard(['admin', 'gestor'])) return; est = est || 'revision'; main.innerHTML = pageH('card', 'Pagos de planes') + '<div class="skel" style="height:220px"></div>'; let l; try { l = await call('dm.plan.lista', {}); } catch (e) { main.innerHTML = `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; } const T = [['revision', 'Por revisar'], ['pagado', 'Confirmados'], ['rechazado', 'Sin confirmar']], x = l.filter(p => p.estado === est);
+    main.innerHTML = pageH('card', 'Pagos de planes') + `<div class="chips" style="margin-bottom:14px">${T.map(t => `<button class="chip ${t[0] === est ? 'on' : ''}" data-t="${t[0]}">${t[1]} <span class="n">${l.filter(p => p.estado === t[0]).length || ''}</span></button>`).join('')}</div>${x.length ? `<ul class="d73-u gr">${x.map(p => `<li><div><b>${H(p.tienda)}</b><small>${p.plan === 'vitrina' ? 'Vitrina' : 'Negocio'}, ${H(p.periodo_n).toLowerCase()} · ${fec(p.creado)}${p.numero ? ' · ' + H(p.numero) : ''}</small></div><b>${money(p.valor)}</b>${p.archivo ? `<button class="btn sm" data-v="${H(p.id)}">Ver comprobante</button>` : ''}${p.estado === 'revision' && esSuper() ? `<button class="btn pri sm" data-ok="${H(p.id)}">Confirmar pago</button><button class="btn sm" data-no="${H(p.id)}">No llegó</button>` : ''}</li>`).join('')}</ul>` : `<div class="empty">${ic('card')}<p>${est === 'revision' ? 'No hay pagos por revisar.' : 'Nada por aquí.'}</p></div>`}`;
+    main.onclick = async e => { const g = s => e.target.closest(s), t = g('[data-t]'), v = g('[data-v]'), o = g('[data-ok]'), n = g('[data-no]'); try { if (t) return vPagos(main, t.dataset.t); if (v) return busy(v, 'Abriendo…', async () => { const r = await call('dm.plan.ver', { id: v.dataset.v }); openModal(mHead('Comprobante', 'image') + `<div class="mb"><img src="${r.data}" alt="Comprobante de pago" style="width:100%;border-radius:12px"></div>`); }); if (o) { const p = l.find(y => y.id === o.dataset.ok); if (!await confirmDlg({ title: 'Confirmar el pago', msg: `¿Ya viste ${money(p.valor)} de ${p.tienda} en la cuenta de Wuaki?`, ok: 'Sí, confirmar' })) return; const r = await call('dm.plan.decidir', { id: p.id, ok: true }); toast(`Confirmado. Recibo ${r.numero}.`, 'ok'); return vPagos(main, est); } if (n) forma('El pago no llegó', 'xcircle', '<div class="fld"><label for="nN">Qué le decimos al negocio</label><textarea id="nN" rows="3" maxlength="200">No encontramos el pago en la cuenta. Revisa el comprobante o escríbenos.</textarea></div>', 'Avisarle', async f => { await call('dm.plan.decidir', { id: n.dataset.no, ok: false, nota: Q('#nN', f).value }); closeModal(); vPagos(main, est); }); } catch (z) { toast(z.message, 'err'); } };
+  }
+  async function vPapeles(main) {
+    if (!guard(['admin', 'gestor'])) return; const ti = 'Papeles de domiciliarios'; main.innerHTML = pageH('id', ti) + '<div class="skel" style="height:220px"></div>'; let l; try { l = await call('dm.papeles.lista', {}); } catch (e) { main.innerHTML = `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; }
+    main.innerHTML = pageH('id', ti) + `<p class="mut" style="margin-top:-4px">Míralos en persona y confirma. No guardes fotos ni números de documentos.</p>${l.length ? `<ul class="d73-u gr">${l.map(o => `<li><div><b>${H(o.nombre)}</b><small>${H(VEH_L[o.vehiculo] || '')}${o.placa ? ' · ' + H(o.placa) : ''} · ${H(o.telefono)}</small><small>${!o.motor ? 'No necesita papeles de tránsito' : o.falta.length ? 'Falta: ' + o.falta.map(x => H(x.n)).join(', ') : PAP.filter(p => p[2] && (o.papeles[p[0]] || {}).v).map(p => `${p[1]} hasta el ${fec(o.papeles[p[0]].v)}`).join(' · ')}</small>${o.visto ? `<small>Vistos por ${H(o.visto_por)} el ${fec(o.visto_fecha)}</small>` : ''}</div>${o.motor ? o.visto ? `<button class="btn sm" data-q="${H(o.id)}">Quitar el visto</button>` : `<button class="btn pri sm" data-s="${H(o.id)}" ${o.falta.length ? 'disabled' : ''}>Ya los vi</button>` : ''}</li>`).join('')}</ul>` : `<div class="empty">${ic('moto')}<p>Todavía no se ha inscrito ningún domiciliario independiente.</p></div>`}`;
+    main.onclick = async e => { const s = e.target.closest('[data-s]'), q = e.target.closest('[data-q]'); if (!s && !q) return; try { await call('dm.papeles.visto', { id: s ? s.dataset.s : q.dataset.q, ok: !!s }); toast(s ? 'Listo. Ya puede ponerse disponible.' : 'Quedó sin visto. No recibe domicilios.', 'ok'); vPapeles(main); } catch (z) { toast(z.message, 'err'); } };
+  }
+
+  /* =====================================================================
+   * 4. AVISOS, FAVORITOS Y VIDEO DEL PRODUCTO
+   * ===================================================================== */
+  const _tf = toggleFav; toggleFav = function (r) { const x = _tf.apply(this, arguments); try { if (S.user && role() === 'cliente' && r && r.tienda_id) { const on = Object.values(S.favs).some(f => f.tienda_id === r.tienda_id); call('dm.sigue', { tienda_id: r.tienda_id, on }).catch(() => { }); } } catch (e) { } return x; };
+  if (typeof abrirNotif === 'function') { const _an = abrirNotif; abrirNotif = function (r) { const t = r && r.tipo, ir = h => { if (r.leida !== true && r.id) { S.nu = Math.max(0, (S.nu || 0) - 1); updateBell(); enqueue('bulk', { e: 'Notificaciones', ids: [r.id], op: 'set', patch: { leida: true } }).catch(() => { }); } location.hash = h; }; if (t === 'plan') return ir(esAdm() ? '#/pagos-planes' : '#/mi-plan'); if (t === 'oferta') return ir('#/t/' + r.ref); if (t === 'domiciliario' && role() === 'repartidor') return ir('#/entregas'); if (t === 'domiciliario' && esAdm() && /apeles/.test(r.titulo || '')) return ir('#/papeles'); return _an.apply(this, arguments); }; }
+  const FI = {}; const _op = openProduct; openProduct = async function (p) {
+    const r = _op.apply(this, arguments); try { const k = p.id; if (FI[k] === undefined) FI[k] = await call('dm.ficha', { producto_id: k }).catch(() => ({})); const v = FI[k], box = MODAL && MODAL.el, m = box && Q('.pc-media', box); if (v && v.url && m && !Q('.d73-v', m)) { m.insertAdjacentHTML('beforeend', `<button type="button" class="d73-v" aria-label="Ver el video corto">${ic('play')}<span>Ver en video</span></button>`); Q('.d73-v', m).onclick = e => { e.stopPropagation(); const w = document.createElement('div'); w.className = 'd73-vw'; w.innerHTML = `<video src="${H(v.url)}" poster="${H(v.portada)}" muted loop playsinline autoplay></video><button type="button" class="icon-btn" aria-label="Cerrar el video">${ic('x')}</button>`; m.append(w); Q('button', w).onclick = z => { z.stopPropagation(); w.remove(); }; }; } } catch (e) { } return r;
+  };
+
+  /* =====================================================================
+   * 5. JUNTAS: lo que falta para usarlas de verdad
+   * ===================================================================== */
+  const REF = 'wk_junta'; try { const j = new URLSearchParams(location.search).get('j'); if (j && /^[a-z0-9]{2,16}$/.test(j)) localStorage.setItem(REF, j); } catch (e) { }
+  const enlace = id => location.origin + location.pathname + '?j=' + id;
+  async function yoJac() { if (!S.user) return; const u = S.user; try { const r = await call('jac.yo', {}); if (S.user !== u && (!S.user || S.user.id !== u.id)) return; if (r && r.junta !== undefined && (S.user.junta !== r.junta || S.user.cargojac !== r.cargo)) { S.user.junta = r.junta; S.user.cargojac = r.cargo; renderShell(); if (/^#\/mi-junta/.test(location.hash)) route(); } } catch (e) { } try { const j = localStorage.getItem(REF); if (j) { await call('jac.llego', { junta: j }); if (role() !== 'cliente') localStorage.removeItem(REF); } } catch (e) { } }
+  if (window.WK_REAL) { const _ab = applyBoot; applyBoot = function () { const r = _ab.apply(this, arguments); setTimeout(yoJac, 900); return r; }; const _ss = setSession; setSession = function () { const r = _ss.apply(this, arguments); setTimeout(yoJac, 900); return r; }; let n = 0; const w = setInterval(() => { if (S.user || ++n > 40) { clearInterval(w); yoJac(); } }, 500); }
+  window.WKJ = {
+    /** Bloque «Hoy» del panel: cuántas personas y negocios llegaron por el enlace de la junta. */
+    trae: d => { const l = d.llego || { persona: 0, negocio: 0, domiciliario: 0 }, u = enlace(d.id); return `<h2 class="jt">Invita a tu comunidad</h2><div class="d73-j"><div><p>Comparte este enlace. Aquí ves cuántos llegaron por la junta, sin nombres.</p><code>${H(u)}</code><div class="b"><button class="btn pri" data-jcp="${H(u)}">Copiar el enlace</button><a class="btn" target="_blank" rel="noopener" href="https://wa.me/?text=${encodeURIComponent(`Vecino de ${d.lugar}: en Wuaki ves los negocios de aquí, las asambleas y las solicitudes de la junta. Entra: ${u}`)}">${ic('chat', 'sm')} Enviar por WhatsApp</a></div></div><dl><div><dt>Personas</dt><dd>${l.persona}</dd></div><div><dt>Negocios</dt><dd>${l.negocio}</dd></div><div><dt>Domiciliarios</dt><dd>${l.domiciliario}</dd></div></dl></div>`; },
+    edita: (d, re) => forma('Página de la junta', 'edit', `<div class="fld"><label for="jL">Frase de la junta</label><input id="jL" maxlength="90" value="${H(d.lema || '')}"></div><div class="fld"><label for="jS">Salón o lugar de reunión</label><input id="jS" maxlength="60" value="${H(d.salon || '')}"></div><div class="fld"><label for="jD">Quiénes la dirigen</label><textarea id="jD" rows="5" placeholder="Presidencia: nombre">${H((d.dig || []).map(x => x[0] + ': ' + x[1]).join('\n'))}</textarea><small class="hint">Un cargo por línea, con dos puntos. Escribe solo personas que aceptaron salir aquí.</small></div>${window.WK_REAL ? `<div class="fld"><label for="jFo">Foto del corregimiento</label><input id="jFo" type="file" accept="image/*"><small class="hint">Horizontal y tomada por ustedes. Evita que salgan niños.</small></div>` : ''}`, 'Guardar', async f => { let foto = ''; const fo = Q('#jFo', f); if (fo && fo.files[0]) { const im = await achica(fo.files[0], 1600); if (!im) throw new Error('Esa foto no se pudo abrir.'); foto = (await call('upload', { data: im, w: 1600 })).url; } await call('jac.pagina', { foto, lema: Q('#jL', f).value, salon: Q('#jS', f).value, dig: Q('#jD', f).value.split('\n').map(x => { const i = x.indexOf(':'); return i > 0 ? [x.slice(0, i).trim(), x.slice(i + 1).trim()] : null; }).filter(Boolean) }); closeModal(); await re('Página actualizada.'); }),
+    obra: (d, re, o) => forma(o ? 'Actualizar la obra' : 'Agregar una obra', 'tool', `<div class="fld"><label for="jO">Obra o trabajo</label><input id="jO" maxlength="70" value="${H(o ? o.tit : '')}"></div><div class="fld"><label for="jP">Avance (%)</label><input id="jP" type="number" min="0" max="100" value="${o ? o.pct : 0}"></div><div class="fld"><label for="jX">En qué va</label><textarea id="jX" rows="2" maxlength="160">${H(o ? o.txt : '')}</textarea></div>`, 'Guardar', async f => { await call('jac.obra', { era: o ? o.tit : '', tit: Q('#jO', f).value, pct: Q('#jP', f).value, txt: Q('#jX', f).value }); closeModal(); await re('Obra guardada.'); })
+  };
+  document.addEventListener('click', async e => { const b = e.target.closest('[data-jcp]'); if (!b) return; try { await navigator.clipboard.writeText(b.dataset.jcp); toast('Enlace copiado.', 'ok'); } catch (z) { toast('Cópialo a mano.', 'info'); } });
+  const CG = { presidente: 'Presidencia', secretaria: 'Secretaría', tesorera: 'Tesorería', fiscal: 'Fiscalía' };
+  async function vJuntasAdm(main) {
+    if (!guard(['admin', 'gestor'])) return; const ti = 'Juntas comunales'; main.innerHTML = pageH('users', ti) + '<div class="skel" style="height:240px"></div>'; let l; try { l = await call('jac.adm.lista', {}); } catch (e) { main.innerHTML = `<div class="empty">${ic('alert')}<p>${H(e.message)}</p></div>`; return; }
+    main.innerHTML = pageH('users', ti, `<button class="btn" data-nj>${ic('plus', 'sm')} Agregar corregimiento</button>`) + `<p class="mut" style="margin-top:-4px">Nombra a los directivos y muestra la página cuando la junta lo autorice. Es gratis: la junta no cobra ni recibe porcentaje.</p><div class="d73-ja">${l.map(j => `<section data-j="${H(j.id)}"><header><h2>${H(j.lugar)}</h2><span class="${j.activa ? 'on' : ''}">${j.activa ? 'Visible' : 'Oculta'}</span></header><p>${j.afi === 1 ? '1 afiliado' : j.afi + ' afiliados'}. Llegaron ${j.llego.persona} personas y ${j.llego.negocio} negocios.</p><ul>${j.dir.map(d => `<li><span><b>${H(d.nombre)}</b><small>${CG[d.cargo] || ''} · ${H(d.correo)}</small></span><button class="btn sm" data-qd="${H(d.correo)}">Quitar</button></li>`).join('') || '<li><span><small>Sin directivos.</small></span></li>'}</ul><div class="b"><button class="btn" data-ad>Nombrar directivo</button><button class="btn ${j.activa ? '' : 'pri'}" data-ac="${j.activa ? 0 : 1}">${j.activa ? 'Ocultar' : 'Mostrar la página'}</button><button class="btn" data-jcp="${H(enlace(j.id))}">Copiar enlace</button></div></section>`).join('')}</div>`;
+    main.onclick = async e => { const g = s => e.target.closest(s), s = g('[data-j]'), id = s && s.dataset.j; try {
+      if (g('[data-nj]')) return forma('Agregar corregimiento', 'plus', '<div class="fld"><label for="njL">Nombre</label><input id="njL" maxlength="40"></div>', 'Agregar', async f => { await call('jac.adm.set', { lugar: Q('#njL', f).value }); closeModal(); vJuntasAdm(main); });
+      if (g('[data-ad]')) return forma('Nombrar directivo', 'users', `<p style="margin:0">La persona debe haber entrado antes a Wuaki con su correo de Google.</p><div class="fld"><label for="adC">Correo</label><input id="adC" type="email" maxlength="120"></div><div class="fld"><label for="adG">Cargo</label><select id="adG">${Object.keys(CG).map(k => `<option value="${k}">${CG[k]}</option>`).join('')}</select></div>`, 'Nombrar', async f => { await call('jac.adm.dir', { id, correo: Q('#adC', f).value, cargo: Q('#adG', f).value }); closeModal(); vJuntasAdm(main); });
+      const q = g('[data-qd]'), a = g('[data-ac]'); if (q && await confirmDlg({ title: 'Quitar directivo', msg: q.dataset.qd + ' deja de manejar esta junta.', ok: 'Quitar', danger: true })) { await call('jac.adm.dir', { id, correo: q.dataset.qd, quita: true }); vJuntasAdm(main); } if (a) { await call('jac.adm.set', { id, activa: a.dataset.ac === '1' }); vJuntasAdm(main); } } catch (z) { toast(z.message, 'err'); } };
+  }
+
+  ROUTES.unshift([/^domicilios$/, m => vDomicilios(m)], [/^mi-plan$/, m => vMiPlan(m)], [/^pagos-planes$/, m => vPagos(m)], [/^papeles$/, m => vPapeles(m)], [/^juntas-admin$/, m => vJuntasAdm(m)], [/^entregas$/, m => vEntregas(m)]);
+  addEventListener('hashchange', () => { const m = Q('#main'); if (m && !/^#\/(domicilios|mi-plan|pagos-planes|papeles|juntas-admin|junta|mi-junta|juntas)/.test(location.hash)) m.onclick = null; });
+  const _nav = navItems; navItems = function () { let l = _nav.apply(this, arguments); if (!Array.isArray(l)) return l; l = l.filter(x => x[0] !== 'wk-aliados'); // los de confianza se escogen en «Domicilios»
+    const r = role(), mete = (tras, ...x) => { if (l.some(y => y[0] === x[0])) return; let i = l.findIndex(y => y[0] === tras); if (i < 0) i = Math.min(2, l.length - 1); l.splice(i + 1, 0, x); };
+    const pl = l.find(x => x[0] === 'planes'); if (pl && r === 'vendedor') pl[2] = 'Planes y precios';
+    if (r === 'vendedor' && jefeN()) { mete('pedidos', 'domicilios', 'moto', 'Domicilios'); const i = l.findIndex(y => y[0] === 'g/Cuotas'); if (i >= 0) l.splice(i, 1, ['mi-plan', 'card', 'Mi plan']); else mete('equipo', 'mi-plan', 'card', 'Mi plan'); } if (r === 'admin' || r === 'gestor') { mete('solicitudes', 'pagos-planes', 'card', 'Pagos de planes'); mete('pagos-planes', 'papeles', 'id', 'Papeles de domiciliarios'); mete('papeles', 'juntas-admin', 'users', 'Juntas comunales'); } return l; };
+  if (window.__booted || S.user) { try { renderShell(); } catch (e) { } }
 })();
 </script>
 </body>
