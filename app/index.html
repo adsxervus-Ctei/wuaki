@@ -10770,7 +10770,7 @@ ${nota()}
       fiestas: ['¡El pueblo está de fiesta! Disfruta y apoya a los negocios de aquí.', '#173040', '#C6F432', '#16181D']
     };
     /* foto real de cada temporada (800 x 800); si no hay, sale el dibujo */
-    const FOTO_T = { navidad: 'img/temp-navidad.webp', anonuevo: 'img/temp-anonuevo.webp', reyes: 'img/temp-reyes.webp' };
+    const FOTO_T = { navidad: 'img/temp-navidad.webp', anonuevo: 'img/temp-anonuevo.webp', reyes: 'img/temp-reyes.webp', velitas: 'img/temp-velitas.webp', carnaval: 'img/temp-carnaval.webp', semanasanta: 'img/temp-semanasanta.webp', madre: 'img/temp-madre.webp', padre: 'img/temp-padre.webp', patria: 'img/temp-patria.webp', amistad: 'img/temp-amistad.webp', halloween: 'img/temp-halloween.webp', fiestas: 'img/temp-fiestas.webp' };
     function cerrarAnuncio(el) { if (!el) return; el.classList.add('fuera'); setTimeout(() => el.remove(), 320); document.removeEventListener('keydown', el._esc); }
     function anuncio(tema, forzar) {
       if (!tema) return;
@@ -10785,7 +10785,7 @@ ${nota()}
         const el = document.createElement('div'); el.className = 'wk6-an'; el.dataset.t = tema.id;
         el.setAttribute('role', 'dialog'); el.setAttribute('aria-modal', 'true'); el.setAttribute('aria-labelledby', 'wk6AnT');
         el.style.cssText = '--an-bg:' + a[1] + ';--an-c:' + a[2] + ';--an-i:' + a[3];
-        el.innerHTML = '<div class="wk6-an-c' + (FOTO_T[tema.id] ? ' foto' : '') + '">' + borde + (FOTO_T[tema.id] ? '<img class="wk6-an-ph" src="' + FOTO_T[tema.id] + '" alt="" width="400" height="400" onerror="this.parentNode.classList.remove(\'foto\');this.remove()">' : '') + '<div class="wk6-an-i">' + icono(tema.id) + '</div><small class="wk6-an-e">Temporada · ' + nom + ' se vistió de fiesta</small><h2 id="wk6AnT">' + tema.nombre + '</h2><p>' + a[0] + '</p><div class="wk6-an-b"><button type="button" class="wk6-an-ok">¡Gracias!</button><button type="button" class="wk6-an-off">Apagar la decoración</button></div><div class="wk6-an-f"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18 L21 47 L32 25 L43 47 L54 18"/><circle cx="32" cy="54" r="4"/></svg>' + nom + '</div></div>';
+        el.innerHTML = '<div class="wk6-an-c' + (FOTO_T[tema.id] ? ' foto' : '') + '">' + borde + (FOTO_T[tema.id] ? '<img class="wk6-an-ph" src="' + FOTO_T[tema.id] + '" alt="" width="400" height="400" onerror="this.parentNode.classList.remove(\'foto\');this.remove()">' : '') + '<div class="wk6-an-i">' + icono(tema.id) + '</div><small class="wk6-an-e">Temporada' + (tema.id === 'semanasanta' ? '' : ' · ' + nom + ' se vistió de fiesta') + '</small><h2 id="wk6AnT">' + tema.nombre + '</h2><p>' + a[0] + '</p><div class="wk6-an-b"><button type="button" class="wk6-an-ok">¡Gracias!</button><button type="button" class="wk6-an-off">Apagar la decoración</button></div><div class="wk6-an-f"><svg viewBox="0 0 64 64" aria-hidden="true"><path d="M10 18 L21 47 L32 25 L43 47 L54 18"/><circle cx="32" cy="54" r="4"/></svg>' + nom + '</div></div>';
         document.body.appendChild(el);
         el.addEventListener('click', e => { if (e.target === el || e.target.closest('.wk6-an-ok')) cerrarAnuncio(el); else if (e.target.closest('.wk6-an-off')) { ls.set('deco', 'no'); cerrarAnuncio(el); aplicar(); try { document.dispatchEvent(new CustomEvent('wk-temporada')); } catch (x) { } toast('Decoración de temporada apagada. Puedes encenderla de nuevo con el botón de temporada.', 'info'); } });
         el._esc = e => { if (e.key === 'Escape') cerrarAnuncio(el); }; document.addEventListener('keydown', el._esc);
@@ -10799,7 +10799,7 @@ ${nota()}
       let intentos = 0;
       const mostrar = () => { // espera a que no haya guía, ventana ni bienvenida abiertas
         if (TOUR.on || MODAL || $('#splash') || $('#pre') || $('.pp')) { if (++intentos < 20) setTimeout(mostrar, 3000); return; }
-        ls.set(k, '1'); toast(tema.nombre + ' · ' + (S.cfg.APP_NOMBRE || NOMBRE) + ' se vistió de fiesta', 'info');
+        ls.set(k, '1'); toast(tema.nombre + (tema.id === 'semanasanta' ? '' : ' · ' + (S.cfg.APP_NOMBRE || NOMBRE) + ' se vistió de fiesta'), 'info');
       };
       setTimeout(mostrar, 4000);
     }
