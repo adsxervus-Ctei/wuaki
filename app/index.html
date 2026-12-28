@@ -17323,5 +17323,40 @@ body:has(.wk6-feed-w) #mqOwner{display:none!important}
   if (window.__booted || S.user) { try { renderShell(); } catch (e) { } }
 })();
 </script>
+
+<style id="w732css">
+/* 7.3.2 · el menú angosto y el desplegado miden lo mismo: el puntero queda sobre la opción que se buscó */
+@media (min-width:900px) and (hover:hover){
+  body.wk6-mini:not(.w610-asoma) #wk6Side .wk6-sh,body.side-mini:not(.w610-asoma) #side .wk10-sh{height:52px!important;min-height:52px!important;flex-direction:row!important;justify-content:center!important}
+  body.wk6-mini:not(.w610-asoma) #wk6Side .wk6-sh .wk6-sx,body.side-mini:not(.w610-asoma) #side .wk10-sh .wk6-sx{display:none!important}
+  body.wk6-mini:not(.w610-asoma) #wk6Side .wk6-sb,body.side-mini:not(.w610-asoma) #side .wk10-sb{flex:none!important}
+  body.wk10-staff #side .side-u{height:62px!important;min-height:62px!important;box-sizing:border-box!important;align-items:center!important}
+  body.wk6-mini:not(.w610-asoma) #wk6Side .w610-preg,body.side-mini:not(.w610-asoma) #side .w610-preg{height:50px!important}
+}
+/* 7.3.2 · documentos legales: se imprimen y se guardan en PDF */
+@media print{
+  body .mq5-print,body .mq5-print *{visibility:visible!important}
+  .mq5-print.lg73{padding:0!important;color:#16181D;font-size:11.5pt;line-height:1.5}
+  .mq5-print.lg73 .wk-legal-txt{position:static!important;border:0!important;box-shadow:none!important;padding:0!important;background:#fff!important;color:#16181D!important;width:auto!important}
+  .mq5-print.lg73 .wk-legal-txt *{color:#16181D!important}
+  .mq5-print.lg73 h1,.mq5-print.lg73 h2,.mq5-print.lg73 h3{break-after:avoid}
+  .mq5-print.lg73 li,.mq5-print.lg73 p{break-inside:avoid;orphans:3;widows:3}
+  .mq5-print.lg73 .lg-c{display:flex;justify-content:space-between;gap:16px;border-bottom:1.5pt solid #16181D;padding-bottom:8pt;margin-bottom:14pt;font-weight:800}
+  .mq5-print.lg73 .lg-c span{font-weight:500}
+}
+</style>
+<script id="w732js">
+/* 7.3.2 · los documentos legales salen al imprimir o guardar en PDF (también con Ctrl + P) */
+(() => {
+  'use strict';
+  const quitar = () => document.querySelectorAll('.mq5-print.lg73').forEach(x => x.remove());
+  addEventListener('beforeprint', () => {
+    quitar(); const t = document.querySelector('#main .wk-legal-txt'); if (!t || document.querySelector('.mq5-print,body.im22 .pr22')) return;
+    const d = document.createElement('div'); d.className = 'mq5-print lg73'; d.style.display = 'none';
+    d.innerHTML = '<div class="lg-c">Wuaki by AXERVUS CTeI<span>adsxervus-ctei.github.io/wuaki</span></div>'; const c = t.cloneNode(true); c.classList.remove('card', 'pad'); d.appendChild(c); document.body.appendChild(d);
+  });
+  addEventListener('afterprint', quitar);
+})();
+</script>
 </body>
 </html>
