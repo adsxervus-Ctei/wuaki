@@ -4457,7 +4457,7 @@ function vHome(main) {
     <section id="productos" class="sec ${S.home.q || S.home.cat ? '' : 'hide'}"><div class="sec-h"><h2 id="pTitle">Resultados</h2>
       <select class="sel" id="pSort" aria-label="Ordenar productos"><option value="">Recomendados</option><option value="precio:1">Menor precio</option><option value="precio:-1">Mayor precio</option><option value="creado:-1">Más nuevos</option><option value="vendidos:-1">Más vendidos</option></select></div>
       <div class="grid" id="hProds"></div></section>
-    <section class="biz"><div><h2>¿Tienes un negocio en el territorio?</h2><p>Vende en ${esc(name)}: recibe pedidos, maneja tu inventario y llega a más clientes con tu propia vitrina y cupones.</p></div>
+    <section class="biz f34" style="--f34:url(muestras/abre-tu-negocio.webp)"><small class="f34-n">Imagen ilustrativa</small><div><h2>¿Tienes un negocio en el territorio?</h2><p>Vende en ${esc(name)}: recibe pedidos, maneja tu inventario y llega a más clientes con tu propia vitrina y cupones.</p></div>
       <div class="row wrap"><a class="btn lime" href="#/vender">Registra tu negocio</a><a class="btn white" href="#/domiciliario">${ic('moto', 'sm')} Hazte domiciliario</a></div></section>
   </div>`;
   startSlider();
@@ -4515,9 +4515,9 @@ function vVender(main) {
   const steps = [['file', 'Envía tu solicitud', 'Llena los datos de tu negocio en 2 minutos.'], ['check', 'Te activamos', 'Revisamos y activamos tu vitrina.'], ['bag', 'Sube tus productos', 'Fotos, precios, inventario y ofertas desde tu celular.'], ['moto', 'Recibe pedidos', 'Te avisamos al instante; tú o un domiciliario entregan.']];
   const perks = [['chart', 'Panel de venta y posventa', 'Ventas del día, pedidos por estado, clientes y lo más vendido.'], ['layers', 'Inventario organizado', 'Productos, existencias y alertas de inventario bajo según tu negocio.'], ['percent', 'Cupones y ofertas', 'Emite cupones y aparece en Súper ofertas; avisamos a todo el territorio.'], ['moto', 'Domicilios con mapa', 'Tu domiciliario o los de la plataforma, con seguimiento en vivo.'], ['bell', 'Avisos al instante', 'Cada pedido suena con el tono de Wuaki, aunque la app esté cerrada.'], ['star', 'Reseñas de los vecinos', 'Las mejores tiendas salen primero.']];
   const servs = [['headset', 'Soporte técnico', 'Te acompañamos para montar y mantener tu tienda.'], ['file', 'Gestión de base de datos', 'Tus productos, clientes y ventas ordenados y respaldados.'], ['trend', 'Marketing digital', 'Campañas, contenidos y presencia en redes sociales.'], ['store', 'Vitrina 24/7', 'Tus clientes te encuentran y piden a cualquier hora.']];
-  main.innerHTML = `<section class="vend-hero"><div class="vh-t"><span class="sl-k">Para negocios</span><h1>Vende en ${esc(name)}</h1><p>Tu vitrina en el celular de todo el territorio. Recibe pedidos, controla tu inventario y llega a más clientes del territorio.</p>
+  main.innerHTML = `<section class="vend-hero f34" style="--f34:url(muestras/vende.webp)"><div class="vh-t"><span class="sl-k">Para negocios</span><h1>Vende en ${esc(name)}</h1><p>Tu vitrina en el celular de todo el territorio. Recibe pedidos, controla tu inventario y llega a más clientes del territorio.</p>
       <div class="row wrap"><button class="btn lime" data-act="vender-go">Registrar mi negocio ${ic('chevr', 'sm')}</button>${sup ? `<a class="btn white" href="${esc(sup)}" target="_blank" rel="noopener">Hablar con un asesor</a>` : ''}</div></div>
-      <div class="vh-art" aria-hidden="true">${ic('store')}</div></section>
+      <small class="f34-n">Imagen ilustrativa</small></section>
     <h2 class="vend-h">Así de fácil</h2><ol class="vend-steps">${steps.map((s, i) => `<li><span class="vs-n">${i + 1}</span><span class="aj-i">${ic(s[0])}</span><b>${esc(s[1])}</b><small>${esc(s[2])}</small></li>`).join('')}</ol>
     <h2 class="vend-h">Lo que obtienes</h2><div class="vend-perks">${perks.map(p => `<div class="card pad"><span class="aj-i">${ic(p[0])}</span><b>${esc(p[1])}</b><small>${esc(p[2])}</small></div>`).join('')}</div>
     <h2 class="vend-h">Servicios ${esc(name)} para tu negocio</h2><div class="serv">${servs.map(p => `<div class="card pad"><span class="aj-i">${ic(p[0])}</span><b>${esc(p[1])}</b><small class="mut" style="display:block">${esc(p[2])}</small></div>`).join('')}</div>
@@ -7829,7 +7829,7 @@ function vDomiReg(main) {
     return;
   }
   const muns = (S.muns || []).filter(m => m.activo !== false);
-  main.innerHTML = `<div class="dr-hero"><div><span class="badge">${ic('moto', 'sm')} Domiciliarios</span><h1>Gana dinero haciendo domicilios en tu territorio</h1><p>Inscríbete gratis. Trabajas cuando quieras, con tu propio vehículo, y cobras cada domicilio.</p></div></div>
+  main.innerHTML = `<div class="dr-hero f34" style="--f34:url(muestras/domiciliarios.webp)"><small class="f34-n">Imagen ilustrativa</small><div><span class="badge">${ic('moto', 'sm')} Domiciliarios</span><h1>Gana dinero haciendo domicilios en tu territorio</h1><p>Inscríbete gratis. Trabajas cuando quieras, con tu propio vehículo, y cobras cada domicilio.</p></div></div>
     <div class="dr-wrap"><form class="card pad frm" id="drF" novalidate>
       <div class="fld full"><label for="drN">Nombre completo <span class="req">*</span></label><input id="drN" maxlength="80" autocomplete="name"></div>
       <div class="fld"><label for="drT">Celular con WhatsApp <span class="req">*</span></label><input id="drT" type="tel" inputmode="tel" maxlength="15" autocomplete="tel" placeholder="300 123 4567"><small class="hint">También sirve para entrar si no tienes correo.</small></div>
@@ -9264,7 +9264,7 @@ ${nota()}
   const conMuestras = () => String(((V3.vit || {}).cfg || {}).FOTOS_MUESTRA || 'SI').toUpperCase() !== 'NO';
   const TIPOS_DEF = ['Comercio', 'Gastronomía', 'Cantinas', 'Discotecas', 'Billares', 'Almacén', 'Ferretería', 'Hoteles', 'Carnicería', 'Farmacia', 'Depósitos', 'Gastro bar', 'Educación', 'Deporte', 'Artesanías', 'Servicios', 'Muebles', 'Ropa', 'Calzado', 'Bebés y niños', 'Gimnasio', 'Hogar a crédito', 'Papelería', 'Viajes y carga', 'Panadería', 'Belleza'];
   const FOTO_TIPO = { comercio: 'mandarina.jpg', gastronomia: 'hamburguesa.jpg', cantinas: 'bebida.jpg', discotecas: 'musica-dj.jpg', billares: 'billar.svg', almacen: 'tienda-ropa.jpg', ferreteria: 'bombillo.jpg', hoteles: 'muelle.jpg', carniceria: 'fogon.jpg', farmacia: 'planta.jpg', depositos: 'camioneta.jpg', 'gastro bar': 'jugo.jpg', educacion: '../img/ref-cuadernos-mini.webp', deporte: '../img/pat-patin-casco-mini.webp', artesanias: '../img/man-hilo-mini.webp', servicios: '../img/tec-portatil-mini.webp', muebles: '../img/mue-repisa-mini.webp', ropa: '../img/rop-perchero-mini.webp', calzado: '../img/cal-lona-mini.webp', 'bebes y ninos': '../img/beb-conjunto-mini.webp', gimnasio: '../img/gym-mancuernas-mini.webp', 'hogar a credito': '../img/cre-ollas-mini.webp', papeleria: '../img/pap-colores-mini.webp', 'viajes y carga': '../img/rio-carga-mini.webp', panaderia: '../img/pan-vitrina-mini.webp', belleza: '../img/pel-local-mini.webp' };
-  const FOTO_CAT = [[/comida|restaur|almuerzo|rapida|asad|pollo|hambur|pizza|frit/, 'hamburguesa.jpg'], [/bebida|licor|cerveza|trago|gaseosa/, 'bebida.jpg'], [/jugo|batido|cocte/, 'jugo.jpg'],
+  const FOTO_CAT = [[/^comida/, 'cat-comida-mini.webp'], [/^bebida/, 'cat-bebidas-mini.webp'], [/coctel|licor/, 'cat-cocteles-mini.webp'], [/^mercado/, 'cat-mercado-mini.webp'], [/^drogu|farmacia/, 'cat-drogueria-mini.webp'], [/^ropa/, 'cat-ropa-mini.webp'], [/^tecno/, 'cat-tecnologia-mini.webp'], [/^hogar/, 'cat-hogar-mini.webp'], [/^ferret/, 'cat-ferreteria-mini.webp'], [/^belleza/, 'cat-belleza-mini.webp'], [/^otros/, 'cuaderno.jpg'], [/comida|restaur|almuerzo|rapida|asad|pollo|hambur|pizza|frit/, 'hamburguesa.jpg'], [/bebida|licor|cerveza|trago|gaseosa/, 'bebida.jpg'], [/jugo|batido|cocte/, 'jugo.jpg'],
     [/fruta|verdura|mercado|granero|viver|abarrot|despensa|aliment/, 'mandarina.jpg'], [/carne|carnic|pescad|embutid/, 'fogon.jpg'], [/huevo|granja|agro|campo|avicol/, 'gallinas.jpg'],
     [/calzado|zapat|teni/, 'tenis.jpg'], [/ropa|moda|vestu|prenda|almacen/, 'tienda-ropa.jpg'], [/ferret|construc|herramient|electric/, 'bombillo.jpg'], [/drogu|farma|salud|medic/, 'planta.jpg'],
     [/celular|tecno|electron|accesor/, 'celular.jpg'], [/panader|postre|dulce|reposter|desayun/, 'panqueques.jpg'], [/cafe|cafeter/, 'cafe-grano.jpg'], [/helad/, 'helado.jpg'],
@@ -9306,8 +9306,8 @@ ${nota()}
     const n = appName();
     return [
       { k: 'CASA_1', t: 'Los negocios de tu territorio, en tu celular', s: 'Pide a las tiendas, restaurantes y droguerías del ZODE de Loba y recibe en casa.', cta: 'Explorar tiendas', href: '#/tiendas', img: muestra('puesto-comida.jpg'), color: '#0d3b40', casa: true, ref: true, et: n },
-      { k: 'CASA_2', t: 'Domicilio a tu puerta', s: 'Domiciliarios de tu zona llevan el pedido. Pagas al recibir.', cta: 'Ver negocios', href: '#/tiendas', img: muestra('carretera.jpg'), color: '#1c3d2a', casa: true, ref: true, et: 'Pagas al recibir' },
-      { k: 'CASA_3', t: '¿Tienes un negocio? Véndele a todo el territorio', s: 'Recibe pedidos, maneja tu caja y tu inventario desde el celular.', cta: 'Registrar mi negocio', href: '#/vender', img: muestra('cafeteria.jpg'), color: '#2a2320', casa: true, ref: true, et: 'Para negocios' }
+      { k: 'CASA_2', t: 'Domicilio a tu puerta', s: 'Domiciliarios de tu zona llevan el pedido. Pagas al recibir.', cta: 'Ver negocios', href: '#/tiendas', img: muestra('domicilio.webp'), color: '#1c3d2a', casa: true, ref: true, et: 'Pagas al recibir' },
+      { k: 'CASA_3', t: '¿Tienes un negocio? Véndele a todo el territorio', s: 'Recibe pedidos, maneja tu caja y tu inventario desde el celular.', cta: 'Registrar mi negocio', href: '#/vender', img: muestra('abre-tu-negocio.webp'), color: '#2a2320', casa: true, ref: true, et: 'Para negocios' }
     ].map(b => Object.assign({ vid: '', audio: false, solo: false }, b));
   }
   const _banners = banners;
@@ -17400,6 +17400,103 @@ body.wk13-hdc #hd .pop-menu .pm-h small{color:var(--mut)!important}
   document.addEventListener('click', e => { const b = e.target.closest('[data-mnsub]'); if (b) b.closest('#side,#wk6Side').scrollTo({ top: 0, behavior: 'smooth' }); });
   const _r = renderShell; renderShell = function () { const r = _r.apply(this, arguments); try { menu(); } catch (e) { console.warn('menú', e); } return r; };
   setInterval(menu, 700); menu();
+})();
+</script>
+<style id="w734css">
+.f34{background:#14181C!important;isolation:isolate;position:relative;overflow:hidden}
+.f34::before{content:"";position:absolute;inset:0 0 0 auto;z-index:-1;width:min(78%,940px);background:var(--f34) 100% 28%/cover no-repeat;-webkit-mask:linear-gradient(90deg,transparent,#000 34%);mask:linear-gradient(90deg,transparent,#000 34%)}
+.f34::after{display:none!important}.vend-hero.f34{min-height:360px;display:flex}.vend-hero.f34 .vh-t{max-width:min(54%,620px)}.dr-hero.f34{min-height:280px;display:flex;align-items:center}.dr-hero.f34>div{max-width:min(54%,520px)}
+.dr-hero.f34::before{background-position:100% 9%}.wk13-r .cat-ic.w3-catf{width:92%!important;height:92%!important;border-radius:50%!important}
+.biz.f34{min-height:220px;padding-right:44%}.biz.f34 h2{font-size:clamp(22px,2.4vw,30px);font-weight:800;line-height:1.12;text-wrap:balance}.biz.f34 p{font-size:15.5px;line-height:1.45;opacity:1}
+.f34 .f34-n{position:absolute!important;right:12px;bottom:10px;z-index:2;font-size:11.5px;font-weight:650;color:#fff;background:rgba(15,18,22,.72);border-radius:99px;padding:3px 10px;opacity:1}
+@media(max-width:760px){.f34::before{inset:0 0 auto;width:100%;height:230px;background-position:90% 20%;-webkit-mask:linear-gradient(#000 62%,transparent);mask:linear-gradient(#000 62%,transparent)}
+.vend-hero.f34,.dr-hero.f34,.biz.f34{padding-top:212px!important;padding-right:22px;min-height:0;display:block}.vend-hero.f34 .vh-t,.dr-hero.f34>div{max-width:none}.f34 .f34-n{bottom:auto;top:10px;right:10px}.biz.f34 .btn{margin-top:14px}}
+</style>
+<style id="cr34css">
+.cr{display:grid;grid-template-columns:minmax(0,1fr);gap:18px}.cr h4{font-size:15px;font-weight:800;margin:0 0 8px}.cr-c{display:flex;gap:8px;overflow-x:auto;padding:2px 2px 8px;scrollbar-width:thin}.cr-c button{flex:none;min-height:44px;padding:0 16px;border-radius:99px;border:1.5px solid var(--line);background:var(--sur);color:var(--ink);font-weight:700;cursor:pointer;white-space:nowrap}.cr-c button[aria-pressed=true]{background:#16181D;border-color:#16181D;color:#fff}
+.cr-f{display:grid;grid-template-columns:260px minmax(0,1fr);gap:20px;align-items:start}.cr-ph{position:relative;aspect-ratio:1;border-radius:20px;overflow:hidden;background:var(--sur-2);border:2px dashed #AEB6BF;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;padding:16px;text-align:center;color:var(--ink)}
+.cr-ph.con{border:0;padding:0;background:#16181D}.cr-ph.con img{width:100%;height:100%;object-fit:cover;display:block}.cr-ph p{margin:0;font-size:14px;line-height:1.35;color:var(--ink-2)}.cr-ph label.btn{margin:0;min-height:46px;width:100%;display:inline-flex;align-items:center;justify-content:center;gap:8px;cursor:pointer}.cr-ph .q{position:absolute;right:10px;bottom:10px;min-height:40px;background:#fff;color:#16181D;border:0;border-radius:99px;padding:0 14px;font-weight:750;font-size:13.5px;cursor:pointer}
+.cr-ph>.ic{width:36px;height:36px}.cr-d{display:grid;gap:14px}.cr-d .fld{margin:0}.cr-d input{font-size:18px;min-height:54px}.cr-2{display:grid;grid-template-columns:1fr 1fr;gap:12px}.cr-x{margin:-6px 0 0;font-size:14.5px;display:flex;flex-wrap:wrap;gap:8px;align-items:center;color:var(--ink)}.cr-x:empty{display:none}.cr-x button{border:0;background:#16181D;color:#fff;border-radius:99px;min-height:38px;padding:0 14px;font-weight:750;cursor:pointer}
+.cr-g{display:flex;gap:10px;flex-wrap:wrap}.cr-g .btn{min-height:54px;padding:0 18px!important;line-height:1!important;font-size:16.5px;display:inline-flex;align-items:center;justify-content:center}.cr-g .btn.hide{display:none}.cr-g .pri{flex:1 1 220px}.cr-t{display:flex;gap:8px;overflow-x:auto;padding:2px}.cr-t:empty{display:none}.cr-t button{flex:none;width:58px;height:58px;padding:0;border:2px solid transparent;border-radius:14px;overflow:hidden;cursor:pointer;background:var(--sur-2)}.cr-t button.on{border-color:#16181D}.cr-t img{width:100%;height:100%;object-fit:cover;display:block}
+.cr-l{list-style:none;margin:0;padding:0;display:grid;gap:0}.cr-l li{display:grid;grid-template-columns:48px minmax(0,1fr) auto auto;gap:12px;align-items:center;padding:9px 0;border-top:1px solid var(--line)}.cr-l .m{width:48px;height:48px;border-radius:12px;overflow:hidden;background:var(--sur-2);display:grid;place-items:center}.cr-l .m img{width:100%;height:100%;object-fit:cover}.cr-l b{display:block;font-weight:750;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.cr-l small{color:var(--ink-2)}.cr-l .e{font-size:13.5px;font-weight:750;white-space:nowrap;text-align:right}.cr-l .ok{color:var(--ok)}.cr-l .no{color:var(--err);white-space:normal;max-width:200px}.cr-l .btn{min-height:38px}
+.cr-n{display:inline-grid;place-items:center;min-width:30px;height:30px;border-radius:99px;background:#16181D;color:#fff;font-weight:800;font-size:14px;padding:0 9px;margin-left:8px}
+@media(max-width:700px){.cr-f{grid-template-columns:1fr;gap:14px}.cr-ph{aspect-ratio:auto;min-height:190px}.cr-ph.con{height:210px}.cr-l li{grid-template-columns:44px minmax(0,1fr) auto}.cr-l li .p{display:none}.cr-l .m{width:44px;height:44px}}
+</style>
+<script id="cr34js">
+/* 7.3.4 · carga rápida: varias fotos de una vez, y por cada una solo el nombre y el precio */
+(() => {
+  'use strict';
+  const L = []; let sube = false, C = null; const q = (s, r) => (r || document).querySelector(s); const T = () => S.user && S.user.tienda_id; const K = 'mt_cr_cat';
+  const puede = () => { const m = S.meta && S.meta.Productos; return !!(T() && m && m.can && m.can.c); }; const falta = () => L.filter(x => x.e === 'va' || x.e === 'espera').length;
+  const cats = () => (S.cats || []).filter(c => c.activo !== false && !c.padre_id); const dig = v => Number(String(v == null ? '' : v).replace(/\D/g, '')) || 0; const mil = n => n ? String(n).replace(/\B(?=(\d{3})+(?!\d))/g, '.') : '';
+  const mini = src => src ? `<img src="${esc(src)}" alt="">` : ic('image');
+  function lista() {
+    const ul = C && q('.cr-l', C.box); if (!ul) return; const ok = L.filter(x => x.e === 'ok').length; q('#crN', C.box).textContent = ok; q('#crH', C.box).classList.toggle('hide', !L.length);
+    ul.innerHTML = L.map((x, i) => `<li><span class="m">${mini(x.f && x.f.mini)}</span><span><b>${esc(x.n)}</b><small>${esc(x.cn)}</small></span><b class="p">${money(x.p)}</b><span class="e ${x.e === 'ok' ? 'ok' : x.e === 'no' ? 'no' : ''}">${x.e === 'ok' ? 'Guardado' : x.e === 'no' ? `${esc(x.m)} <button type="button" class="btn sm" data-crr="${i}">Reintentar</button>` : x.e === 'espera' ? 'En espera, sigue solo' : 'Guardando…'}</span></li>`).reverse().join('');
+  }
+  async function trabaja() {
+    if (sube) return; sube = true;
+    try {
+      let x; while ((x = L.find(y => y.e === 'va'))) {
+        try {
+          if (x.dudo) { const d = await call('list', { e: 'Productos', g: 1, f: {}, q: x.n, s: '', d: -1, n: 0, p: 1 }).catch(() => null); const r = d && toObjs(d).recs.find(y => String(y.nombre).trim().toLowerCase() === x.n.toLowerCase() && Number(y.precio) === x.p); if (r) { x.e = 'ok'; lista(); continue; } }
+          if (x.f && !x.url) x.url = (await call('upload', { data: x.f.data, name: x.f.nombre, w: 1000 })).url;
+          x.dudo = 1; const r = await call('save', { e: 'Productos', rec: { nombre: x.n, precio: x.p, categoria_id: x.c, tienda_id: T(), imagen: x.url || '', controla_stock: x.s !== '', stock: x.s === '' ? 0 : x.s, activo: true } }); x.e = 'ok'; x.id = r && r.id; if (x.f) x.f.data = ''; try { upsertAll('Productos', r); } catch (e) { /* la lista se actualiza al cerrar */ }
+        } catch (e) {
+          if (e && !e.net) x.dudo = 0; if (e && /^(LIM|RL|BUSY|RATE)$/.test(e.code || '') || /demasiad|muy seguido|espera un/i.test((e && e.message) || '')) { x.e = 'espera'; lista(); await new Promise(o => setTimeout(o, 45000)); x.e = 'va'; continue; }
+          x.e = 'no'; x.m = e && e.net ? 'Sin conexión.' : (e && e.message) || 'No se pudo guardar.';
+        } lista();
+      }
+    } finally { sube = false; lista(); }
+  }
+  addEventListener('beforeunload', e => { if (falta()) { e.preventDefault(); e.returnValue = ''; } });
+  function abrir() {
+    if (!puede()) return; if (navigator.onLine === false) return toast('Para crear productos necesitas internet.', 'err'); const cs = cats(); if (!cs.length) return toast('Aún no hay categorías. Pídele a la administración que las cree.', 'err');
+    let g = ''; try { g = localStorage.getItem(K) || ''; } catch (e) { } if (!cs.some(c => c.id === g)) g = ''; for (let i = L.length; i--;) if (L[i].e === 'ok') L.splice(i, 1);
+    const box = openModal(mHead('Carga rápida', 'camera') + `<div class="mb cr"><div><h4>1. ¿En qué categoría van?</h4><div class="cr-c" role="group" aria-label="Categoría">${cs.map(c => `<button type="button" data-crc="${esc(c.id)}" aria-pressed="${c.id === g}">${esc(c.nombre)}</button>`).join('')}</div></div>
+      <div><h4>2. Foto, nombre y precio</h4><div class="cr-t" aria-label="Fotos por usar"></div><form class="cr-f" novalidate><div class="cr-ph"></div><div class="cr-d">
+        <div class="fld"><label for="crNo">Nombre</label><input id="crNo" maxlength="100" autocomplete="off" placeholder="Ej: Arroz libra" enterkeyhint="next"></div>
+        <div class="cr-2"><div class="fld"><label for="crP">Precio</label><input id="crP" inputmode="numeric" autocomplete="off" placeholder="$ 0" enterkeyhint="done"></div><div class="fld"><label for="crS">¿Cuántos hay?</label><input id="crS" inputmode="numeric" autocomplete="off" placeholder="Opcional"></div></div>
+        <p class="cr-x" id="crX" role="status"></p><div class="cr-g"><button class="btn pri" type="submit">${ic('check')} Guardar y seguir</button></div>
+        <p class="mut" style="margin:0;font-size:14px;line-height:1.45">Si no escribes cuántos hay, el producto sale siempre disponible. La descripción, la oferta y más fotos se agregan después con «Editar».</p></div></form></div>
+      <div id="crH" class="hide"><h4>Guardados <span class="cr-n" id="crN">0</span></h4><ul class="cr-l"></ul></div><div class="ffoot"><button type="button" class="btn" data-close>Terminar</button></div></div>`, { wide: true, onClose: () => { const h = L.some(x => x.e === 'ok'); C = null; if (falta()) toast('Los que faltan se siguen guardando. No cierres la página todavía.', 'info'); if (h && location.hash.startsWith('#/g/Productos')) { try { clearCache(); } catch (e) { } setTimeout(route, 250); } } });
+    C = { box, g, fotos: [], i: 0 }; const X = q('#crX', box), no = q('#crNo', box), pr = q('#crP', box), st = q('#crS', box), dice = (t, b) => { X.innerHTML = t ? `<span>${esc(t)}</span>${b || ''}` : ''; };
+    const foto = () => {
+      const f = C.fotos[C.i], h = q('.cr-ph', box); h.classList.toggle('con', !!f); q('.cr-t', box).innerHTML = C.fotos.length > 1 ? C.fotos.map((x, i) => `<button type="button" data-cri="${i}" class="${i === C.i ? 'on' : ''}" aria-label="Foto ${i + 1} de ${C.fotos.length}"><img src="${esc(x.mini)}" alt=""></button>`).join('') : '';
+      h.innerHTML = f ? `<img src="${esc(f.data)}" alt="Foto del producto"><button type="button" class="q" data-crq>Quitar</button>` : `<label class="btn lime">${ic('image', 'sm')} Elegir fotos<input type="file" accept="image/*" multiple class="sr" data-crf></label><label class="btn">${ic('camera', 'sm')} Tomar foto<input type="file" accept="image/*" capture="environment" class="sr" data-crf></label><p>Elige varias de una vez y te las vamos mostrando una por una.</p>`;
+    };
+    box.addEventListener('change', async e => {
+      if (!e.target.matches('[data-crf]')) return; const fs = [...e.target.files].slice(0, 40); if (!fs.length) return; const h = q('.cr-ph', box); h.innerHTML = '<span class="spin"></span><p>Preparando las fotos…</p>'; let malas = 0;
+      for (const f of fs) { try { const data = await compressImage(f, 1000, .82), m = await new Promise(o => { const i = new Image(); i.onload = () => { const c = document.createElement('canvas'), l = Math.min(i.width, i.height); c.width = c.height = 120; c.getContext('2d').drawImage(i, (i.width - l) / 2, (i.height - l) / 2, l, l, 0, 0, 120, 120); o(c.toDataURL('image/jpeg', .8)); }; i.onerror = () => o(data); i.src = data; }); if (!C) return; C.fotos.push({ data, mini: m, nombre: f.name }); } catch (er) { malas++; } }
+      if (!C) return; foto(); dice(malas ? (malas === 1 ? 'Una foto no se pudo leer.' : malas + ' fotos no se pudieron leer.') : ''); no.focus();
+    });
+    box.addEventListener('click', e => {
+      const t = s => e.target.closest(s); let b; if ((b = t('[data-crc]'))) { C.g = b.dataset.crc; try { localStorage.setItem(K, C.g); } catch (er) { } box.querySelectorAll('[data-crc]').forEach(x => x.setAttribute('aria-pressed', x === b)); dice(''); return; }
+      if ((b = t('[data-cri]'))) { C.i = Number(b.dataset.cri); return foto(); } if (t('[data-crq]')) { C.fotos.splice(C.i, 1); C.i = Math.min(C.i, Math.max(0, C.fotos.length - 1)); return foto(); }
+      if ((b = t('[data-crr]'))) { const x = L[Number(b.dataset.crr)]; if (x) { x.e = 'va'; lista(); trabaja(); } return; } if (t('[data-crm]')) { pr.value = mil(dig(pr.value) * 1000); dice(''); q('form', box).requestSubmit(); return; } if (t('[data-crb]')) { C.si = 1; q('form', box).requestSubmit(); }
+    });
+    pr.addEventListener('input', () => { pr.value = mil(dig(pr.value)); dice(''); C.si = 0; }); st.addEventListener('input', () => { st.value = mil(dig(st.value)) || (/\d/.test(st.value) ? '0' : ''); });
+    no.addEventListener('keydown', e => { if (e.key === 'Enter' && !dig(pr.value)) { e.preventDefault(); pr.focus(); } });
+    q('form', box).addEventListener('submit', e => {
+      e.preventDefault(); const n = no.value.trim().replace(/\s+/g, ' '), p = dig(pr.value); if (!C.g) { dice('Primero toca la categoría, arriba.'); q('.cr-c button', box).focus(); return; } if (n.length < 2) { dice('Escribe el nombre del producto.'); return no.focus(); } if (!p) { dice('Escribe el precio.'); return pr.focus(); }
+      if (p < 100 && !C.si) return dice('¿Quisiste decir ' + money(p * 1000) + '?', `<button type="button" data-crm>Sí, ${esc(money(p * 1000))}</button><button type="button" data-crb style="background:#fff;color:#16181D;border:1.5px solid #16181D">No, ${esc(money(p))}</button>`);
+      if (L.some(x => x.e !== 'no' && x.n.toLowerCase() === n.toLowerCase()) && !C.si) return dice('Ya guardaste «' + n + '» hace un momento.', '<button type="button" data-crb>Guardar otro igual</button>');
+      const f = C.fotos.splice(C.i, 1)[0] || null; C.i = Math.min(C.i, Math.max(0, C.fotos.length - 1)); C.si = 0; const c = cs.find(x => x.id === C.g); L.push({ n, p, s: st.value === '' ? '' : dig(st.value), c: C.g, cn: c.nombre, f, e: 'va' }); no.value = pr.value = st.value = ''; dice(''); foto(); lista(); trabaja(); no.focus();
+    });
+    foto(); lista(); if (!g) q('.cr-c button', box).focus(); else if (matchMedia('(hover:hover)').matches) no.focus();
+  }
+  window.WKCR = { abrir, L };
+  document.addEventListener('click', e => { if (e.target.closest('[data-cr-abrir]')) abrir(); });
+  const pon = () => { const h = q('#main .page-h'), n = h && q('[data-act=g-new]', h); if (!/^#\/g\/Productos/.test(location.hash) || !n || q('[data-cr-abrir]', h) || !puede()) return; n.insertAdjacentHTML('beforebegin', `<button type="button" class="btn lime" data-cr-abrir>${ic('camera')} Carga rápida</button>`); };
+  const _r = route; route = function () { const r = _r.apply(this, arguments); setTimeout(pon, 60); return r; }; setInterval(pon, 900);
+})();
+</script>
+
+<script id="mq34js">
+(() => {
+  /* las fotos que se suben en la maqueta quedan en este navegador */
+  const SUB = {}, _c = call; call = function (x, p) { const r = _c.apply(this, arguments); return x === 'upload' ? r.then(d => { const m = /img\/sub-\d+/.exec(d.url); if (m && p && p.data) SUB[m[0]] = p.data; return d; }) : r; };
+  addEventListener('error', e => { const i = e.target, m = i && i.tagName === 'IMG' && /img\/sub-\d+/.exec(i.src); if (m && SUB[m[0]]) { e.stopImmediatePropagation(); i.src = SUB[m[0]]; } }, true);
 })();
 </script>
 </body>

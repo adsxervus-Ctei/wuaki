@@ -4706,6 +4706,19 @@ var _datos73 = datosApp; datosApp = function (action, p, user) {
   } catch (e) { if (typeof e === 'string') return mqErr(e); throw e; }
 };
 var _sn73 = mqRest; mqRest = function (t) { _sn73(t); try { var o = JSON.parse(t); if (o.MQ && o.MQ.d73) MQ.d73 = Object.assign(MQ.d73, o.MQ.d73); } catch (e) { } };
+/* productos nuevos: se guardan en esta maqueta */
+var _dat34 = datosApp;
+function alta34(x) { if (!PRODUCTOS.some(function (y) { return y.id === x.id; })) PRODUCTOS.unshift(x); }
+datosApp = function (action, p, user) {
+  if (action === 'upload') return { ok: true, data: { url: 'https://img.wuaka.test/sub-' + (++MQ.seq) + '.webp' } };
+  if (action === 'save' && p && p.e === 'Productos' && p.rec && !p.rec.id) {
+    if (!user || user.rol !== 'vendedor' || !user.tienda_id) return { ok: false, error: 'Sin permiso' }; var t = TIENDAS.filter(function (x) { return x.id === user.tienda_id; })[0] || {}, base = PRODUCTOS.filter(function (x) { return x.tienda_id === user.tienda_id; })[0] || {};
+    var x = Object.assign({ precio_antes: 0, descripcion: '', imagen: '', vendidos: 0, por: '', tallas: '', grupo: '' }, p.rec, { id: 'pn' + (++MQ.seq), tienda_id: user.tienda_id, tienda_id__n: t.nombre || '', tienda_logo: t.logo || '', tienda_abierta: true, tienda_tiempo: base.tienda_tiempo || 0, upd: Date.now(), creado: ahora() });
+    alta34(x); (MQ.nuevos = MQ.nuevos || []).push(x); return { ok: true, data: Object.assign({}, x) };
+  }
+  return _dat34(action, p, user);
+};
+var _rest34 = mqRest; mqRest = function (t) { _rest34(t); try { var o = JSON.parse(t); MQ.nuevos = o.MQ.nuevos || []; MQ.nuevos.forEach(alta34); } catch (e) { /* sin datos */ } };
 return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS, mqSnap: mqSnap, mqRest: mqRest, billares622: function () { TIENDAS.forEach(function (t) { aplicaCobro622(t.id); }); } };
 
 })();
