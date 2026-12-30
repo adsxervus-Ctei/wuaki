@@ -17358,5 +17358,49 @@ body:has(.wk6-feed-w) #mqOwner{display:none!important}
   addEventListener('afterprint', quitar);
 })();
 </script>
+
+<style id="w733css">
+/* 7.3.3 · sobre la portada oscura, el encabezado va en blanco pero sus menús desplegados no */
+body.wk13-hdc #hd .pop-menu,body.wk13-hdc #hd .pop-menu .pm-h b{color:var(--ink)!important}
+body.wk13-hdc #hd .pop-menu .pm-h small{color:var(--mut)!important}
+/* 7.3.3 · la tarjeta de quien entró cabe completa: nombre, cargo y negocio, cada uno en su línea */
+@media (min-width:900px) and (hover:hover){body.wk10-staff #side .side-u{height:80px!important;min-height:80px!important;padding-top:4px!important;padding-bottom:8px!important}}
+#side .side-u .grow{min-width:0;flex:1}
+#side .side-u .grow b{line-height:1.3}
+#side .side-u .grow small{display:block;line-height:1.35}
+#side .side-u .grow small span{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+/* 7.3.3 · el menú largo también tiene botón para volver arriba */
+.wmn-mas{gap:6px}.wmn-mas.sub{opacity:1}.wmn-mas.sub [data-mnsub]{pointer-events:auto!important}
+.wmn-mas:not(.sub) [data-mnsub]{display:none!important}.wmn-mas.sub:not(.on) [data-mnmas]{display:none!important}
+.wmn-mas [data-mnsub] svg{animation-name:wmnsb}@keyframes wmnsb{50%{transform:translateY(-3px)}}
+@media (prefers-reduced-motion:reduce){.wmn-mas svg{animation:none!important}}
+/* 7.3.3 · los números de los pasos se leen */
+.vs-n{color:#868E99}html.wk-oscuro .vs-n{color:#8E9A9E}
+/* 7.3.3 · el aviso de pauta vacía se lee */
+.pau-pv .ph:not(:has(b)){color:var(--mut)!important}
+</style>
+<script id="w733js">
+/* 7.3.3 · menú lateral: volver arriba, tarjeta de perfil completa y sin rótulos repetidos */
+(() => {
+  'use strict';
+  const q = (s, r) => (r || document).querySelector(s), IDS = ['#side', '#wk6Side'];
+  function menu() {
+    IDS.forEach(id => {
+      const s = q(id), m = s && q('.wmn-mas', s); if (!s) return;
+      s.querySelectorAll('a[title],.side-u[title]').forEach(a => { if (a.tagName === 'A' && !a.getAttribute('aria-label')) a.setAttribute('aria-label', a.title); a.removeAttribute('title'); });
+      if (!m) return;
+      if (!q('[data-mnsub]', m)) { m.insertAdjacentHTML('afterbegin', '<button type="button" data-mnsub aria-label="Volver al inicio del menú"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 15l7-7 7 7"/></svg>Subir</button>'); }
+      m.classList.toggle('sub', s.clientHeight > 0 && s.scrollTop > 40);
+      if (!s.dataset.arr) { s.dataset.arr = 1; s.addEventListener('scroll', menu, { passive: true }); }
+    });
+    const sm = q('#side .side-u .grow small'); if (sm && !sm.firstElementChild) {
+      const t = sm.textContent, i = t.indexOf(' · '); sm.textContent = ''; (i < 0 ? [t] : [t.slice(0, i), t.slice(i + 3)]).forEach(x => { const e = document.createElement('span'); e.textContent = x; e.title = x; sm.append(e); });
+    }
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('[data-mnsub]'); if (b) b.closest('#side,#wk6Side').scrollTo({ top: 0, behavior: 'smooth' }); });
+  const _r = renderShell; renderShell = function () { const r = _r.apply(this, arguments); try { menu(); } catch (e) { console.warn('menú', e); } return r; };
+  setInterval(menu, 700); menu();
+})();
+</script>
 </body>
 </html>
