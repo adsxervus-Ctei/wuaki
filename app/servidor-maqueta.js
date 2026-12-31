@@ -3125,12 +3125,13 @@ function wkInstalarV610() { Object.keys(WK_HOJAS_V610).forEach(function (n) { wk
 if (typeof wkFechaMov_ === 'undefined') var wkFechaMov_ = function (p) { return String((p && p.fecha_local) || wkAhora_()); };
 /**
  * ============================================================================
- *  WUAKI · PRESENTACIONES (servidor, versión 7.3.6)
+ *  WUAKI · PRESENTACIONES (servidor, versión 7.3.7)
  *
  *  1. Un producto se vende por unidad y también por caja, blíster o paquete,
  *     con un solo inventario: la caja de 20 descuenta 20 unidades.
  *  2. El Excel trae código de barras, lote y vencimiento, y se cargan juntos.
- *  3. La caja recibe todos los productos del negocio en una sola consulta.
+ *  3. La caja recibe todos los productos del negocio en una sola consulta,
+ *     con su foto y su categoría.
  *  4. Las existencias del catálogo y las del inventario se mantienen iguales:
  *     lo que entra al inventario se ve en la app, y el pedido que el negocio
  *     acepta sale del inventario (del lote que vence antes).
@@ -3218,7 +3219,8 @@ var WK_ACCIONES_PRES = {
   /** Lo que la caja necesita para vender: [id, nombre, precio, controla, existencias, publicado, código, imagen]. */
   'wk.pos.catalogo': function (p, t) {
     var u = wkExigirSesion_(t), tid = wkTiendaDe_(u, p); wkExigirStaff_(u, tid); var l = pzProductos_(tid, t), fotos = l.length <= 400;
-    return { items: l.map(function (o) { return [String(o.id), String(o.nombre || ''), wkNum_(o.precio), pzTrue_(o.controla_stock) ? 1 : 0, wkNum_(o.stock), o.activo === false || /^(false|no)$/i.test(String(o.activo)) ? 0 : 1, String(o.sku || ''), fotos ? String(o.imagen || '') : '']; }), pres: pzDe_(tid).map(pzPub_) };
+    var cats = {}; try { if (typeof refMap_ === 'function') cats = refMap_('Categorias') || {}; else if (typeof DATOS !== 'undefined' && DATOS.cats737) DATOS.cats737().forEach(function (c) { cats[c.id] = c.nombre; }); } catch (e) { cats = {}; }
+    return { items: l.map(function (o) { return [String(o.id), String(o.nombre || ''), wkNum_(o.precio), pzTrue_(o.controla_stock) ? 1 : 0, wkNum_(o.stock), o.activo === false || /^(false|no)$/i.test(String(o.activo)) ? 0 : 1, String(o.sku || ''), fotos ? String(o.imagen || '') : '', String(o.categoria_id__n || cats[o.categoria_id] || '')]; }), pres: pzDe_(tid).map(pzPub_) };
   },
   'wk.pres.set': function (p, t) {
     var u = wkExigirSesion_(t), tid = wkTiendaDe_(u, p); wkExigirJefe_(u, tid); var prod = wkProducto_(p.producto_id, t);
@@ -4960,7 +4962,7 @@ var _rest34 = mqRest; mqRest = function (t) { _rest34(t); try { var o = JSON.par
 var siembra736 = function () { if (wkFilas_('WK_Presentaciones').length) return; var h = wkAhora_(), I = function (id, t, p, n, c, s, l, v) { return { id: id, tienda_id: t, producto_id: p, nombre: n, variante: '', talla: '', color: '', codigo: c, stock: s, stock_min: 12, precio: 0, lote: l, vence: v, formula: 'NO', activo: 'SI', actualizado: h, usuario: 'Ejemplo' }; };
   pzAgrega_('WK_Inventario', [I('ivdemo1', 't20', 'p206', 'Gel antibacterial 500 ml', '7700000000206', 20, 'G-114', '2027-08-31'), I('ivdemo2', 't20', 'p206', 'Gel antibacterial 500 ml', '7700000000206', 38, 'G-130', '2028-02-29')]);
   pzAgrega_('WK_Presentaciones', [{ id: 'psdemo1', tienda_id: 't20', producto_id: 'p206', unidad: 'frasco', nombre: 'Caja', contiene: 12, precio: 102000, codigo: '7700000001206', activo: 'SI', actualizado: h, usuario: 'Ejemplo' }]); };
-return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS, mqSnap: mqSnap, siembra736: siembra736, mqRest: mqRest, billares622: function () { TIENDAS.forEach(function (t) { aplicaCobro622(t.id); }); } };
+return { datosApp, USUARIOS, CFG, TIENDAS, PRODUCTOS, mqSnap: mqSnap, siembra736: siembra736, cats737: function () { return CATS; }, mqRest: mqRest, billares622: function () { TIENDAS.forEach(function (t) { aplicaCobro622(t.id); }); } };
 
 })();
 var USUARIOS = DATOS.USUARIOS;

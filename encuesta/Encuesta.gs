@@ -5,7 +5,8 @@
  */
 var CAMPOS = ['tipo', 'lugar', 'ventas', 'cuentas', 'fiado', 'domicilio', 'ayuda', 'usaria', 'pago', 'plan', 'frecuencia', 'pide', 'freno', 'primero', 'sirvio', 'uso', 'falla', 'sigue',
   /* 26-dic-2026 */ 'app', 'quien', 'senal', 'probaria', 'dejar', 'domipago',
-  /* 27-dic-2026: domiciliarios */ 'vehiculo', 'llegan', 'cobra', 'horario', 'celular', 'papeles', 'preocupa', 'aporte'];
+  /* 27-dic-2026: domiciliarios */ 'vehiculo', 'llegan', 'cobra', 'horario', 'celular', 'papeles', 'preocupa', 'aporte',
+  /* 31-dic-2026 */ 'conoce', 'nombre', 'internet', 'caja'];
 
 /** Paso 1: ejecute esta función una sola vez. Crea las hojas y pide el permiso. */
 function instalar() {
@@ -40,7 +41,7 @@ function doPost(e) {
     } else {
       if (['negocio', 'comprador', 'domiciliario', 'prueba'].indexOf(x.via) < 0 || !x.r) return sale_({ ok: false, descarta: true });
       var cab = columnas_(), fila = { id: x.id, fecha: hoy, camino: x.via, encuestador: txt_(x.origen, 30), segundos: Math.min(9999, Number(x.seg) || 0) };
-      CAMPOS.forEach(function (q) { var v = x.r[q]; fila[q] = Array.isArray(v) ? v.slice(0, 9).map(function (y) { return txt_(y, 60); }).join(' | ') : txt_(v, 80); });
+      CAMPOS.forEach(function (q) { var v = x.r[q]; fila[q] = Array.isArray(v) ? v.slice(0, 9).map(function (y) { return txt_(y, 60); }).join(' | ') : txt_(v, q === 'caja' ? 300 : 80); });
       h.appendRow(cab.map(function (c1) { return fila[c1] == null ? '' : fila[c1]; }));
     }
     k.put(x.id, '1', 21600); return sale_({ ok: true });
